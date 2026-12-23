@@ -1,0 +1,345 @@
+using System.Text.Json;
+using System.Xml.Linq;
+using PdaStudio.Core;
+using SkiaSharp;
+
+namespace PdaStudio.Render;
+
+/// <summary>
+/// What the program window does, without the window: open a map or project, analyse, draw, export, and save the
+/// project automatically. The map is opened only for the duration of an operation, so it is never kept locked.
+/// </summary>
+public sealed class Session
+{
+    private sealed record Settings(List<string> Recent, string? GameFolder);
+
+    private readonly string _home;
+    private byte[]? _preview;
+
+    public ProjectData Project { get; private set; } = new();
+    public string? ProjectPath { get; private set; }
+    public MapModel? Model { get; private set; }
+    public byte[]? Preview => _preview;
+    public List<string> Recent { get; }
+    public string? GameFolder { get; private set; }
+
+    /// <param name="home">Where projects and settings are kept.</param>
+    public Session(string home)
+    {
+        _home = home;
+        Settings? settings = null;
+        try { settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsFile), ProjectFile.Json); }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
+        Recent = settings?.Recent?.Where(File.Exists).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+        GameFolder = settings?.GameFolder ?? FindGame();
+    }
+
+    private string SettingsFile => Path.Combine(_home, "einstellungen.json");
+
+    public static string? FindGame() =>
+        new[] { @"C:\Program Files (x86)\Farming Simulator 2025", @"C:\Farming Simulator 2025", @"D:\Farming Simulator 2025", @"H:\Farming Simulator 2025",
+                @"C:\Program Files (x86)\Steam\steamapps\common\Farming Simulator 25" }
+            .FirstOrDefault(d => Directory.Exists(Path.Combine(d, "data")));
+
+    public void SetGameFolder(string folder)
+    {
+        if (!Directory.Exists(Path.Combine(folder, "data")))
+            throw new ArgumentException("In diesem Ordner gibt es keinen Unterordner \"data\". Bitte den Installationsordner des Spiels wählen.");
+        GameFolder = Project.GameFolder = folder;
+        SaveSettings();
+        Save();
+    }
+
+    /// <summary>A map ZIP or folder. A project of the same map that exists already is continued.</summary>
+    public void OpenMap(string map)
+    {
+        map = Path.GetFullPath(map);
+        CheckIsMap(map);        // before anything of the current project is replaced or saved
+        var name = Path.GetFileNameWithoutExtension(map.TrimEnd('\\', '/'));
+        var path = Path.Combine(_home, name + ProjectFile.Extension);
+        for (int i = 2; File.Exists(path); i++)
+        {
+            if (string.Equals(TryLoad(path)?.MapPath, map, StringComparison.OrdinalIgnoreCase)) { OpenProject(path); return; }
+            path = Path.Combine(_home, $"{name} ({i}){ProjectFile.Extension}");
+        }
+        Project = new ProjectData { MapPath = map, GameFolder = GameFolder, ExportFolder = Path.Combine(_home, "Export", name) };
+        ProjectPath = path;
+        Model = null;
+        _preview = null;
+        _undo.Clear();
+        Save();
+        Remember(path);
+    }
+
+    private static void CheckIsMap(string path)
+    {
+        const string choose = " Bitte die ZIP-Datei oder den Ordner eines Map-Mods wählen.";
+        try
+        {
+            using var source = new MapSource(path, null);
+            if (!source.Exists("modDesc.xml")) throw new InvalidDataException("Hier gibt es keine modDesc.xml." + choose);
+            using var stream = new MemoryStream(source.Read("modDesc.xml"));
+            if (XDocument.Load(stream).Root?.Element("maps")?.Element("map") is null)
+                throw new InvalidDataException("Dieser Mod enthält keine Map." + choose);
+        }
+        catch (InvalidDataException e) when (!e.Message.EndsWith(choose))
+        {
+            throw new InvalidDataException("Die Datei ist keine lesbare ZIP-Datei." + choose);
+        }
+        catch (System.Xml.XmlException) { throw new InvalidDataException("Die modDesc.xml ist nicht lesbar."); }
+    }
+
+    private static ProjectData? TryLoad(string path)
+    {
+        try { return ProjectFile.Load(path).Data; }
+        catch (Exception e) when (e is IOException or JsonException or InvalidDataException) { return null; }
+    }
+
+    public void OpenProject(string path)
+    {
+        var (data, preview) = ProjectFile.Load(path);
+        Project = data;
+        ProjectPath = Path.GetFullPath(path);
+        Model = null;
+        _undo.Clear();
+        _preview = preview;
+        if (data.GameFolder is not null) GameFolder = data.GameFolder;
+        Remember(ProjectPath);
+    }
+
+    /// <summary>Keeps a copy under another name and continues with that one.</summary>
+    public void SaveAs(string path)
+    {
+        PdaExporter.CheckTarget(Project.MapPath, Path.GetDirectoryName(Path.GetFullPath(path))!);
+        ProjectPath = Path.GetFullPath(path);
+        Save();
+        Remember(ProjectPath);
+    }
+
+    // ---------------------------------------------------------------- corrections
+
+    private readonly Stack<string> _undo = new();
+
+    public bool CanUndo => _undo.Count > 0;
+
+    /// <summary>Applies a correction, remembers how to take it back and saves the project.</summary>
+    public void Edit(Action<MapEdits> change)
+    {
+        var before = JsonSerializer.Serialize(Project.Edits, ProjectFile.Json);
+        change(Project.Edits);
+        if (JsonSerializer.Serialize(Project.Edits, ProjectFile.Json) == before) return;
+        _undo.Push(before);
+        Save();
+    }
+
+    public void Undo()
+    {
+        if (!_undo.TryPop(out var before)) return;
+        Project.Edits = JsonSerializer.Deserialize<MapEdits>(before, ProjectFile.Json)!;
+        Save();
+    }
+
+    /// <summary>What the dashboard shows about one of the recent projects.</summary>
+    public sealed record Summary(string Path, string Name, DateTime Changed, byte[]? Preview, ProjectStats? Stats, string Style);
+
+    public List<Summary> Summaries()
+    {
+        var result = new List<Summary>();
+        foreach (var path in Recent)
+        {
+            try
+            {
+                var (data, preview) = ProjectFile.Load(path);
+                result.Add(new Summary(path, System.IO.Path.GetFileNameWithoutExtension(path), File.GetLastWriteTime(path), preview, data.Stats, data.Style));
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException or JsonException or UnauthorizedAccessException) { }
+        }
+        return result;
+    }
+
+    private static double Area(System.Numerics.Vector2[] o)
+    {
+        double sum = 0;
+        for (int i = 0, j = o.Length - 1; i < o.Length; j = i++) sum += (double)o[j].X * o[i].Y - (double)o[i].X * o[j].Y;
+        return Math.Abs(sum) / 2;
+    }
+
+    public float WorldOf(double fraction) => (float)((fraction - 0.5) * (Model?.Size ?? 0));
+
+    /// <summary>What lies under a point of the preview. <see cref="Places"/> holds more than one key for shared storage.</summary>
+    public sealed record Hit(IReadOnlyList<string> Places, string? Label, PlaceKind Kind, double X, double Y);
+
+    /// <summary>The symbols as drawn, with their keys; positions are fractions 0..1 of the map.</summary>
+    public List<Hit> SymbolHits(int pixels = 2048)
+    {
+        var result = new List<Hit>();
+        if (Model is not { } model || !Project.Symbols) return result;
+        float scale = pixels / model.Size;
+        SKPoint P(float x, float z) => new((x + model.Size / 2) * scale, (z + model.Size / 2) * scale);
+        var edits = Project.Edits;
+        var style = edits.Apply(MapStyle.Load(Project.Style));
+        // one list, so that the drawn places are the very objects whose keys we know
+        var all = edits.PlacesOf(model);
+        var visible = MapRenderer.Visible(all.Select(p => p.Place), style);
+        float radius = PlaceSymbols.Radius(pixels, style.SymbolSize * edits.SymbolSize);
+        foreach (var badge in PlaceSymbols.Layout(visible, radius, P))
+            result.Add(new Hit(badge.All.Select(b => all.First(k => ReferenceEquals(k.Place, b)).Key).ToList(), null,
+                               badge.Kind, badge.At.X / pixels, badge.At.Y / pixels));
+        return result;
+    }
+
+    /// <summary>The symbol or label under a point of the preview, given as fractions 0..1 of its width and height.</summary>
+    public Hit? HitTest(double fx, double fy, int pixels = 2048)
+    {
+        if (Model is not { } model) return null;
+        var edits = Project.Edits;
+        if (edits.Shows(MapLayer.Labels))
+            foreach (var label in Enumerable.Reverse(edits.Labels))
+            {
+                double x = 0.5 + label.X / model.Size, y = 0.5 + label.Z / model.Size;
+                float height = Math.Max(12, pixels / 75f) * label.Size;
+                if (Math.Abs(fx - x) * pixels < height * 0.3f * label.Text.Length + 6 && Math.Abs(fy - y) * pixels < height * 0.7f)
+                    return new Hit([], label.Id, default, x, y);
+            }
+
+        var symbols = SymbolHits(pixels);
+        if (symbols.Count == 0) return null;
+        var style = edits.Apply(MapStyle.Load(Project.Style));
+        double radius = PlaceSymbols.Radius(pixels, style.SymbolSize * edits.SymbolSize) * 1.2 / pixels;
+        // the symbol drawn last lies on top
+        return Enumerable.Reverse(symbols).FirstOrDefault(h => Math.Sqrt(Math.Pow(h.X - fx, 2) + Math.Pow(h.Y - fy, 2)) <= radius);
+    }
+
+    /// <summary>The number of the field under a point of the preview, with the key under which it is edited.</summary>
+    public (string Key, int Number)? FieldAt(double fx, double fy)
+    {
+        if (Model is not { } model) return null;
+        var (x, z) = (WorldOf(fx), WorldOf(fy));
+        foreach (var field in model.Fields)
+        {
+            bool inside = false;
+            var o = field.Outline;
+            for (int i = 0, j = o.Length - 1; i < o.Length; j = i++)
+                if (o[i].Y > z != o[j].Y > z && x < (o[j].X - o[i].X) * (z - o[i].Y) / (o[j].Y - o[i].Y) + o[i].X) inside = !inside;
+            if (!inside) continue;
+            var key = MapEdits.KeyOf(field);
+            return (key, Project.Edits.Fields.GetValueOrDefault(key)?.Number ?? field.Number);
+        }
+        return null;
+    }
+
+    public void Save()
+    {
+        if (ProjectPath is not null) ProjectFile.Save(ProjectPath, Project, _preview);
+    }
+
+    private void Remember(string path)
+    {
+        path = Path.GetFullPath(path);
+        Recent.RemoveAll(p => p.Equals(path, StringComparison.OrdinalIgnoreCase));
+        Recent.Insert(0, path);
+        if (Recent.Count > 8) Recent.RemoveRange(8, Recent.Count - 8);
+        SaveSettings();
+    }
+
+    private void SaveSettings()
+    {
+        Directory.CreateDirectory(_home);
+        File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new Settings(Recent, GameFolder), ProjectFile.Json));
+    }
+
+    private MapSource OpenSource()
+    {
+        if (!File.Exists(Project.MapPath) && !Directory.Exists(Project.MapPath))
+            throw new FileNotFoundException($"Die Map wurde nicht gefunden: {Project.MapPath}");
+        return new MapSource(Project.MapPath, Project.GameFolder ?? GameFolder);
+    }
+
+    /// <summary>Takes some seconds; safe to run on a background thread.</summary>
+    public MapModel Analyze()
+    {
+        var map = Project.MapPath;
+        using var source = OpenSource();
+        var model = new MapAnalyzer(source, Project.Edits.Materials).Analyze();
+        if (map == Project.MapPath)                      // not if another map was opened meanwhile
+        {
+            Model = model;
+            Project.Stats = new ProjectStats(model.Fields.Count, model.Places.Count,
+                Math.Round(model.Fields.Sum(f => Area(f.Outline)) / 10000, 1), model.Size);
+        }
+        return model;
+    }
+
+    /// <summary>Draws the preview with the project's settings and stores it in the project.</summary>
+    public byte[] RenderPreview(int pixels = 2048) => PreparePreview(pixels)();
+
+    /// <summary>
+    /// Takes a copy of the choices now and returns the drawing work, which can then run on another thread
+    /// while the user keeps changing things.
+    /// </summary>
+    public Func<byte[]> PreparePreview(int pixels = 2048)
+    {
+        var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
+        var edits = JsonSerializer.Deserialize<MapEdits>(JsonSerializer.Serialize(Project.Edits, ProjectFile.Json), ProjectFile.Json)!;
+        var options = new RenderOptions(pixels, Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols, MapStyle.Load(Project.Style), edits);
+        return () =>
+        {
+            using var image = MapRenderer.Render(model, options);
+            return _preview = Png(image);
+        };
+    }
+
+    private static byte[] Png(SKBitmap image)
+    {
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    private RenderOptions ExportOptions(int pixels = 2048) =>
+        new(pixels, Project.ExportFieldNumbers, Project.FarmlandBorders, Project.ExportSymbols, MapStyle.Load(Project.Style), Project.Edits);
+
+    private (MapModel Model, string Folder) ForExport()
+    {
+        var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
+        if (string.IsNullOrWhiteSpace(Project.ExportFolder)) throw new InvalidOperationException("Bitte zuerst einen Zielordner wählen.");
+        return (model, PdaExporter.CheckTarget(Project.MapPath, Project.ExportFolder));
+    }
+
+    /// <summary>The files the three exports would write, so that the window can ask before replacing one.</summary>
+    public string PngTarget(int pixels) => Path.Combine(ForExport().Folder, $"{ForExport().Model.Name}_{pixels}.png");
+
+    public string DdsTarget()
+    {
+        var (model, folder) = ForExport();
+        return Path.Combine(folder, model.Name, model.PdaImagePath ?? throw new InvalidOperationException("Diese Map bringt keine eigene PDA-Datei mit."));
+    }
+
+    public string TestModTarget() => Path.Combine(ForExport().Folder, PdaExporter.TestModName(Project.MapPath) + ".zip");
+
+    public string ExportPng(int pixels)
+    {
+        var target = PngTarget(pixels);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        using var image = MapRenderer.Render(ForExport().Model, ExportOptions(pixels));
+        File.WriteAllBytes(target, Png(image));
+        return target;
+    }
+
+    public string ExportDds()
+    {
+        var target = DdsTarget();
+        using var source = OpenSource();
+        var dds = PdaExporter.CreateDds(source, ForExport().Model, ExportOptions());
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllBytes(target, dds);
+        return target;
+    }
+
+    public string ExportTestMod(bool overwrite)
+    {
+        var (model, folder) = ForExport();
+        using var source = OpenSource();
+        var dds = PdaExporter.CreateDds(source, model, ExportOptions());
+        return PdaExporter.WriteTestMod(source, model, dds, folder, overwrite);
+    }
+}

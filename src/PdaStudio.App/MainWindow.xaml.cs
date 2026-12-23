@@ -1,0 +1,270 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+using PdaStudio.Core;
+using PdaStudio.Render;
+
+namespace PdaStudio.App;
+
+/// <summary>One line of the list in which the user says what a material shows.</summary>
+public sealed class MaterialRow
+{
+    public static readonly string[] All = ["Automatisch", "Straße", "Feldweg", "Wasser", "Normales Objekt"];
+    public string[] Choices => All;
+    public required string Name { get; init; }
+    public required string Info { get; init; }
+    public required string Choice { get; set; }
+
+    public static SurfaceKind? KindOf(string choice) => choice switch
+    {
+        "Straße" => SurfaceKind.Road, "Feldweg" => SurfaceKind.Track, "Wasser" => SurfaceKind.Water, "Normales Objekt" => SurfaceKind.None, _ => null,
+    };
+
+    public static string ChoiceOf(SurfaceKind kind) => kind switch
+    {
+        SurfaceKind.Road => "Straße", SurfaceKind.Track => "Feldweg", SurfaceKind.Water => "Wasser", _ => "Normales Objekt",
+    };
+}
+
+public partial class MainWindow : Window
+{
+    private const string Title_ = "PDA Studio";   // window title in the task bar
+    private readonly Session _session;
+    private readonly string _home;
+    private bool _filling;          // true while the controls are set from the project
+    private bool _busy;
+
+    public MainWindow(string home)
+    {
+        InitializeComponent();
+        _home = home;
+        _session = new Session(home);
+        _ui = UiSettings.Load(home);
+        BuildShell();
+        BuildEditor();
+        BuildGenerator();
+        DrawHero();
+        Fill();
+    }
+
+    // ---------------------------------------------------------------- opening
+
+    public Task Open(string path) => Run("Map wird gelesen (etwa 10 bis 20 Sekunden) …", async () =>
+    {
+        if (path.EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase)) _session.OpenProject(path);
+        else _session.OpenMap(path);
+        ResetView();
+        Fill();
+        await AnalyzeAndDraw();
+        Tabs.SelectedItem = PageEditor;
+    });
+
+    private async Task AnalyzeAndDraw()
+    {
+        ShowModel(null);
+        await Task.Run(_session.Analyze);
+        ShowModel(_session.Model);
+        await Draw();
+    }
+
+    private async Task Draw()
+    {
+        if (_session.Model is null) return;
+        do
+        {
+            _again = false;
+            var work = _session.PreparePreview();
+            var png = await Task.Run(work);
+            _session.Save();
+            ShowPicture(png);
+        }
+        while (_again);       // something was changed while drawing
+        RefreshSelection();
+    }
+
+    /// <summary>One piece of work at a time, with progress bar; errors are shown instead of ending the program.</summary>
+    private async Task Run(string status, Func<Task> work, bool blockAll = true)
+    {
+        if (_busy) return;
+        _busy = true;
+        // while only the picture is redrawn, the editor stays usable
+        if (blockAll) Tabs.IsEnabled = false;
+        Progress.Visibility = Visibility.Visible;
+        Status.Text = BusyText.Text = status;
+        BusySteps.ItemsSource = null;
+        if (blockAll) Busy.Visibility = Visibility.Visible;
+        else Drawing.Visibility = Visibility.Visible;
+        try
+        {
+            await work();
+            if (Status.Text == status) Status.Text = "Fertig. Das Projekt ist gespeichert.";
+        }
+        catch (Exception e)
+        {
+            Status.Text = "Das hat nicht geklappt.";
+            Fill();
+            _ = ShowError(e.Message);
+        }
+        finally
+        {
+            _busy = false;
+            Tabs.IsEnabled = true;
+            Progress.Visibility = Visibility.Collapsed;
+            Busy.Visibility = Drawing.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    // ---------------------------------------------------------------- showing
+
+    private void Fill()
+    {
+        _filling = true;
+        var p = _session.Project;
+        bool open = _session.ProjectPath is not null;
+        Title = open ? $"{Title_} – {Path.GetFileNameWithoutExtension(_session.ProjectPath)}" : Title_;
+        ProjectInfo.Text = open ? $"Map: {p.MapPath}\nProjekt (wird automatisch gespeichert): {_session.ProjectPath}" : "Noch keine Map geöffnet.";
+        TitleProject.Text = open ? System.IO.Path.GetFileNameWithoutExtension(_session.ProjectPath) : "";
+        TitleChip.Visibility = CurrentPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        SaveAs.IsEnabled = Again.IsEnabled = open;
+        GameInfo.Text = _session.GameFolder ?? "Nicht gefunden. Ohne Spielordner fehlen Gebäude und Teile aus dem Grundspiel.";
+        GameState.Text = _session.GameFolder is null ? "nicht gefunden" : "verbunden";
+        GameDot.Fill = (Brush)FindResource(_session.GameFolder is null ? "Sand" : "Accent");
+        FillDashboard();
+
+        Styles.Items.Clear();
+        foreach (var name in MapStyle.Presets.Keys) Styles.Items.Add(name);
+        if (!MapStyle.Presets.ContainsKey(p.Style)) Styles.Items.Add(p.Style);
+        Styles.SelectedItem = Styles.Items.Cast<string>().First(s => s.Equals(p.Style, StringComparison.OrdinalIgnoreCase));
+
+        Numbers.IsChecked = p.FieldNumbers;
+        Borders.IsChecked = p.FarmlandBorders;
+        Symbols.IsChecked = p.Symbols;
+        ExportNumbers.IsChecked = p.ExportFieldNumbers;
+        ExportSymbols.IsChecked = p.ExportSymbols;
+        FillEditor();
+        Target.Text = p.ExportFolder ?? "Noch keiner gewählt.";
+
+        if (_session.Preview is { } png) ShowPicture(png);
+        else { Map.Source = ExportPreview.Source = null; NoMap.Visibility = Visibility.Visible; }
+        _filling = false;
+    }
+
+    private void ShowModel(MapModel? model)
+    {
+        Facts.ItemsSource = model?.Report.Facts.ToList();
+        Warnings.ItemsSource = model?.Report.Warnings.ToList();
+        Places.ItemsSource = model?.Report.Places.ToList();
+        AnalysisEmpty.Visibility = _session.ProjectPath is null ? Visibility.Visible : Visibility.Collapsed;
+        AnalysisContent.Visibility = _session.ProjectPath is null ? Visibility.Collapsed : Visibility.Visible;
+        FigFields.Text = model?.Fields.Count.ToString("N0") ?? "–";
+        FigPlaces.Text = model?.Places.Count.ToString("N0") ?? "–";
+        FigRoads.Text = model is null ? "–" : $"{model.Report.Facts.GetValueOrDefault("Straßen-Modelle", "0")} + {model.Report.Facts.GetValueOrDefault("Weg-Modelle", "0")}";
+        FigSize.Text = model?.Size.ToString("N0") ?? "–";
+        Missing.ItemsSource = model?.Report.MissingObjects.Select(p => $"{p.Value}×  {p.Key}").ToList();
+        FillMaterials(model);
+    }
+
+    private void ShowPicture(byte[] png)
+    {
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.StreamSource = new MemoryStream(png);
+        image.EndInit();
+        image.Freeze();
+        Map.Source = ExportPreview.Source = image;
+        NoMap.Visibility = Visibility.Collapsed;
+    }
+
+    // ---------------------------------------------------------------- dashboard
+
+    private async void OnOpenZip(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "Map-Mod (*.zip)|*.zip", Title = "Map öffnen" };
+        if (dialog.ShowDialog(this) == true) await Open(dialog.FileName);
+    }
+
+    private async void OnOpenFolder(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Title = "Map-Ordner öffnen (mit modDesc.xml)" };
+        if (dialog.ShowDialog(this) == true) await Open(dialog.FolderName);
+    }
+
+    private async void OnOpenProject(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "PDA-Studio-Projekt (*.pdaproj)|*.pdaproj", InitialDirectory = Directory.Exists(_home) ? _home : "" };
+        if (dialog.ShowDialog(this) == true) await Open(dialog.FileName);
+    }
+
+    private async void OnDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files) await Open(files[0]);
+    }
+
+    private async void OnSaveAs(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog { Filter = "PDA-Studio-Projekt (*.pdaproj)|*.pdaproj", FileName = Path.GetFileName(_session.ProjectPath) };
+        if (dialog.ShowDialog(this) == true)
+            await Run("Projekt wird gespeichert …", () => { _session.SaveAs(dialog.FileName!); Fill(); Say("Projekt gespeichert."); return Task.CompletedTask; });
+    }
+
+    private async void OnAnalyzeAgain(object sender, RoutedEventArgs e) => await Run("Map wird neu gelesen …", AnalyzeAndDraw);
+
+    private async void OnGameFolder(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Title = "Installationsordner von Farming Simulator 25" };
+        if (dialog.ShowDialog(this) != true) return;
+        await Run("Spielordner wird übernommen …", async () =>
+        {
+            _session.SetGameFolder(dialog.FolderName);
+            Fill();
+            if (_session.ProjectPath is not null) await AnalyzeAndDraw();
+        });
+    }
+
+    // ---------------------------------------------------------------- export
+
+    private void OnExportFolder(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Title = "Zielordner für den Export" };
+        if (dialog.ShowDialog(this) != true) return;
+        _session.Project.ExportFolder = dialog.FolderName;
+        _session.Save();
+        Fill();
+    }
+
+    private void OnShowFolder(object sender, RoutedEventArgs e)
+    {
+        if (Directory.Exists(_session.Project.ExportFolder))
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Path.GetFullPath(_session.Project.ExportFolder!)}\""));
+        else Status.Text = "Den Ordner gibt es noch nicht. Er entsteht beim ersten Export.";
+    }
+
+    private async Task Export(Func<string> target, Func<string> write) => await Run("Export läuft …", async () =>
+    {
+        var file = target();
+        if (File.Exists(file))
+        {
+            Busy.Visibility = Visibility.Collapsed;
+            if (!await Ask("Datei ersetzen?", $"Diese Datei gibt es schon:\n{file}", "Ersetzen", warning: true))
+            {
+                Status.Text = "Nicht exportiert.";
+                return;
+            }
+            Busy.Visibility = Visibility.Visible;
+        }
+        var written = await Task.Run(write);
+        Status.Text = $"Exportiert: {written}";
+        Say($"Fertig exportiert: {System.IO.Path.GetFileName(written)}");
+    });
+
+    private async void OnTestMod(object sender, RoutedEventArgs e) => await Export(_session.TestModTarget, () => _session.ExportTestMod(overwrite: true));
+    private async void OnDds(object sender, RoutedEventArgs e) => await Export(_session.DdsTarget, _session.ExportDds);
+    private async void OnPng4096(object sender, RoutedEventArgs e) => await Export(() => _session.PngTarget(4096), () => _session.ExportPng(4096));
+    private async void OnPng2048(object sender, RoutedEventArgs e) => await Export(() => _session.PngTarget(2048), () => _session.ExportPng(2048));
+}

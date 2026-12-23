@@ -1,0 +1,347 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
+using PdaStudio.Generator;
+using PdaStudio.Render;
+
+namespace PdaStudio.App;
+
+/// <summary>An entry of the list of kept maps.</summary>
+public sealed class SavedCard
+{
+    public required SavedMap Map { get; init; }
+    public required string Title { get; init; }
+    public required string Line { get; init; }
+    public Brush? Picture { get; init; }
+}
+
+/// <summary>A choice with its German name.</summary>
+public sealed record Choice<T>(T Value, string Name)
+{
+    /// <summary>The drawing on the choice card.</summary>
+    public ImageSource? Art { get; init; }
+    /// <summary>The name without the explanation in brackets, which the tooltip shows.</summary>
+    public string Title => Name == "Automatisch" ? "Auto" : Name.Split(" (")[0];
+    public override string ToString() => Name;
+}
+
+/// <summary>The page "Neue Karte": settings, preview, kept maps and export of generated maps.</summary>
+public partial class MainWindow
+{
+    private sealed record Generated(WorldPlan Plan, string Style, byte[] Picture, string Figures);
+
+    private MapLibrary _library = null!;
+    private Generated? _generated;
+    private readonly ScaleTransform _genScale = new(1, 1);
+    private readonly TranslateTransform _genShift = new();
+    private Point? _genGrab;
+
+    private void BuildGenerator()
+    {
+        _library = new MapLibrary(Path.Combine(_home, "Karten"));
+        static void Fill<T>(Selector box, T selected, Func<T, ImageSource>? art, params (T Value, string Name)[] items)
+        {
+            foreach (var (value, name) in items) box.Items.Add(new Choice<T>(value, name) { Art = art?.Invoke(value) });
+            box.SelectedItem = box.Items.Cast<Choice<T>>().First(c => Equals(c.Value, selected));
+        }
+        Fill(GenSize, 2048, Art.MapSize, (2048, "2 × 2 km (Standard)"), (4096, "4 × 4 km (mittel)"), (8192, "8 × 8 km (dauert Minuten)"));
+        Fill(GenLandscape, Landscape.Huegel, Art.Terrain,
+            (Landscape.Flachland, "Flachland"), (Landscape.Norddeutschland, "Norddeutschland"), (Landscape.Huegel, "Hügelland"),
+            (Landscape.Sueddeutschland, "Süddeutschland"), (Landscape.Skandinavien, "Skandinavien"), (Landscape.Bergland, "Bergland"), (Landscape.Alpen, "Alpen"));
+        Fill(GenWaters, Waters.Flusssystem, Art.Waters_,
+            (Waters.Keine, "Keine"), (Waters.EinSee, "Ein See"), (Waters.Seen, "Mehrere Seen"), (Waters.Fluss, "Ein Fluss"),
+            (Waters.Flusssystem, "Fluss mit Bächen"), (Waters.FluesseUndSeen, "Flüsse und Seen"));
+        Fill(GenFarming, Agriculture.Normal, Art.Fields_, (Agriculture.Wenig, "Wenig (kleine Felder, viel Wald)"), (Agriculture.Normal, "Normal"), (Agriculture.Viel, "Viel (große Felder)"));
+        Fill(GenPlaces, Settlements.Doerfer, Art.Places, (Settlements.Doerfer, "Nur Dörfer"), (Settlements.Kleinstadt, "Kleinstadt und Dörfer"), (Settlements.Stadt, "Stadt und Dörfer"));
+        Fill(GenPlaceCount, 0, null, [(0, "Automatisch"), .. Enumerable.Range(1, 8).Select(i => (i, i.ToString()))]);
+        Fill(GenRoads, RoadNet.Normal, Art.RoadNet_, (RoadNet.Sparsam, "Sparsam (eine Straße aus der Karte, wenige Feldwege)"), (RoadNet.Normal, "Normal"), (RoadNet.Dicht, "Dicht (Querverbindungen, Ausfahrten nach allen Seiten, viele Feldwege)"));
+        Fill(GenFarms, 0, null, [(0, "Automatisch"), .. Enumerable.Range(1, 12).Select(i => (i, i.ToString()))]);
+        Fill(GenWood, Woodland.Normal, Art.Wood, (Woodland.Wenig, "Wenig"), (Woodland.Normal, "Normal"), (Woodland.Viel, "Viel"));
+        Fill(GenYards, Yards.Gross, Art.Yard, (Yards.Kompakt, "Kompakt (Hof ca. 100 × 80 m)"), (Yards.Gross, "Groß (Hof ca. 145 × 110 m)"), (Yards.SehrGross, "Sehr groß (Hof ca. 190 × 145 m)"));
+        foreach (var name in MapStyle.Presets.Keys) GenStyle.Items.Add(name);
+        GenStyle.SelectedItem = GenStyle.Items.Cast<string>().First(s => s.Equals("agrar", StringComparison.OrdinalIgnoreCase));
+
+        // both pictures move together, so that the same spot is compared
+        var move = new TransformGroup { Children = { _genScale, _genShift } };
+        foreach (var image in new[] { GenImage, CompareImage })
+        {
+            image.RenderTransform = move;
+            image.RenderTransformOrigin = new Point(0.5, 0.5);
+        }
+        FillSaved();
+    }
+
+    private string NameOf(Landscape landscape) => GenLandscape.Items.Cast<Choice<Landscape>>().First(c => c.Value == landscape).Name;
+
+    private static T Value<T>(Selector box) => ((Choice<T>)box.SelectedItem).Value;
+    private static void Select<T>(Selector box, T value) => box.SelectedItem = box.Items.Cast<Choice<T>>().FirstOrDefault(c => Equals(c.Value, value)) ?? box.SelectedItem;
+
+    private GeneratorSettings ReadSettings()
+    {
+        if (!ulong.TryParse(GenSeed.Text.Trim(), out var seed)) throw new ArgumentException("Der Seed muss eine ganze Zahl ohne Vorzeichen sein, zum Beispiel 4711.");
+        return new GeneratorSettings
+        {
+            Seed = seed, Size = Value<int>(GenSize), Landscape = Value<Landscape>(GenLandscape),
+            Waters = Value<Waters>(GenWaters), Agriculture = Value<Agriculture>(GenFarming),
+            Settlements = Value<Settlements>(GenPlaces), Places = Value<int>(GenPlaceCount), Roads = Value<RoadNet>(GenRoads), Farms = Value<int>(GenFarms), Woodland = Value<Woodland>(GenWood), Yards = Value<Yards>(GenYards),
+        };
+    }
+
+    private async void OnGenerate(object sender, RoutedEventArgs e) => await Generate();
+
+    private async void OnRoll(object sender, RoutedEventArgs e)
+    {
+        GenSeed.Text = Random.Shared.Next(1, 1_000_000).ToString();
+        await Generate();
+    }
+
+    private Task Generate() => Run("Karte wird erzeugt …", async () =>
+    {
+        var settings = ReadSettings();
+        var style = (string)GenStyle.SelectedItem;
+        _step = null;
+        var made = await Task.Run(() =>
+        {
+            var plan = MapGenerator.Generate(settings, step => Dispatcher.BeginInvoke(() => Step(step)));
+            var report = TerrainChecks.Run(plan);
+            var figures = $"{plan.Villages.Count} Orte · {plan.Fields.Count} Felder · {plan.Woods.Count} Wälder · {plan.Sites.Count(t => !t.Civic)} Höfe und Betriebe · " +
+                          $"Höhen {report.Lowest:0}–{report.Highest:0} m" + (report.Problems.Count == 0 ? "" : "\nBitte prüfen: " + string.Join(" ", report.Problems));
+            Dispatcher.BeginInvoke(() => Step("Karte zeichnen"));
+            return new Generated(plan, style, GeneratedMap.Picture(plan, style), figures);
+        });
+        ShowGenerated(made);
+        Status.Text = "Karte erzeugt. Mit „Karte merken“ bleibt sie erhalten.";
+    });
+
+    /// <summary>The loading sign lists what the generator has done already.</summary>
+    private void Step(string step)
+    {
+        var done = (BusySteps.ItemsSource as List<string>)?.ToList() ?? [];
+        if (_step is not null) done.Add(_step);
+        _step = step;
+        BusySteps.ItemsSource = done;
+        BusyText.Text = $"{char.ToUpper(step[0])}{step[1..]} …";
+    }
+
+    private string? _step;
+
+    private void ShowGenerated(Generated made)
+    {
+        _generated = made;
+        GenImage.Source = Load(made.Picture);
+        NoGenerated.Visibility = Visibility.Collapsed;
+        GenCaption.Text = $"Seed {made.Plan.Settings.Seed} · {made.Plan.Settings.Size / 1024} km";
+        GenFigures.Text = made.Figures;
+        KeepButton.IsEnabled = GenExportButton.IsEnabled = true;
+        ResetGenView();
+    }
+
+    // ---------------------------------------------------------------- kept maps
+
+    private void FillSaved()
+    {
+        var cards = _library.List().Select(m => new SavedCard
+        {
+            Map = m,
+            Title = $"{NameOf(m.Settings.Landscape)} · Seed {m.Settings.Seed}",
+            Line = $"{m.Settings.Size / 1024} km · {m.Figures.Split('\n')[0]}",
+            Picture = File.Exists(Path.Combine(m.Folder, "karte.png"))
+                ? new ImageBrush(Load(File.ReadAllBytes(Path.Combine(m.Folder, "karte.png")), 400)) { Stretch = Stretch.UniformToFill } : null,
+        }).ToList();
+        SavedList.ItemsSource = cards;
+        NoSaved.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        OnSavedSelected(this, null);
+    }
+
+    private void OnSavedSelected(object sender, SelectionChangedEventArgs? e)
+    {
+        if (e is not null) e.Handled = true;        // not a change of page
+        OpenSaved.IsEnabled = CompareSaved.IsEnabled = RemoveSaved.IsEnabled = SavedList.SelectedItem is SavedCard;
+    }
+
+    private void OnKeep(object sender, RoutedEventArgs e)
+    {
+        if (_generated is not { } made) return;
+        _library.Save(made.Plan.Settings, made.Style, made.Figures, made.Picture);
+        FillSaved();
+        Say("Karte gemerkt.");
+    }
+
+    private async void OnOpenSaved(object sender, RoutedEventArgs e)
+    {
+        if (SavedList.SelectedItem is not SavedCard { Map: var map }) return;
+        GenSeed.Text = map.Settings.Seed.ToString();
+        Select(GenSize, map.Settings.Size);
+        Select(GenLandscape, map.Settings.Landscape);
+        Select(GenWaters, map.Settings.Waters);
+        Select(GenFarming, map.Settings.Agriculture);
+        Select(GenPlaces, map.Settings.Settlements);
+        Select(GenPlaceCount, map.Settings.Places);
+        Select(GenFarms, map.Settings.Farms);
+        Select(GenRoads, map.Settings.Roads);
+        Select(GenWood, map.Settings.Woodland);
+        Select(GenYards, map.Settings.Yards);
+        if (GenStyle.Items.Contains(map.Style)) GenStyle.SelectedItem = map.Style;
+        await Generate();
+        if (map.Version != GeneratorSettings.Version)
+            await Ask("Neuere Version", "Diese Karte wurde mit einer älteren Version des Generators gemerkt. Sie kann jetzt anders aussehen als das gemerkte Bild.", "Verstanden", canCancel: false);
+    }
+
+    private void OnCompare(object sender, RoutedEventArgs e)
+    {
+        if (SavedList.SelectedItem is not SavedCard card) return;
+        CompareImage.Source = Load(File.ReadAllBytes(Path.Combine(card.Map.Folder, "karte.png")));
+        CompareCaption.Text = $"Gemerkt: {card.Title}";
+        CompareColumn.Width = new GridLength(1, GridUnitType.Star);
+        ComparePane.Visibility = Visibility.Visible;
+        ResetGenView();
+    }
+
+    private void OnEndCompare(object sender, RoutedEventArgs e)
+    {
+        CompareColumn.Width = new GridLength(0);
+        ComparePane.Visibility = Visibility.Collapsed;
+        CompareImage.Source = null;
+        ResetGenView();
+    }
+
+    private async void OnRemoveSaved(object sender, RoutedEventArgs e)
+    {
+        if (SavedList.SelectedItem is not SavedCard card) return;
+        if (!await Ask("Gemerkte Karte entfernen?", $"{card.Title}\nBild und Einstellungen werden aus der Liste gelöscht. Exportierte Dateien bleiben.", "Entfernen", warning: true)) return;
+        _library.Remove(card.Map);
+        FillSaved();
+    }
+
+    // ---------------------------------------------------------------- export
+
+    private async void OnExportGenerated(object sender, RoutedEventArgs e)
+    {
+        if (_generated is not { } made) return;
+        var dialog = new OpenFolderDialog { Title = "Zielordner: darin entsteht ein neuer Ordner für die Karte" };
+        if (dialog.ShowDialog(this) != true) return;
+        await ExportGenerated(made, dialog.FolderName);
+    }
+
+    private Task ExportGenerated(Generated made, string target) => Run("Karte wird exportiert …", async () =>
+    {
+        var s = made.Plan.Settings;
+        var name = $"{s.Landscape}_{s.Waters}_{s.Size}_{s.Seed}";
+        var folder = Path.Combine(target, name);
+        // never over an existing export
+        for (int i = 2; Directory.Exists(folder) || File.Exists(folder); i++) folder = Path.Combine(target, $"{name}_{i}");
+        await Task.Run(() => GeneratedMap.Write(made.Plan, folder, made.Picture));
+        Status.Text = $"Exportiert: {folder}";
+        Say($"Fertig exportiert: {System.IO.Path.GetFileName(folder)}");
+    });
+
+    // ---------------------------------------------------------------- looking around
+
+    private void ResetGenView()
+    {
+        _genScale.ScaleX = _genScale.ScaleY = 1;
+        _genShift.X = _genShift.Y = 0;
+    }
+
+    private void OnGenZoom(object sender, MouseWheelEventArgs e)
+    {
+        double before = _genScale.ScaleX, after = Math.Clamp(before * (e.Delta > 0 ? 1.25 : 0.8), 1, 12);
+        // the point under the mouse stays where it is
+        var pane = ComparePane.Visibility == Visibility.Visible && e.GetPosition(ComparePane).X >= 0 ? ComparePane : (FrameworkElement)GenImage.Parent;
+        var from = e.GetPosition(pane) - new Point(pane.ActualWidth / 2, pane.ActualHeight / 2);
+        _genShift.X = from.X - (from.X - _genShift.X) * after / before;
+        _genShift.Y = from.Y - (from.Y - _genShift.Y) * after / before;
+        _genScale.ScaleX = _genScale.ScaleY = after;
+        if (after == 1) ResetGenView();
+    }
+
+    private void OnGenDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not (Image or System.Windows.Controls.Grid or Border)) return;
+        _genGrab = e.GetPosition(GenView);
+        GenView.CaptureMouse();
+    }
+
+    private void OnGenMove(object sender, MouseEventArgs e)
+    {
+        if (_genGrab is not { } from) return;
+        var at = e.GetPosition(GenView);
+        _genShift.X += at.X - from.X;
+        _genShift.Y += at.Y - from.Y;
+        _genGrab = at;
+    }
+
+    private void OnGenUp(object sender, MouseButtonEventArgs e)
+    {
+        _genGrab = null;
+        GenView.ReleaseMouseCapture();
+    }
+
+    // ---------------------------------------------------------------- check
+
+    /// <summary>"--generator &lt;folder&gt;": generates, keeps, compares and exports into the folder, with pictures, then closes.</summary>
+    internal async Task CheckGenerator(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var log = new List<string>();
+        void Check(string what, bool ok)
+        {
+            log.Add($"{(ok ? "ok    " : "FEHLER")} {what}");
+            File.WriteAllLines(Path.Combine(folder, "pruefung.txt"), log);
+        }
+        async Task Picture(string file)
+        {
+            await Task.Delay(900);
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Root.ActualWidth, (int)Root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(Root);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using var stream = File.Create(Path.Combine(folder, file));
+            png.Save(stream);
+        }
+        try
+        {
+            await Picture("start_leer.png");
+            Tabs.SelectedItem = PageAnalysis;
+            await Picture("analyse_leer.png");
+            Tabs.SelectedItem = PageCreator;
+            await Picture("leer.png");
+
+            // the lower cards of the settings panel
+            GenYards.BringIntoView();
+            await Picture("strassen.png");
+            GenSeed.BringIntoView();
+            var running = Generate();
+            await Picture("erzeugen.png");
+            await running;
+            Check("Karte erzeugt: " + GenFigures.Text, _generated is not null);
+            await Picture("erzeugt.png");
+            OnKeep(this, new RoutedEventArgs());
+            Check("Gemerkt", SavedList.Items.Count == 1);
+            GenSeed.Text = "2";
+            Select(GenLandscape, Landscape.Norddeutschland);
+            await Generate();
+            SavedList.SelectedIndex = 0;
+            OnCompare(this, new RoutedEventArgs());
+            await Picture("vergleich.png");
+            OnEndCompare(this, new RoutedEventArgs());
+            await ExportGenerated(_generated!, Path.Combine(folder, "export"));
+            Check(Status.Text, Status.Text.StartsWith("Exportiert"));
+            OnOpenSaved(this, new RoutedEventArgs());
+            await Task.Delay(500);
+            while (_busy) await Task.Delay(200);
+            Check("Gemerkte Karte wieder geöffnet", _generated!.Plan.Settings is { Seed: 1, Landscape: Landscape.Huegel });
+            SavedToggle.IsChecked = true;
+            await Picture("gemerkt.png");
+            SavedToggle.IsChecked = false;
+            (Width, Height) = (MinWidth, MinHeight);
+            await Picture("klein.png");
+        }
+        catch (Exception e) { Check(e.ToString(), false); }
+        Close();
+    }
+}

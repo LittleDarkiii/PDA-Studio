@@ -1,0 +1,37 @@
+{
+  // Ausgangsstil: agrar, minimal, klassik, satellit
+  "basis": "agrar",
+
+  // Zum Ändern bei einer Zeile die beiden Schrägstriche entfernen und den Wert anpassen.
+  // Die Werte zeigen den Stil "agrar".
+  // Symbole zum Ausblenden: Hof, Verkaufsstelle, Produktion, Tankstelle, Tierhaltung, Händler/Werkstatt, Einkauf, Ladestation, Lager
+  // "land": "#96A56C",
+  // "feldfarben": ["#CBB284"],
+  // "feldrand": "#967A52",
+  // "feldrandBreite": 1,
+  // "furchen": 0,
+  // "wald": "#4E7046",
+  // "baum": "#375834",
+  // "einzelbaeume": true,
+  // "feldweg": "#B8A07A",
+  // "hofflaeche": "#C5C2BA",
+  // "wasser": "#5C9CCC",
+  // "ufer": "#376C9C",
+  // "strasse": "#F5F2E8",
+  // "strassenrand": "#69645C",
+  // "strassenrandBreite": 1,
+  // "asphaltflaeche": "#D4D1C8",
+  // "pflaster": "#E2DCCE",
+  // "dach": "#9E7062",
+  // "echteDachfarben": true,
+  // "schatten": true,
+  // "gelaendeRelief": 1,
+  // "koernung": 0,
+  // "schriftart": "Segoe UI",
+  // "feldnummerGroesse": 1,
+  // "feldnummerFarbe": "#463219",
+  // "feldnummerKontur": "#FFFAEB",
+  // "grundstuecksgrenze": "#782828",
+  // "symbolGroesse": 1,
+  // "symboleAusblenden": [],
+}

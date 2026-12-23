@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- "Flurkarte": graphite like a drawing table, the greens of fields and the teal of survey instruments -->
+    <SolidColorBrush x:Key="Bg0" Color="#0E1110"/>
+    <SolidColorBrush x:Key="Bg1" Color="#121615"/>
+    <SolidColorBrush x:Key="Surface1" Color="#171C1A"/>
+    <SolidColorBrush x:Key="Surface2" Color="#1F2523"/>
+    <SolidColorBrush x:Key="Surface3" Color="#2A3230"/>
+    <SolidColorBrush x:Key="Line" Color="#232A28"/>
+    <SolidColorBrush x:Key="Text" Color="#ECF2EF"/>
+    <SolidColorBrush x:Key="Muted" Color="#98A6A1"/>
+    <SolidColorBrush x:Key="Faint" Color="#66736F"/>
+    <SolidColorBrush x:Key="Accent" Color="#3DD6A8"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#62E5BD"/>
+    <SolidColorBrush x:Key="AccentSoft" Color="#1C3DD6A8"/>
+    <SolidColorBrush x:Key="AccentLine" Color="#663DD6A8"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#06231A"/>
+    <SolidColorBrush x:Key="Moss" Color="#9CCB6B"/>
+    <SolidColorBrush x:Key="Sand" Color="#E3B968"/>
+    <SolidColorBrush x:Key="Water" Color="#5CB4D6"/>
+    <SolidColorBrush x:Key="Clay" Color="#E07A62"/>
+    <SolidColorBrush x:Key="Shine" Color="#2EFFFFFF"/>
+    <SolidColorBrush x:Key="Overlay" Color="#F0171C1A"/>
+    <SolidColorBrush x:Key="Veil" Color="#D9080A09"/>
+
+    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="UiSemi">Segoe UI Variable Text Semibold, Segoe UI Semibold</FontFamily>
+    <FontFamily x:Key="Display">Segoe UI Variable Display Semibold, Segoe UI Semibold</FontFamily>
+    <FontFamily x:Key="MapFont">Bahnschrift, Segoe UI</FontFamily>
+    <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
+</ResourceDictionary>

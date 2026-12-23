@@ -1,0 +1,7 @@
+<Application x:Class="PdaStudio.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary Source="Theme/Controls.xaml"/>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\PdaStudio.Core\PdaStudio.Core.csproj" />
+    <ProjectReference Include="..\PdaStudio.Generator\PdaStudio.Generator.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- SKPath building API is deprecated in SkiaSharp but works; switch to SKPathBuilder later -->
+    <NoWarn>CS0618</NoWarn>
+  </PropertyGroup>
+
+</Project>

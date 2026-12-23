@@ -1,0 +1,182 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using PdaStudio.Core;
+using PdaStudio.Render;
+
+namespace PdaStudio.App;
+
+/// <summary>"--bild": pictures of every page, then a run through the editor with the same calls the mouse makes.</summary>
+public partial class MainWindow
+{
+    internal async Task TakePictures(string map, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var log = new List<string>();
+        void Check(string what, bool ok)
+        {
+            log.Add($"{(ok ? "ok    " : "FEHLER")} {what}");
+            File.WriteAllLines(Path.Combine(folder, "pruefung.txt"), log);
+        }
+        async Task Idle()
+        {
+            await Task.Delay(300);
+            while (_busy || _again) await Task.Delay(200);
+            await Task.Delay(600);
+        }
+        async Task Picture(string file, FrameworkElement? part = null)
+        {
+            await Idle();
+            var target = part ?? Root;
+            var bitmap = new RenderTargetBitmap((int)target.ActualWidth, (int)target.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(target);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(bitmap));
+            using var stream = File.Create(Path.Combine(folder, file));
+            png.Save(stream);
+        }
+        Point ViewOf(double fx, double fy) => Map.TranslatePoint(new Point(fx * Map.ActualWidth, fy * Map.ActualHeight), View);
+        async Task Click(double fx, double fy)
+        {
+            await Down(ViewOf(fx, fy));
+            await Up(ViewOf(fx, fy));
+            await Idle();
+        }
+
+        try
+        {
+            await Open(map);
+            for (int i = 0; i < Tabs.Items.Count; i++)
+            {
+                Tabs.SelectedIndex = i;
+                await Picture($"seite{i + 1}.png");
+            }
+            Tabs.SelectedItem = PageEditor;
+            await Idle();
+            var edits = () => _session.Project.Edits;
+            var model = _session.Model!;
+
+            var first = _session.SymbolHits().First(h => h.Places.Count == 1);
+            await Click(first.X, first.Y);
+            Check("Symbol angeklickt", _selected?.Places.Contains(first.Places[0]) == true);
+
+            var before = edits().PlacesOf(model).First(p => p.Key == first.Places[0]).Place.Position;
+            await Down(ViewOf(first.X, first.Y));
+            Moved(ViewOf(first.X + 0.05, first.Y + 0.03));
+            await Up(ViewOf(first.X + 0.05, first.Y + 0.03));
+            await Idle();
+            var after = edits().PlacesOf(model).First(p => p.Key == first.Places[0]).Place.Position;
+            Check($"Symbol verschoben um {after.X - before.X:0} / {after.Y - before.Y:0} m",
+                  Math.Abs(after.X - before.X - 0.05f * model.Size) < 2 && Math.Abs(after.Y - before.Y - 0.03f * model.Size) < 2);
+            Check($"Neuzeichnen dauerte {_lastDraw.TotalSeconds:0.0} s", _lastDraw.TotalSeconds < 15);
+
+            Kind.SelectedIndex = (int)PlaceKind.Fuel;
+            await Idle();
+            Check("Art geändert", edits().PlacesOf(model).First(p => p.Key == first.Places[0]).Place.Kinds[0] == PlaceKind.Fuel);
+            await Picture("editor_symbol.png");
+            await Delete();
+            await Idle();
+            Check("Symbol gelöscht", edits().PlacesOf(model).All(p => p.Key != first.Places[0]));
+            await Undo();
+            await Idle();
+            Check("Löschen rückgängig", edits().PlacesOf(model).Any(p => p.Key == first.Places[0]));
+
+            ToolSymbol.IsChecked = true;
+            NewKind.SelectedIndex = (int)PlaceKind.SellPoint;
+            await Click(0.25, 0.30);
+            Check("Symbol hinzugefügt", edits().AddedPlaces.Count == 1 && _selected is not null);
+
+            ToolLabel.IsChecked = true;
+            await Click(0.55, 0.20);
+            LabelText.Text = "Niederrhein";
+            OnLabelText(LabelText, new RoutedEventArgs());
+            await Idle();
+            LabelSize.Value = 2;
+            await Task.Delay(700);
+            await Idle();
+            Check("Beschriftung gesetzt", edits().Labels is [{ Text: "Niederrhein", Size: 2 }]);
+
+            ToolField.IsChecked = true;
+            await Idle();
+            var field = model.Fields.OrderByDescending(f => f.Outline.Length).First();
+            await Click(0.5 + field.LabelPosition.X / model.Size, 0.5 + field.LabelPosition.Y / model.Size);
+            Check($"Feld {field.Number} angeklickt", _field?.Number == field.Number);
+            FieldNumber.Text = "999";
+            OnFieldNumber(FieldNumber, new RoutedEventArgs());
+            await Idle();
+            Check("Feldnummer geändert", edits().FieldsOf(model).Any(f => f.Number == 999));
+            await Picture("editor_feld.png");
+            ToolSelect.IsChecked = true;
+
+            _layers[MapLayer.Forest].IsChecked = false;
+            _layers[MapLayer.Forest].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            await Idle();
+            await Apply(x => x.Colors["wasser"] = "#1D3A52");
+            await Idle();
+            Check("Ebene aus und Farbe geändert", !edits().Shows(MapLayer.Forest) && edits().Colors.Count == 1);
+            await Picture("editor_alles.png");
+            PickColor((System.Windows.Controls.Button)_colorBoxes["land"].Parent, "land");
+            SegStyle.IsChecked = true;
+            ColorSection.IsExpanded = SizeSection.IsExpanded = true;
+            await Picture("farbwahl.png", (FrameworkElement)_colorPopup!.Child);
+            _colorPopup.IsOpen = false;
+            Side.ScrollToEnd();
+            await Picture("editor_unten.png");
+            Side.ScrollToTop();
+            SegLayers.IsChecked = true;
+            await Picture("editor_ebenen.png");
+            _ = OpenMapMenu(new Point(0.5, 0.5));
+            await Task.Delay(700);
+            if (_menu is not null) { await Picture("kontextmenue.png", _menu); _menu.IsOpen = false; }
+            (Width, Height) = (MinWidth, MinHeight);
+            await Picture("klein.png");
+            SegStyle.IsChecked = true;
+            _ = Ask("Datei ersetzen?", "Diese Datei gibt es schon:\nC:\\Beispiel\\Karte.png", "Ersetzen", warning: true);
+            await Picture("dialog.png");
+            Answer(false);
+            Busy.Visibility = Visibility.Visible;
+            BusyText.Text = "Map wird gelesen (etwa 10 bis 20 Sekunden) …";
+            await Task.Delay(900);
+            await Picture("laden.png");
+            Busy.Visibility = Visibility.Collapsed;
+            Styles.IsDropDownOpen = true;
+            await Task.Delay(800);
+            if (Styles.Template.FindName("PART_Popup", Styles) is Popup { Child: FrameworkElement list }) await Picture("auswahlliste.png", list);
+            Styles.IsDropDownOpen = false;
+            (Width, Height) = (1320, 860);
+            await Idle();
+
+            Tabs.SelectedItem = PageAnalysis;
+            await Idle();
+            var rows = (List<MaterialRow>)Materials.ItemsSource;
+            var row = rows.First(r => r.Info.StartsWith("nicht erkannt"));
+            var name = row.Name;
+            row.Choice = "Straße";
+            OnApplyMaterials(this, new RoutedEventArgs());
+            await Idle();
+            Check($"Material '{name}' als Straße", _session.Model!.Report.RoadMaterials.ContainsKey(name));
+            await Picture("analyse_material.png");
+            Tabs.SelectedItem = PageEditor;
+            await Undo();
+            await Idle();
+            Check("Zuordnung rückgängig", !_session.Model!.Report.RoadMaterials.ContainsKey(name) && edits().Materials.Count == 0);
+
+            Tabs.SelectedItem = PageExport;
+            await Picture("export.png");
+            Png2048.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            await Idle();
+            Check(Status.Text, Status.Text.StartsWith("Exportiert"));
+
+            var path = _session.ProjectPath!;
+            await Open(path);
+            await Idle();
+            Check("Nach dem Öffnen noch da", edits().Labels.Count == 1 && edits().AddedPlaces.Count == 1 && edits().Fields.Count == 1
+                                              && edits().Colors.Count == 1 && !edits().Shows(MapLayer.Forest));
+            await Picture("editor_wieder_offen.png");
+        }
+        catch (Exception e) { Check(e.ToString(), false); }
+        Close();
+    }
+}

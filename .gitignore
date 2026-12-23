@@ -1,0 +1,16 @@
+# Gebautes
+bin/
+obj/
+.vs/
+*.user
+
+# Ausgaben und bereitgestelltes Programm
+output/
+Programm/
+
+# Beispielbilder und Testausgaben (groß, jederzeit neu erzeugbar)
+docs/**/*.png
+docs/**/*.i3d
+docs/**/plan.json
+docs/**/hinweise.txt
+__pycache__/

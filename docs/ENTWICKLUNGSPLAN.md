@@ -1,6 +1,6 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 und E1 sind umgesetzt (siehe unten), E2 bis E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E2 sind umgesetzt (siehe unten), E3 bis E9 noch nicht.
 Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
@@ -19,7 +19,7 @@ Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 65 automatische Tests |
+| `PdaStudio.Tests` | 72 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -158,6 +158,24 @@ dotnet publish src\PdaStudio.App -c Release -r win-x64 --self-contained false -o
 
 Noch offen: Die `overview.dds` einer erzeugten Karte ist noch nicht im Spiel ausprobiert. Verschieben oder Ändern von Straßen,
 Feldern und Flüssen folgt in E6.
+
+## Stand E2: Statistik, Qualitätsprüfung, Blueprint Export (23.12.2026)
+
+Neues Projekt `PdaStudio.Analysis` (nur von `Core` abhängig). Beide Seiten arbeiten auf `MapData`.
+
+- **Statistik:** jede Zahl mit Herkunft und Genauigkeit. Bei vorhandenen Maps sind Straßen- und Weglängen, Gewässer,
+  Waldfläche, Grünland und Gebäudezahl „unbekannt“.
+- **Qualität:** Felder (außerhalb, sehr klein, Umriss, doppelte Nummern, Überlappung), mehr als 254 Farmlands, Standorte und
+  Texte, fehlendes Höhenmodell oder PDA-Datei, nicht lesbare Objekte, nicht zugeordnete Materialien, Geländeprüfung des
+  Generators. „Auf der Karte zeigen“ springt zur Stelle.
+- **Blueprint:** `*.blueprint.json`, beschrieben in [BLUEPRINT.md](BLUEPRINT.md).
+- Feldumrisse vorhandener Maps, die sich kreuzen, sind meist Absicht (Teilflächen, Aussparungen) und nur ein Hinweis.
+  Die Flächenberechnung zählt solche Teile richtig.
+- Geprüft an 7 Maps: 0 Fehler, je 1 Warnung (nicht lesbare Objekte anderer Mods).
+- Waldumrisse werden jetzt mit der erzeugten Karte gespeichert. In E1 angelegte `.pdaplan`-Dateien haben keine; ihr
+  Blueprint enthält bei Wäldern nur Mitte und Größe.
+
+Nicht geprüft werden Kreuzungen, Sackgassen und Lücken im Straßennetz; das folgt mit dem Road Designer (E6).
 
 ## Entscheidungen und Begründungen
 

@@ -262,7 +262,10 @@ internal sealed class LandStage
         Woods.AddRange(Parts(i => _use[i] == Forest)
             .Where(p => p.Count * Cell * Cell >= 10_000)
             .OrderByDescending(p => p.Count).Take(MaxWoods)
-            .Select(p => new Wood(At(p[p.Count / 2]), p.Count * Cell * Cell)));
+            .Select(p => new Wood(At(p[p.Count / 2]), p.Count * Cell * Cell)
+            {
+                Outline = PdaStudio.Core.CellOutline.Trace(p, _n, (x, z) => At(z * _n + x) - new Vector2(Cell / 2)),
+            }));
     }
 
     /// <summary>The size above which a piece of land is cut again; large maps get large fields.</summary>

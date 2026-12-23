@@ -42,6 +42,10 @@ public sealed record Site(SiteKind Kind, string Name, Vector2 Centre, Vector2 Al
 }
 
 /// <summary>A numbered field: its outline, where the number stands and its size in square metres.</summary>
-public sealed record Wood(Vector2 Centre, float Area);
+public sealed record Wood(Vector2 Centre, float Area)
+{
+    /// <summary>Outer boundary; empty in maps stored before it was kept.</summary>
+    public Vector2[] Outline { get; init; } = [];
+}
 
 public sealed record Parcel(int Number, Vector2[] Outline, Vector2 Label, float Area);

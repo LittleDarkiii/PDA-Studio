@@ -12,7 +12,12 @@ public static class MapDataBuilder
 {
     public static MapData Build(MapModel model, WorldPlan? plan, MapEdits edits)
     {
-        var data = new MapData { Name = model.Name, Size = model.Size, Terrain = model.Terrain };
+        var data = new MapData
+        {
+            Name = model.Name, Size = model.Size, Terrain = model.Terrain, Generated = plan is not null, Trees = model.Trees.Count,
+            // 0 is no farmland, 255 the land that cannot be bought
+            Farmlands = plan is not null ? plan.Fields.Count + plan.Woods.Count : model.Farmlands?.Data.Distinct().Count(v => v is > 0 and < 255),
+        };
         var origin = plan is null ? Origin.Map : Origin.Generator;
 
         foreach (var field in model.Fields)
@@ -51,17 +56,24 @@ public static class MapDataBuilder
         {
             var road = plan.Roads[i];
             var kind = road.Kind switch { RoadKind.Main => LineKind.MainRoad, RoadKind.Street => LineKind.Street, _ => LineKind.Track };
-            data.Lines.Add(new MapLine($"weg:{i}", kind, road.Points, road.Width, Origin.Generator));
+            data.Lines.Add(new MapLine($"weg:{i}", kind, road.Points, road.Width, Origin.Generator) { Heights = road.Heights });
         }
         for (int i = 0; i < plan.Rivers.Count; i++)
         {
             var river = plan.Rivers[i];
-            data.Lines.Add(new MapLine($"fluss:{i}", river.Main ? LineKind.River : LineKind.Brook, river.Points, river.Widths.Average(), Origin.Generator));
+            data.Lines.Add(new MapLine($"fluss:{i}", river.Main ? LineKind.River : LineKind.Brook, river.Points, river.Widths.Average(), Origin.Generator)
+                { Widths = river.Widths, Heights = river.Levels });
         }
+        var lakeCells = new List<int>[plan.Lakes.Count];
+        for (int i = 0; i < lakeCells.Length; i++) lakeCells[i] = [];
+        for (int i = 0; i < plan.LakeOf.Length; i++)
+            if (plan.LakeOf[i] > 0) lakeCells[plan.LakeOf[i] - 1].Add(i);
+        float cell = plan.LakeGrid > 1 ? plan.Settings.Size / (plan.LakeGrid - 1f) : 0, edge = plan.Settings.Size / 2f;
+        Vector2 Corner(int x, int z) => Vector2.Clamp(new Vector2((x - 0.5f) * cell - edge, (z - 0.5f) * cell - edge), new(-edge), new(edge));
         for (int i = 0; i < plan.Lakes.Count; i++)
-            data.Areas.Add(new MapArea($"see:{i}", AreaKind.Lake, [], plan.Lakes[i].Centre, plan.Lakes[i].Area, null, Origin.Generator));
+            data.Areas.Add(new MapArea($"see:{i}", AreaKind.Lake, CellOutline.Trace(lakeCells[i], plan.LakeGrid, Corner), plan.Lakes[i].Centre, plan.Lakes[i].Area, null, Origin.Generator));
         for (int i = 0; i < plan.Woods.Count; i++)
-            data.Areas.Add(new MapArea($"wald:{i}", AreaKind.Wood, [], plan.Woods[i].Centre, plan.Woods[i].Area, null, Origin.Generator));
+            data.Areas.Add(new MapArea($"wald:{i}", AreaKind.Wood, plan.Woods[i].Outline, plan.Woods[i].Centre, plan.Woods[i].Area, null, Origin.Generator));
         for (int i = 0; i < plan.Houses.Count; i++)
         {
             var house = plan.Houses[i];

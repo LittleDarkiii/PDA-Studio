@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
+using PdaStudio.Analysis;
 using PdaStudio.Core;
 using PdaStudio.Render;
 
@@ -17,7 +18,7 @@ string output = "output";
 string? game = null;
 string styleName = "agrar";
 string? template = null;
-bool numbers = false, farmlands = false, symbols = false, check = false, export = false, testmod = false;
+bool numbers = false, farmlands = false, symbols = false, check = false, export = false, testmod = false, quality = false;
 for (int i = 0; i < args.Length; i++)
 {
     switch (args[i])
@@ -32,6 +33,7 @@ for (int i = 0; i < args.Length; i++)
         case "--check": check = true; break;
         case "--export": export = true; break;
         case "--testmod": testmod = true; break;
+        case "--pruefen": quality = true; break;
         default: maps.Add(args[i]); break;
     }
 }
@@ -99,6 +101,18 @@ foreach (var map in maps)
 
         Console.WriteLine($"== {name}");
         foreach (var (key, value) in model.Report.Facts) Console.WriteLine($"   {key}: {value}");
+        if (quality)
+        {
+            var data = MapDataBuilder.Build(model, null, new MapEdits());
+            foreach (var s in MapStatistics.Of(data)) Console.WriteLine($"   # {s.Group} / {s.Name}: {s.Value}  [{s.Source}]");
+            var findings = QualityCheck.Run(data, new CheckInput
+            {
+                Warnings = [.. model.Report.Warnings], MissingObjects = model.Report.MissingObjects,
+                UnclassifiedMaterials = model.Report.UnclassifiedMaterials, HasPdaImage = model.PdaImagePath is not null,
+            });
+            Console.WriteLine($"   Prüfung: {findings.Count(f => f.Severity == Severity.Error)} Fehler, {findings.Count(f => f.Severity == Severity.Warning)} Warnungen, {findings.Count(f => f.Severity == Severity.Note)} Hinweise");
+            foreach (var f in findings.Where(f => f.Severity != Severity.Note).Take(14)) Console.WriteLine($"   - {f.Severity}: {f.Title} | {f.Why}");
+        }
         foreach (var warning in model.Report.Warnings.Take(8)) Console.WriteLine($"   ! {warning}");
         if (model.Report.Warnings.Count > 8) Console.WriteLine($"   ! ... und {model.Report.Warnings.Count - 8} weitere (siehe Bericht)");
     }

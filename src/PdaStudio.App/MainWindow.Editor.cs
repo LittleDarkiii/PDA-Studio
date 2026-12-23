@@ -410,7 +410,7 @@ public partial class MainWindow
     private void PlaceMarker()
     {
         var spot = _move is { } m ? new Point(m.Hit.X + m.Now.X - m.Start.X, m.Hit.Y + m.Now.Y - m.Start.Y)
-                   : _selected is { } s ? new Point(s.X, s.Y) : (Point?)null;
+                   : _selected is { } s ? new Point(s.X, s.Y) : _spot;
         if (spot is not { } at || Map.ActualWidth == 0) { Marker.Visibility = Visibility.Collapsed; return; }
         var screen = Map.TranslatePoint(new Point(at.X * Map.ActualWidth, at.Y * Map.ActualHeight), View);
         Canvas.SetLeft(Marker, screen.X - Marker.Width / 2);
@@ -516,6 +516,7 @@ public partial class MainWindow
 
     private async void OnDown(object sender, MouseButtonEventArgs e)
     {
+        _spot = null;
         Keyboard.ClearFocus();          // a text being typed is taken over first
         View.CaptureMouse();
         await Down(e.GetPosition(View));

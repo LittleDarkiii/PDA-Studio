@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\PdaStudio.Analysis\PdaStudio.Analysis.csproj" />
     <ProjectReference Include="..\PdaStudio.Core\PdaStudio.Core.csproj" />
     <ProjectReference Include="..\PdaStudio.Generator\PdaStudio.Generator.csproj" />
   </ItemGroup>

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -165,6 +165,23 @@ public partial class MainWindow
 
             Tabs.SelectedItem = PageExport;
             await Picture("export.png");
+            Tabs.SelectedItem = PageStatistics;
+            await Idle();
+            Check("Statistik gezeigt", StatisticCards.Items.Count > 3);
+            await Picture("statistik.png");
+            Tabs.SelectedItem = PageQuality;
+            await Idle();
+            Check($"Qualität geprüft: {CheckSummary.Text}", CheckSummary.Text.Length > 0);
+            await Picture("qualitaet.png");
+            // a finding with a spot leads into the editor, with the marker on it
+            var spot = _session.Model!.Fields[0].LabelPosition;
+            OnShowFinding(new FrameworkElement { DataContext = new FindingRow("Prüfung", "", "Hinweis", System.Windows.Media.Brushes.Gray, spot) }, new RoutedEventArgs());
+            await Picture("fundstelle.png");
+            Check("Fundstelle auf der Karte gezeigt", Tabs.SelectedItem == PageEditor && Marker.Visibility == Visibility.Visible);
+            Tabs.SelectedItem = PageExport;
+            BlueprintButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            await Idle();
+            Check(Status.Text, Status.Text.EndsWith(".blueprint.json"));
             Png2048.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             await Idle();
             Check(Status.Text, Status.Text.StartsWith("Exportiert"));

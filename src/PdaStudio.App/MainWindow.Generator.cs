@@ -370,6 +370,24 @@ public partial class MainWindow
             await Picture("projekt_export.png");
             await Export(_session.DdsTarget, _session.ExportDds);
             Check(Status.Text, Status.Text.EndsWith("overview.dds"));
+            foreach (var (page, file) in new[] { (PageStatistics, "projekt_statistik.png"), (PageQuality, "projekt_qualitaet.png") })
+            {
+                Tabs.SelectedItem = page;
+                await Task.Delay(300);
+                while (_busy) await Task.Delay(200);
+                await Picture(file);
+            }
+            Check($"Statistik und Qualität: {CheckSummary.Text}", StatisticCards.Items.Count > 3 && CheckSummary.Text.Length > 0);
+            if (Findings.Items.Count > 0 && Findings.Items[0] is FindingRow { At: not null })
+            {
+                Findings.UpdateLayout();
+                OnShowFinding(new FrameworkElement { DataContext = Findings.Items[0] }, new RoutedEventArgs());
+                await Task.Delay(500);
+                await Picture("projekt_fundstelle.png");
+                Check("Fundstelle auf der Karte", Marker.Visibility == Visibility.Visible);
+            }
+            await Export(_session.BlueprintTarget, _session.ExportBlueprint);
+            Check(Status.Text, Status.Text.EndsWith(".blueprint.json"));
             Tabs.SelectedItem = PageAnalysis;
             await Picture("projekt_analyse.png");
             Tabs.SelectedItem = PageHome;

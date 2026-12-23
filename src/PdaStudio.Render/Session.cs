@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Xml.Linq;
+using PdaStudio.Analysis;
 using PdaStudio.Core;
 using PdaStudio.Generator;
 using SkiaSharp;
@@ -340,6 +341,39 @@ public sealed class Session
     /// <summary>The open map as the common description that statistics, checks and exports work with.</summary>
     public MapData Data() => MapDataBuilder.Build(
         Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert."), Plan, Project.Edits);
+
+    public List<Statistic> Statistics() => MapStatistics.Of(Data());
+
+    /// <summary>The quality checks; for a large generated map this takes a few seconds.</summary>
+    public List<Finding> Check()
+    {
+        var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
+        var report = model.Report;
+        return QualityCheck.Run(Data(), new CheckInput
+        {
+            Warnings = Plan is null ? [.. report.Warnings] : [],
+            MissingObjects = report.MissingObjects,
+            UnclassifiedMaterials = report.UnclassifiedMaterials,
+            TerrainProblems = Plan is null ? [] : TerrainChecks.Run(Plan).Problems,
+            HasPdaImage = Plan is not null || model.PdaImagePath is not null,
+            ExportsNumbers = Project.ExportFieldNumbers, ExportsSymbols = Project.ExportSymbols,
+        });
+    }
+
+    public string BlueprintTarget()
+    {
+        var (model, folder) = ForExport();
+        return Path.Combine(folder, model.Name + Blueprint.Extension);
+    }
+
+    public string ExportBlueprint()
+    {
+        var target = BlueprintTarget();
+        var text = Blueprint.Write(Data(), Plan?.Settings);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllText(target, text);
+        return target;
+    }
 
     /// <summary>Draws the preview with the project's settings and stores it in the project.</summary>
     public byte[] RenderPreview(int pixels = 2048) => PreparePreview(pixels)();

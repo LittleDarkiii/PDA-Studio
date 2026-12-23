@@ -228,7 +228,7 @@
             </TabItem>
 
             <!-- ============ existing map: what was read ============ -->
-            <TabItem x:Name="PageAnalysis" Uid="VORHANDENE MAP" Header="Bestehende Map" Tag="{StaticResource I.Scan}" ToolTip="Bestehende Map" AutomationProperties.Name="Bestehende Map" Style="{StaticResource NavItem}" >
+            <TabItem x:Name="PageAnalysis" Uid="PROJEKT" Header="Bestehende Map" Tag="{StaticResource I.Scan}" ToolTip="Bestehende Map" AutomationProperties.Name="Bestehende Map" Style="{StaticResource NavItem}" >
                 <Grid x:Name="AnalysisPanel">
                     <Border x:Name="AnalysisEmpty" Margin="32" MaxWidth="620" MaxHeight="380" CornerRadius="16" Background="{StaticResource Bg1}">
                         <Grid>
@@ -496,6 +496,73 @@
             </TabItem>
 
             <!-- ============ export ============ -->
+            <TabItem x:Name="PageStatistics" Uid="" Header="Statistik" Tag="{StaticResource I.Chart}" ToolTip="Statistik" AutomationProperties.Name="Statistik" Style="{StaticResource NavItem}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="32,24,32,16" MaxWidth="1180">
+                        <StackPanel Margin="0,0,0,20">
+                            <TextBlock Style="{StaticResource PageTitle}" Text="Statistik"/>
+                            <TextBlock Style="{StaticResource Lead}" Text="Zahlen zu deiner Karte, mit Herkunft. Was die Daten nicht hergeben, steht als unbekannt da."/>
+                        </StackPanel>
+                        <TextBlock x:Name="StatisticEmpty" Style="{StaticResource Hint}" Text="Öffne zuerst eine Map oder ein Projekt." Visibility="Collapsed"/>
+                        <ItemsControl x:Name="StatisticCards">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Margin="0,0,-16,0"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Width="490" Margin="0,0,16,16" VerticalAlignment="Top">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource Heading}" Text="{Binding Title}"/>
+                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,5">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="{Binding Value}" TextWrapping="Wrap"/>
+                                                                <TextBlock Text="{Binding Source}" Foreground="{StaticResource Faint}" FontSize="11" TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem x:Name="PageQuality" Uid="" Header="Qualität" Tag="{StaticResource I.Shield}" ToolTip="Qualität" AutomationProperties.Name="Qualität" Style="{StaticResource NavItem}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="32,24,32,16" MaxWidth="1180">
+                        <DockPanel Margin="0,0,0,20">
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Click="OnCheckAgain"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Neu prüfen" VerticalAlignment="Center"/></StackPanel></Button>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource PageTitle}" Text="Qualität"/>
+                                <TextBlock Style="{StaticResource Lead}" Text="Mögliche Fehler in deiner Karte, jeweils mit Begründung."/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock x:Name="CheckSummary" Style="{StaticResource Heading}"/>
+                        <ItemsControl x:Name="Findings">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Auf der Karte zeigen" Click="OnShowFinding" Visibility="{Binding Show}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <Ellipse Width="10" Height="10" Fill="{Binding Dot}" VerticalAlignment="Top" Margin="0,5,14,0"/>
+                                            <StackPanel>
+                                                <TextBlock TextWrapping="Wrap"><Run Text="{Binding Kind, Mode=OneWay}" Foreground="{Binding Dot}"/><Run Text=" · " Foreground="{StaticResource Faint}"/><Run Text="{Binding Title, Mode=OneWay}"/></TextBlock>
+                                                <TextBlock Text="{Binding Why}" Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
             <TabItem x:Name="PageExport" Uid="" Header="Export" Tag="{StaticResource I.Export}" ToolTip="Export" AutomationProperties.Name="Export" Style="{StaticResource NavItem}" >
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="ExportPanel" Margin="32,24,32,16" MaxWidth="1180">
@@ -526,6 +593,15 @@
                                         <WrapPanel Margin="0,0,0,-8">
                                             <Button Click="OnPng4096"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="PNG 4096 × 4096" VerticalAlignment="Center"/></StackPanel></Button>
                                             <Button x:Name="Png2048" Click="OnPng2048"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="PNG 2048 × 2048" VerticalAlignment="Center"/></StackPanel></Button>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Heading}" Text="Für die Planung"/>
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14" Text="Der Blueprint ist eine Datei mit den Planungsdaten: Koordinaten, Felder, Standorte, bei erzeugten Karten auch Straßen und Gewässer. Ein eigenes Format von PDA Studio, nicht für den GIANTS Editor."/>
+                                        <WrapPanel Margin="0,0,0,-8">
+                                            <Button x:Name="BlueprintButton" Click="OnBlueprint"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Blueprint speichern (JSON)" VerticalAlignment="Center"/></StackPanel></Button>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>

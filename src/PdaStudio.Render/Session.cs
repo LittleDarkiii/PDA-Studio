@@ -360,6 +360,21 @@ public sealed class Session
         });
     }
 
+    public string TerrainTarget(TerrainMode mode)
+    {
+        var (model, folder) = ForExport();
+        var name = mode switch { TerrainMode.Slope => "Steigung", TerrainMode.Position => "Taeler", _ => "Hoehen" };
+        return Path.Combine(folder, $"{model.Name}_Gelaende_{name}.png");
+    }
+
+    public string ExportTerrain(TerrainMode mode, byte[] png)
+    {
+        var target = TerrainTarget(mode);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllBytes(target, png);
+        return target;
+    }
+
     public string BlueprintTarget()
     {
         var (model, folder) = ForExport();

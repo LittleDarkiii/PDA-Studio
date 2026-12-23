@@ -496,6 +496,82 @@
             </TabItem>
 
             <!-- ============ export ============ -->
+            <TabItem x:Name="PageTerrain" Uid="" Header="Gelände" Tag="{StaticResource I.Terrain}" ToolTip="Gelände" AutomationProperties.Name="Gelände" Style="{StaticResource NavItem}">
+                <Grid>
+                    <TextBlock x:Name="TerrainEmpty" Style="{StaticResource Hint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Grid x:Name="TerrainContent">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="352"/></Grid.ColumnDefinitions>
+                        <DockPanel Margin="24,20,12,16">
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                <TextBlock Style="{StaticResource PageTitle}" Text="Gelände"/>
+                                <TextBlock Style="{StaticResource Lead}" Text="Alles hier stammt aus dem Höhenmodell. Zieh eine Linie auf der Karte für ein Höhenprofil."/>
+                            </StackPanel>
+                            <TextBlock x:Name="TerrainReadout" DockPanel.Dock="Bottom" Margin="0,10,0,0" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}" Text="Zeig auf die Karte, um Höhe und Steigung zu lesen."/>
+                            <Grid>
+                                <Viewbox Stretch="Uniform">
+                                    <Grid x:Name="TerrainBoard" Width="1000" Height="1000" Cursor="Cross" Background="Transparent" MouseLeftButtonDown="OnTerrainDown" MouseMove="OnTerrainMove" MouseLeftButtonUp="OnTerrainUp" MouseLeave="OnTerrainLeave">
+                                        <Image x:Name="TerrainImage" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <Image x:Name="TerrainUnder" Stretch="Fill" Opacity="0" IsHitTestVisible="False"/>
+                                        <Canvas x:Name="TerrainLines" IsHitTestVisible="False"/>
+                                    </Grid>
+                                </Viewbox>
+                                <TextBlock x:Name="TerrainWait" Text="Wird gezeichnet …" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8" Padding="10,4" Background="{StaticResource Surface2}" Visibility="Collapsed"/>
+                            </Grid>
+                        </DockPanel>
+                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="0,20,16,16">
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="Darstellung"/>
+                                        <ComboBox x:Name="TerrainModes" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="Höhen"/><ComboBoxItem Content="Steigung"/><ComboBoxItem Content="Täler und Kuppen"/></ComboBox>
+                                        <StackPanel x:Name="TerrainScaleBox">
+                                            <TextBlock Style="{StaticResource Label}" Text="Farbskala"/>
+                                            <ComboBox x:Name="TerrainScales" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="Landschaft"/><ComboBoxItem Content="Graustufen"/><ComboBoxItem Content="Blau bis Rot"/></ComboBox>
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="Höhenlinien"/>
+                                        <ComboBox x:Name="TerrainContours" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="Automatisch"/><ComboBoxItem Content="Keine"/><ComboBoxItem Content="alle 1 m"/><ComboBoxItem Content="alle 2 m"/><ComboBoxItem Content="alle 5 m"/><ComboBoxItem Content="alle 10 m"/></ComboBox>
+                                        <CheckBox x:Name="TerrainShade" IsChecked="True" Content="Schattierung" Click="OnTerrainChoice"/>
+                                        <CheckBox x:Name="TerrainOverlay" Content="Karte durchscheinen lassen" Click="OnTerrainUnder"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Heading}" Text="Legende"/>
+                                        <ItemsControl x:Name="TerrainLegend">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                                        <Border Width="18" Height="14" CornerRadius="3" Background="{Binding Color}" Margin="0,0,10,0"/>
+                                                        <TextBlock Text="{Binding Text}" FontSize="12"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock x:Name="TerrainNote" Style="{StaticResource Hint}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Heading}" Text="Höhenprofil"/>
+                                        <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Text="Drück auf der Karte am Anfang (A), zieh bis zum Ende (B) und lass los."/>
+                                        <StackPanel x:Name="ProfileBox" Visibility="Collapsed">
+                                            <TextBlock x:Name="ProfileTop" FontSize="11" Foreground="{StaticResource Faint}"/>
+                                            <Canvas x:Name="ProfileChart" Width="292" Height="110" HorizontalAlignment="Left" ClipToBounds="True"/>
+                                            <DockPanel Margin="0,0,0,10">
+                                                <TextBlock x:Name="ProfileEnd" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}"/>
+                                                <TextBlock x:Name="ProfileBottom" FontSize="11" Foreground="{StaticResource Faint}"/>
+                                            </DockPanel>
+                                            <TextBlock x:Name="ProfileFacts" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                            <Button Content="Linie löschen" Style="{StaticResource Ghost}" Click="OnClearProfile" HorizontalAlignment="Left"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Button Click="OnSaveTerrain" HorizontalAlignment="Stretch"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Ansicht als Bild speichern" VerticalAlignment="Center"/></StackPanel></Button>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </TabItem>
             <TabItem x:Name="PageStatistics" Uid="" Header="Statistik" Tag="{StaticResource I.Chart}" ToolTip="Statistik" AutomationProperties.Name="Statistik" Style="{StaticResource NavItem}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="32,24,32,16" MaxWidth="1180">

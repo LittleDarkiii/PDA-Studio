@@ -1,6 +1,6 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E2 sind umgesetzt (siehe unten), E3 bis E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E3 sind umgesetzt (siehe unten), E4 bis E9 noch nicht.
 Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
@@ -19,7 +19,7 @@ Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 72 automatische Tests |
+| `PdaStudio.Tests` | 74 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -176,6 +176,22 @@ Neues Projekt `PdaStudio.Analysis` (nur von `Core` abhängig). Beide Seiten arbe
   Blueprint enthält bei Wäldern nur Mitte und Größe.
 
 Nicht geprüft werden Kreuzungen, Sackgassen und Lücken im Straßennetz; das folgt mit dem Road Designer (E6).
+
+## Stand E3: Gelände-Ansicht (23.12.2026)
+
+Neue Seite **Gelände**, für vorhandene Maps und erzeugte Karten. Rechnung in `Analysis/TerrainAnalysis`, Bild in
+`Render/TerrainPicture`; Grundlage ist allein das Höhenmodell.
+
+- Darstellungen: Höhen (drei Farbskalen), Steigung (0–3, 3–8, 8–15, 15–25, über 25 %), Täler und Kuppen (Höhe gegenüber
+  dem Mittel der Umgebung, 100 m nach jeder Seite). Höhenlinien automatisch oder fest, Schattierung, Karte durchscheinend.
+- Höchster und tiefster Punkt sind markiert. Unter der Karte stehen Koordinaten, Höhe und Steigung an der Maus.
+- Höhenprofil: Linie von A nach B ziehen. Das steilste Stück wird über etwa 10 m gemessen.
+- „Ansicht als Bild speichern“ schreibt das Geländebild (ohne Profillinie und ohne durchscheinende Karte) in den Exportordner.
+- Zeichnen dauert bei den geprüften Maps (bis 4097 × 4097 Höhenwerte) unter 0,7 s.
+
+Die Steigungsklassen sind eine eigene Einteilung zur Orientierung, keine Regel des Spiels. Das Bild hat 1024 Pixel;
+feinere Unebenheiten als ein Pixel (2 bis 8 m je nach Mapgröße) zeigt es nicht, die Werte an der Maus und im Profil
+kommen aber aus dem vollen Höhenmodell.
 
 ## Entscheidungen und Begründungen
 

@@ -370,7 +370,7 @@ public partial class MainWindow
             await Picture("projekt_export.png");
             await Export(_session.DdsTarget, _session.ExportDds);
             Check(Status.Text, Status.Text.EndsWith("overview.dds"));
-            foreach (var (page, file) in new[] { (PageStatistics, "projekt_statistik.png"), (PageQuality, "projekt_qualitaet.png") })
+            foreach (var (page, file) in new[] { (PageTerrain, "projekt_gelaende.png"), (PageStatistics, "projekt_statistik.png"), (PageQuality, "projekt_qualitaet.png") })
             {
                 Tabs.SelectedItem = page;
                 await Task.Delay(300);

@@ -165,6 +165,33 @@ public partial class MainWindow
 
             Tabs.SelectedItem = PageExport;
             await Picture("export.png");
+            Tabs.SelectedItem = PageTerrain;
+            for (int i = 0; i < 3; i++)
+            {
+                TerrainModes.SelectedIndex = i;
+                await Task.Delay(400);
+                while (TerrainWait.Visibility == Visibility.Visible) await Task.Delay(200);
+                if (i == 0)
+                {
+                    float quarter = _terrainShown!.Size / 4;
+                    (_profileFrom, _profileTo) = (new(-quarter, -quarter), new(quarter, quarter));
+                    DrawProfile();
+                }
+                await Picture($"gelaende{i}.png");
+            }
+            Check("Gelände mit Profil gezeigt", _terrainView is not null && ProfileBox.Visibility == Visibility.Visible);
+            TerrainOverlay.IsChecked = true;
+            OnTerrainUnder(this, new RoutedEventArgs());
+            TerrainModes.SelectedIndex = 0;
+            await Task.Delay(1500);
+            await Picture("gelaende_karte.png");
+            var profileText = ProfileFacts.Text;
+            TerrainModes.SelectedIndex = 0;
+            await Task.Delay(400);
+            while (TerrainWait.Visibility == Visibility.Visible) await Task.Delay(200);
+            OnSaveTerrain(this, new RoutedEventArgs());
+            await Idle();
+            Check(Status.Text, Status.Text.EndsWith("_Gelaende_Hoehen.png"));
             Tabs.SelectedItem = PageStatistics;
             await Idle();
             Check("Statistik gezeigt", StatisticCards.Items.Count > 3);

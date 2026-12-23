@@ -95,6 +95,7 @@ public partial class MainWindow
         _sideChoice = null;
         FitSidebar();
         if (Tabs.SelectedItem == PageHome || Tabs.SelectedItem == PageProjects) FillDashboard();
+        if (Tabs.SelectedItem == PageTerrain) _ = ShowTerrain();
         if (Tabs.SelectedItem == PageStatistics) _ = ShowStatistics();
         if (Tabs.SelectedItem == PageQuality) _ = ShowFindings();
         if (_ui.Animations && Tabs.SelectedContent is FrameworkElement page)

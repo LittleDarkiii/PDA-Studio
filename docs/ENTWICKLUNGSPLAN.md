@@ -1,6 +1,6 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E7 sind umgesetzt (siehe unten), E8 und E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E8 sind umgesetzt (siehe unten), E9 noch nicht.
 Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
@@ -19,7 +19,7 @@ Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 89 automatische Tests |
+| `PdaStudio.Tests` | 99 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -267,6 +267,19 @@ Neue Seite **Symbole & Vorlagen**.
   Name aus der Datei wird zu einem Pfad. Stil und Bilder werden geprüft.
 - Vor dem Anwenden einer Vorlage wird der Stand als Version gesichert.
 - Ein Online-Marktplatz ist nicht gebaut.
+
+## Stand E8: Map Assistant (24.12.2026)
+
+Im Map Creator oben: Beschreibung in eigenen Worten → **Vorschlag** → erst nach Bestätigung werden die Einstellungen
+übernommen (und auf Wunsch die Karte erzeugt).
+
+- Kein KI-Dienst, kein Internet: `Generator/Assistant.cs` sucht nach bekannten deutschen Stichwörtern (Größe, Landschaft,
+  Gewässer, Felder, Wald, Orte, Höfe, Straßen, Kartenstil, Seed). Was nicht genannt wird, bleibt wie eingestellt.
+- Der Vorschlag nennt auch, was der Generator nicht kann (z. B. Eisenbahn, Meer) oder nur ungefähr kann, und welche
+  Satzteile nicht verstanden wurden. Grenze der Methode: ungewöhnliche Sätze können falsch gelesen werden; deshalb wird
+  nichts ohne Bestätigung übernommen.
+- Nach dem Erzeugen steht unter „Anders als gewünscht“, wenn weniger Orte oder Höfe Platz hatten oder kein Wald entstanden ist.
+- Eine optionale KI-Anbindung ist nicht gebaut.
 
 ## Entscheidungen und Begründungen
 

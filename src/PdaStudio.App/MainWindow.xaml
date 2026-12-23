@@ -945,6 +945,25 @@
                                 <StackPanel Margin="18,16,18,8">
                                     <TextBlock Style="{StaticResource PageTitle}" FontSize="22" Text="Map Creator"/>
                                     <TextBlock Style="{StaticResource Lead}" FontSize="12" Margin="0,2,0,12" Text="Gleicher Seed und gleiche Auswahl ergeben dieselbe Karte."/>
+                                    <Border Style="{StaticResource Card}" Padding="14">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource Heading}" Text="Assistent"/>
+                                            <TextBlock Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" Text="Beschreib deine Karte, zum Beispiel: „4 km, norddeutsch, zwei Dörfer, ein Fluss, große Felder“. Er sucht nach bekannten Stichwörtern und arbeitet ohne Internet."/>
+                                            <TextBox x:Name="AskText" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="62" MaxHeight="130" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" MaxLength="600" Margin="0,0,0,8" AutomationProperties.Name="Beschreibung der Karte"/>
+                                            <Button Content="Vorschlag erstellen" Click="OnPropose" HorizontalAlignment="Left" Margin="0"/>
+                                            <StackPanel x:Name="ProposalBox" Visibility="Collapsed" Margin="0,12,0,0">
+                                                <TextBlock Style="{StaticResource Label}" Text="Vorschlag"/>
+                                                <TextBlock x:Name="ProposalUnderstood" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                                                <TextBlock x:Name="ProposalRest" FontSize="11.5" Foreground="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,0,0,6" Text="Alles andere bleibt, wie es unten eingestellt ist."/>
+                                                <TextBlock x:Name="ProposalNotes" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                                <WrapPanel>
+                                                    <Button x:Name="ProposalMake" Content="Übernehmen und erzeugen" Style="{StaticResource Primary}" Click="OnMakeProposal"/>
+                                                    <Button x:Name="ProposalTake" Content="Nur übernehmen" Click="OnTakeProposal"/>
+                                                    <Button Content="Verwerfen" Style="{StaticResource Ghost}" Click="OnDropProposal"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
                                     <TextBlock Style="{StaticResource Label}" Text="Seed" Margin="0,8,0,8"/>
 <DockPanel Margin="0,0,0,8">
                                         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnRoll"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Dice}" Size="16" Margin="0,0,8,0"/><TextBlock Text="Würfeln"/></StackPanel></Button>

@@ -110,6 +110,7 @@ public partial class MainWindow
             var report = TerrainChecks.Run(plan);
             var figures = $"{plan.Villages.Count} Orte · {plan.Fields.Count} Felder · {plan.Woods.Count} Wälder · {plan.Sites.Count(t => !t.Civic)} Höfe und Betriebe · " +
                           $"Höhen {report.Lowest:0}–{report.Highest:0} m" + (report.Problems.Count == 0 ? "" : "\nBitte prüfen: " + string.Join(" ", report.Problems));
+            if (Assistant.Shortfalls(plan) is { Count: > 0 } missing) figures += "\nAnders als gewünscht: " + string.Join(" ", missing);
             Dispatcher.BeginInvoke(() => Step("Karte zeichnen"));
             return new Generated(plan, style, GeneratedMap.Picture(plan, style), figures);
         });
@@ -393,6 +394,18 @@ public partial class MainWindow
             await Picture("projekt_analyse.png");
             Tabs.SelectedItem = PageHome;
             await Picture("projekt_dashboard.png");
+            Tabs.SelectedItem = PageCreator;
+            AskText.BringIntoView();
+            AskText.Text = "Erstelle ein norddeutsches 4x4-km-Kartenlayout mit zwei Dörfern, einem Fluss, mehreren kleinen Seen, überwiegend großen Feldern und einem Bahnhof. Seed 77";
+            var last = _generated;
+            OnPropose(this, new RoutedEventArgs());
+            Check("Vorschlag gezeigt, noch nichts erzeugt", ProposalBox.Visibility == Visibility.Visible && ReferenceEquals(last, _generated) && GenSeed.Text != "77");
+            await Picture("assistent.png");
+            OnMakeProposal(this, new RoutedEventArgs());
+            await Task.Delay(500);
+            while (_busy) await Task.Delay(200);
+            Check("Nach dem Vorschlag erzeugt: " + GenFigures.Text, _generated!.Plan.Settings is { Seed: 77, Size: 4096, Places: 2, Waters: Waters.FluesseUndSeen } && ProposalBox.Visibility == Visibility.Collapsed);
+            await Picture("assistent_karte.png");
             Tabs.SelectedItem = PageCreator;
             (Width, Height) = (MinWidth, MinHeight);
             await Picture("klein.png");

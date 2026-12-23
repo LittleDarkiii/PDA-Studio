@@ -393,6 +393,7 @@ public partial class MainWindow
             SymbolPanel.Visibility = Visibility.Visible;
             SymbolName.Text = places.Count > 1 ? $"{places[0].Name} und {places.Count - 1} weitere" : places.FirstOrDefault()?.Name ?? "";
             Kind.SelectedItem = MapAnalyzer.NameOf(symbol.Kind);
+            FillPlaceIcon(symbol);
         }
         if (_field is { } field)
         {

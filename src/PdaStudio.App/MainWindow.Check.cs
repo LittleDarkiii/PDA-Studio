@@ -239,6 +239,7 @@ public partial class MainWindow
                                               && edits().Colors.Count == 1 && !edits().Shows(MapLayer.Forest));
             await Picture("editor_wieder_offen.png");
             await CheckPlanning(Check, Picture);
+            await CheckLibrary(Check, Picture, folder);
         }
         catch (Exception e) { Check(e.ToString(), false); }
         Close();

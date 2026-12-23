@@ -152,7 +152,14 @@ public static class MapRenderer
         if (options.Planned is { } planned && edits.Shows(MapLayer.Roads)) DrawPlanned(canvas, planned, px, scale, P);
         if (options.FarmlandBorders && model.Farmlands is { } farmlands) DrawFarmlands(canvas, farmlands, px, C(style.FarmlandBorder));
         if (options.FieldNumbers) DrawNumbers(canvas, fields, px, P, style, edits.NumberSize);
-        if (options.Symbols) PlaceSymbols.Draw(canvas, VisiblePlaces(model, edits, style), px, P, style.SymbolSize * edits.SymbolSize);
+        if (options.Symbols)
+        {
+            var all = edits.PlacesOf(model);
+            var icons = new Dictionary<Place, CustomIcon>(ReferenceEqualityComparer.Instance);
+            foreach (var (key, place) in all)
+                if (edits.IconOf(key, place) is { } icon) icons[place] = icon;
+            PlaceSymbols.Draw(canvas, Visible(all.Select(a => a.Place), style), px, P, style.SymbolSize * edits.SymbolSize, icons.GetValueOrDefault);
+        }
         if (edits.Shows(MapLayer.Labels)) DrawLabels(canvas, edits.Labels, px, P, style);
         canvas.Flush();
         return bitmap;

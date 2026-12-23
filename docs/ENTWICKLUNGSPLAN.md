@@ -1,6 +1,6 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E6 sind umgesetzt (siehe unten), E7 bis E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E7 sind umgesetzt (siehe unten), E8 und E9 noch nicht.
 Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
@@ -19,7 +19,7 @@ Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 82 automatische Tests |
+| `PdaStudio.Tests` | 89 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -250,6 +250,23 @@ Grenzen:
 - Felder und Wälder werden unter einer neuen Straße nicht neu zugeschnitten; die Qualitätsseite weist darauf hin.
 - Ein Kreisverkehr lässt sich nicht verschieben oder in der Größe ändern, nur löschen und neu setzen.
 - Wird eine selbst gezeichnete Straße gelöscht, ist alles wie vorher. Wird eine Straße der erzeugten Karte gelöscht, bleibt ihr eingeebneter Untergrund im Gelände.
+
+## Stand E7: Eigene Symbole und Stil-Pakete (24.12.2026)
+
+Neue Seite **Symbole & Vorlagen**.
+
+- **Symbole:** Bilder (PNG, JPG, BMP, WEBP) importieren, auf höchstens 128 Bildpunkte verkleinert. Name, Gruppe, Größe,
+  Farbe der Scheibe (oder ohne) und „weiß einfärben“. Zuweisen an alle Standorte einer Art oder, im PDA-Editor, an einen
+  einzelnen Standort. SVG wird nicht gelesen.
+- Ein Projekt trägt seine benutzten Symbole selbst (`MapEdits.Icons`). Es braucht die Bibliothek nicht, und Rückgängig
+  und Versionen gelten auch dafür.
+- **Pakete** (`*.pdapaket`, ein ZIP): Kartenstil wie gerade sichtbar, Symbole samt Zuweisung nach Art, Name, Autor,
+  Version, Beschreibung und ein kleines Vorschaubild der eigenen Karte. Zuweisungen an einzelne Standorte gehören nicht
+  dazu, weil sie nur zu einer Map passen.
+- Einlesen zeigt erst den Inhalt, dann wird übernommen. Gelesen werden nur die erwarteten Einträge in den Speicher; kein
+  Name aus der Datei wird zu einem Pfad. Stil und Bilder werden geprüft.
+- Vor dem Anwenden einer Vorlage wird der Stand als Version gesichert.
+- Ein Online-Marktplatz ist nicht gebaut.
 
 ## Entscheidungen und Begründungen
 

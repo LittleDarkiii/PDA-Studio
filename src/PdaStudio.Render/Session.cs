@@ -545,6 +545,67 @@ public sealed class Session
         (_built, Plan, Model) = (built, built.Plan, model);
     }
 
+    // ---------------------------------------------------------------- own symbols and templates
+
+    public IconLibrary Icons => new(_home);
+    public TemplateStore Templates => new(_home);
+
+    /// <summary>A changed symbol of the library is taken over where the open project uses it.</summary>
+    public void UpdateIcon(CustomIcon icon)
+    {
+        Icons.Save(icon);
+        if (ProjectPath is not null && Project.Edits.Icons.ContainsKey(icon.Id)) Edit(x => x.Icons[icon.Id] = icon);
+    }
+
+    /// <summary>The open project's look as a package: the style as it is drawn now, and the symbols of its kinds.</summary>
+    public void ExportPackage(string path, PackageInfo info, bool style, bool symbols)
+    {
+        if (ProjectPath is null) throw new InvalidOperationException("Bitte zuerst ein Projekt öffnen.");
+        if (string.IsNullOrWhiteSpace(info.Name)) throw new InvalidOperationException("Bitte dem Paket einen Namen geben.");
+        var edits = Project.Edits;
+        // symbols of the library belong to a symbol set even where no kind uses them yet
+        var icons = symbols ? Icons.List().Where(i => !edits.Icons.ContainsKey(i.Id)).Concat(edits.Icons.Values).ToList() : [];
+        if (!style && icons.Count == 0) throw new InvalidOperationException("Das Paket wäre leer: es gibt noch keine eigenen Symbole.");
+        var package = new Package(info)
+        {
+            Style = style ? MapStyle.FileText(edits.Apply(MapStyle.Load(Project.Style))) : null,
+            SymbolSize = edits.SymbolSize, NumberSize = edits.NumberSize, Icons = icons,
+            KindIcons = symbols ? new(edits.KindIcons) : [], Preview = PackagePicture(),
+        };
+        package.Write(path);
+    }
+
+    /// <summary>The small picture that shows what a package looks like; planned roads are not part of the look.</summary>
+    private byte[]? PackagePicture()
+    {
+        if (Model is null) return null;
+        using var image = MapRenderer.Render(Model, new RenderOptions(512, Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols,
+            MapStyle.Load(Project.Style), Project.Edits));
+        return Png(image);
+    }
+
+    /// <summary>Puts a package's style and symbols on the open project; the state before is kept as a version.</summary>
+    public void ApplyPackage(Package package)
+    {
+        if (ProjectPath is null) throw new InvalidOperationException("Bitte zuerst ein Projekt öffnen.");
+        CreateVersion($"Vor der Vorlage „{package.Info.Name}“");
+        var library = Icons;
+        var known = library.List().Select(i => i.Id).ToHashSet();
+        foreach (var icon in package.Icons.Where(i => !known.Contains(i.Id))) library.Save(icon);
+        if (package.Style is not null) Project.Style = Templates.StyleFile(package);
+        Edit(x =>
+        {
+            if (package.Style is not null)
+            {
+                x.Colors.Clear();
+                (x.RoadLine, x.FieldLine, x.Font) = (1, 1, null);
+                (x.SymbolSize, x.NumberSize) = (package.SymbolSize, package.NumberSize);
+            }
+            foreach (var (kind, id) in package.KindIcons) x.Assign(x.KindIcons, kind, package.Icons.First(i => i.Id == id));
+        });
+        Save();
+    }
+
     public byte[] RenderPreview(int pixels = 2048) => PreparePreview(pixels)();
 
     /// <summary>
@@ -563,7 +624,7 @@ public sealed class Session
             using var image = MapRenderer.Render(model, options);
             // the preview is made at every change: packed quickly, still without any loss
             using var pixmap = image.PeekPixels();
-            using var data = pixmap.Encode(new SKPngEncoderOptions(SKPngEncoderFilterFlags.Sub, 1));
+            using var data = pixmap.Encode(new SKPngEncoderOptions(SKPngEncoderFilterFlags.Sub, 1))!;
             return _preview = data.ToArray();
         };
     }

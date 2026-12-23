@@ -141,6 +141,12 @@ public static class VersionStore
         Factor("Feldrand", a.FieldLine, b.FieldLine);
         if (a.Font != b.Font) lines.Add($"Schriftart: {a.Font ?? "aus dem Stil"} → {b.Font ?? "aus dem Stil"}");
 
+        static string Symbols(MapEdits e) => JsonSerializer.Serialize(new
+        {
+            K = e.KindIcons.OrderBy(x => x.Key), P = e.PlaceIcons.OrderBy(x => x.Key), I = e.Icons.Values.OrderBy(i => i.Id),
+        }, ProjectFile.Json);
+        if (Symbols(a) != Symbols(b)) lines.Add("Eigene Symbole geändert");
+
         static Dictionary<string, RoadEdit> Latest(MapEdits e) => e.Roads.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.Last());
         var (ra, rb) = (Latest(a), Latest(b));
         static string Of(RoadEdit r) => JsonSerializer.Serialize(r, ProjectFile.Json);

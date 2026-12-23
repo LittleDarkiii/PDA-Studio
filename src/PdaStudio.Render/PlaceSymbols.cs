@@ -72,9 +72,50 @@ public static class PlaceSymbols
         return badges;
     }
 
+    /// <summary>One symbol on its own, as it looks on the map.</summary>
+    public static byte[] Preview(CustomIcon icon, int pixels)
+    {
+        using var bitmap = new SKBitmap(new SKImageInfo(pixels, pixels, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(SKColors.Transparent);
+            float radius = pixels / 2.6f / Math.Max(1, icon.Scale);
+            using var fill = new SKPaint { IsAntialias = true };
+            using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = radius / 6, Color = SKColors.White };
+            DrawOwn(canvas, icon, new SKPoint(pixels / 2f, pixels / 2f), radius, fill, rim);
+        }
+        using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return png.ToArray();
+    }
+
+    private static void DrawOwn(SKCanvas canvas, CustomIcon custom, SKPoint at, float radius, SKPaint fill, SKPaint rim)
+    {
+        using var image = SKImage.FromEncodedData(custom.Png);
+        if (image is null) return;
+        float r = radius * custom.Scale;
+        if (custom.Color is { } color)
+        {
+            fill.Color = new SKColor(0, 0, 0, 80);
+            canvas.DrawCircle(at.X + r * 0.12f, at.Y + r * 0.18f, r * 1.05f, fill);
+            fill.Color = MapStyle.Color(color);
+            canvas.DrawCircle(at, r, fill);
+            canvas.DrawCircle(at, r, rim);
+        }
+        // inside a badge the picture's corners stay within the circle; alone it takes the badge's place
+        float box = custom.Color is null ? r * 2.3f : r * 1.35f;
+        float scale = box / Math.Max(image.Width, image.Height);
+        float w = image.Width * scale, h = image.Height * scale;
+        using var paint = new SKPaint { IsAntialias = true };
+        using var white = custom.White ? SKColorFilter.CreateBlendMode(SKColors.White, SKBlendMode.SrcIn) : null;
+        paint.ColorFilter = white;
+        canvas.DrawImage(image, new SKRect(at.X - w / 2, at.Y - h / 2, at.X + w / 2, at.Y + h / 2),
+            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), paint);
+    }
+
     public static float Radius(int px, float size) => Math.Max(7, px / 140f) * size;
 
-    public static void Draw(SKCanvas canvas, IReadOnlyList<Place> places, int px, Func<float, float, SKPoint> p, float size = 1)
+    public static void Draw(SKCanvas canvas, IReadOnlyList<Place> places, int px, Func<float, float, SKPoint> p, float size = 1,
+        Func<Place, CustomIcon?>? own = null)
     {
         float radius = Radius(px, size);
         using var fill = new SKPaint { IsAntialias = true };
@@ -93,6 +134,11 @@ public static class PlaceSymbols
         foreach (var badge in Enumerable.Reverse(badges))     // important ones on top
         {
             var at = badge.At;
+            if (own?.Invoke(badge.Place) is { } custom)
+            {
+                DrawOwn(canvas, custom, at, radius, fill, rim);
+                continue;
+            }
             fill.Color = new SKColor(0, 0, 0, 80);
             canvas.DrawCircle(at.X + radius * 0.12f, at.Y + radius * 0.18f, radius * 1.05f, fill);
             fill.Color = ColorOf(badge.Kind);

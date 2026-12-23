@@ -439,6 +439,10 @@
                                         <StackPanel x:Name="SymbolPanel" Visibility="Collapsed">
                                             <TextBlock x:Name="SymbolName" FontFamily="{StaticResource Display}" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12"/>
                                             <ComboBox x:Name="Kind" SelectionChanged="OnKind" Margin="0,0,0,12"/>
+                                            <StackPanel x:Name="PlaceIconRow" Margin="0,0,0,12">
+                                                <TextBlock Text="Eigenes Symbol" Foreground="{StaticResource Muted}" Margin="0,0,0,6"/>
+                                                <ComboBox x:Name="PlaceIcon" SelectionChanged="OnPlaceIcon"/>
+                                            </StackPanel>
                                             <Button Click="OnNameToLabel"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Text}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Name als Beschriftung" VerticalAlignment="Center"/></StackPanel></Button>
                                             <Button Click="OnDelete" Style="{StaticResource Ghost}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Trash}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Symbol löschen" VerticalAlignment="Center"/></StackPanel></Button>
                                         </StackPanel>
@@ -718,6 +722,125 @@
                                     </DockPanel>
                                 </StackPanel>
                             </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem x:Name="PageLibrary" Uid="" Header="Symbole &amp; Vorlagen" Tag="{StaticResource I.Palette}" ToolTip="Symbole und Vorlagen" AutomationProperties.Name="Symbole und Vorlagen" Style="{StaticResource NavItem}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="32,24,32,16" MaxWidth="1180">
+                        <StackPanel Margin="0,0,0,20">
+                            <TextBlock Style="{StaticResource PageTitle}" Text="Symbole &amp; Vorlagen"/>
+                            <TextBlock Style="{StaticResource Lead}" Text="Eigene Kartensymbole und Stil-Pakete zum Weitergeben. Alles bleibt auf deinem Rechner."/>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Heading}" Text="Eigene Symbole"/>
+                                        <TextBlock x:Name="NoIcons" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,10" Text="Noch keine. Am besten eignen sich quadratische PNG-Bilder mit durchsichtigem Hintergrund."/>
+                                        <ListBox x:Name="IconList" SelectionChanged="OnIconPicked" Background="Transparent" BorderThickness="0" MaxHeight="260" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,10">
+                                            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Width="84" Margin="2">
+                                                        <Image Source="{Binding Picture}" Width="48" Height="48"/>
+                                                        <TextBlock Text="{Binding Name}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Line}" FontSize="10" TextAlignment="Center" Foreground="{StaticResource Faint}" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <Button Content="Bild importieren" Click="OnImportIcons" HorizontalAlignment="Left" Margin="0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="IconEditor" Style="{StaticResource Card}" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,10">
+                                            <Image x:Name="IconPreview" DockPanel.Dock="Right" Width="72" Height="72" Margin="12,0,0,0" VerticalAlignment="Top"/>
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource Label}" Text="Name"/>
+                                                <TextBox x:Name="IconName" LostFocus="OnIconChanged" MaxLength="60" Margin="0,0,0,8"/>
+                                                <TextBlock Style="{StaticResource Label}" Text="Gruppe"/>
+                                                <TextBox x:Name="IconCategory" LostFocus="OnIconChanged" MaxLength="40"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="Größe"/>
+                                        <Slider x:Name="IconScale" Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="OnIconChanged" Margin="0,0,0,8"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Scheibe dahinter"/>
+                                        <ComboBox x:Name="IconColor" SelectionChanged="OnIconChanged" Margin="0,0,0,8"/>
+                                        <CheckBox x:Name="IconWhite" Content="Bild weiß einfärben" Click="OnIconChanged" Margin="0,0,0,12"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Allen Standorten einer Art geben"/>
+                                        <ComboBox x:Name="IconKind" Margin="0,0,0,8"/>
+                                        <WrapPanel>
+                                            <Button x:Name="IconAssign" Content="Zuweisen" Click="OnAssignKind"/>
+                                            <Button x:Name="IconUnassign" Content="Aufheben" Style="{StaticResource Ghost}" Click="OnUnassignKind"/>
+                                            <Button Content="Symbol löschen" Style="{StaticResource Ghost}" Click="OnDeleteIcon"/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="IconUse" Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Heading}" Text="Meine Vorlagen"/>
+                                        <TextBlock x:Name="NoTemplates" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,10" Text="Noch keine. Lies ein Paket ein, das du bekommen oder selbst gespeichert hast."/>
+                                        <ItemsControl x:Name="TemplateList" Margin="0,0,0,6">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,0,0,12">
+                                                        <Image DockPanel.Dock="Left" Source="{Binding Picture}" Width="72" Height="72" VerticalAlignment="Top" Margin="0,0,12,0"/>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Line}" FontSize="11" Foreground="{StaticResource Faint}" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                                                            <WrapPanel Margin="0,4,0,0">
+                                                                <Button Style="{StaticResource Ghost}" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0" Content="Anwenden" Click="OnApplyTemplate"/>
+                                                                <Button Style="{StaticResource Ghost}" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0" Content="Löschen" Click="OnDeleteTemplate"/>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Content="Paket einlesen" Click="OnOpenPackage" HorizontalAlignment="Left" Margin="0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="Incoming" Style="{StaticResource Card}" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock x:Name="IncomingTitle" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="IncomingLine" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="IncomingText" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                        <Image x:Name="IncomingPicture" MaxHeight="260" HorizontalAlignment="Left" Margin="0,8,0,8"/>
+                                        <ItemsControl x:Name="IncomingIcons" Margin="0,0,0,8">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate><DataTemplate><Image Source="{Binding}" Width="36" Height="36" Margin="0,0,6,6"/></DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <WrapPanel>
+                                            <Button Content="In meine Vorlagen übernehmen" Style="{StaticResource Primary}" Click="OnTakePackage"/>
+                                            <Button Content="Verwerfen" Style="{StaticResource Ghost}" Click="OnDropPackage"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Heading}" Text="Als Paket weitergeben"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Name"/>
+                                        <TextBox x:Name="PackageName" MaxLength="60" Margin="0,0,0,8"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Autor (freiwillig)"/>
+                                        <TextBox x:Name="PackageAuthor" MaxLength="60" Margin="0,0,0,8"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Version"/>
+                                        <TextBox x:Name="PackageVersion" Text="1.0" MaxLength="20" Margin="0,0,0,8"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Beschreibung (freiwillig)"/>
+                                        <TextBox x:Name="PackageText" MaxLength="300" Margin="0,0,0,10"/>
+                                        <CheckBox x:Name="PackageStyle" Content="Kartenstil dieses Projekts" IsChecked="True"/>
+                                        <CheckBox x:Name="PackageIcons" Content="Eigene Symbole" IsChecked="True" Margin="0,0,0,10"/>
+                                        <Button x:Name="PackageSave" Content="Paket speichern" Click="OnSavePackage" HorizontalAlignment="Left" Margin="0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </ScrollViewer>

@@ -14,6 +14,7 @@
     <Geometry x:Key="I.Field">M4,5 L15,3.5 L17,15 L5,16.5 Z M8,4.5 L9,16 M12,4 L13,15.5</Geometry>
     <Geometry x:Key="I.Road">M5,17 L8,3 M15,17 L12,3 M10,4.5 L10,6.5 M10,9 L10,11.5 M10,14 L10,16.5</Geometry>
     <Geometry x:Key="I.Roundabout">M5.5,10 A4.5,4.5 0 1 0 14.5,10 A4.5,4.5 0 1 0 5.5,10 M10,2 L10,5.5 M10,14.5 L10,18 M2,10 L5.5,10 M14.5,10 L18,10</Geometry>
+    <Geometry x:Key="I.Palette">M10,3 C5.5,3 2.5,6 2.5,10 C2.5,14 6,17 10,17 C11.5,17 12,16 11.5,15 C10.8,13.5 11.5,12.5 13,12.5 L15,12.5 C16.5,12.5 17.5,11.5 17.5,10 C17.5,6 14.5,3 10,3 Z M6,9.5 L6.1,9.5 M9,6.5 L9.1,6.5 M13,7 L13.1,7</Geometry>
     <Geometry x:Key="I.Undo">M7,4 L3.5,7.5 L7,11 M3.5,7.5 L12,7.5 A4.5,4.5 0 0 1 12,16.5 L8,16.5</Geometry>
     <Geometry x:Key="I.Fit">M3,7 L3,3 L7,3 M13,3 L17,3 L17,7 M17,13 L17,17 L13,17 M7,17 L3,17 L3,13 M7,7 L13,7 L13,13 L7,13 Z</Geometry>
     <Geometry x:Key="I.Plus">M10,4 L10,16 M4,10 L16,10</Geometry>

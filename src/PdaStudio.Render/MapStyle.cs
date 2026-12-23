@@ -109,6 +109,9 @@ public sealed record MapStyle
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
     };
 
+    /// <summary>Every setting of a style as the text of a style file.</summary>
+    public static string FileText(MapStyle style) => JsonSerializer.Serialize(style, Json);
+
     /// <summary>A preset name, or a JSON file that names its "basis" preset and the values it changes.</summary>
     public static MapStyle Load(string nameOrFile)
     {

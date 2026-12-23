@@ -1,6 +1,7 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Phase E0 ist umgesetzt (siehe unten), E1 bis E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 und E1 sind umgesetzt (siehe unten), E2 bis E9 noch nicht.
+Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
 
@@ -18,7 +19,7 @@ Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuel
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 59 automatische Tests |
+| `PdaStudio.Tests` | 65 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -143,6 +144,20 @@ Programm neu bereitstellen:
 ```powershell
 dotnet publish src\PdaStudio.App -c Release -r win-x64 --self-contained false -o Programm
 ```
+
+## Stand E1: Datenmodell und erzeugte Karten als Projekt (23.12.2026)
+
+- **Map Creator → „Im Editor bearbeiten“** legt ein Projekt an. Die fertige Karte liegt vollständig in `<Name>.pdaplan` neben
+  `<Name>.pdaproj` (`PlanStore`). Beide Dateien gehören zusammen. Ein späterer, verbesserter Generator ändert die Karte nicht.
+- Im Editor wie bei einer vorhandenen Map: Symbole, Beschriftungen, Feldnummern, Ebenen, Stil, Rückgängig.
+- Export: `overview.dds` mit 4096 × 4096 Pixeln, PNG, dazu Höhenmodell, Hintergrund, Bauplan und Plan.
+  Das Kartenbild darin enthält die Korrekturen; `dem.png`, Hintergrund und `plan.json` stammen unverändert aus dem Generator.
+- Gemeinsames Datenmodell `MapData` (`Core`), gefüllt von `MapDataBuilder` (`Render`), abrufbar über `Session.Data()`.
+  Bei vorhandenen Maps stehen Straßen, Gewässer und Wald als „unbekannt“ darin. Verwendet wird es ab E2.
+- Alte Projekte öffnen wie bisher. Die Vergleichswerte aus E0 sind unverändert.
+
+Noch offen: Die `overview.dds` einer erzeugten Karte ist noch nicht im Spiel ausprobiert. Verschieben oder Ändern von Straßen,
+Feldern und Flüssen folgt in E6.
 
 ## Entscheidungen und Begründungen
 

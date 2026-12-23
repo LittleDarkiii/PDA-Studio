@@ -136,7 +136,7 @@ public partial class MainWindow
         NoGenerated.Visibility = Visibility.Collapsed;
         GenCaption.Text = $"Seed {made.Plan.Settings.Seed} · {made.Plan.Settings.Size / 1024} km";
         GenFigures.Text = made.Figures;
-        KeepButton.IsEnabled = GenExportButton.IsEnabled = true;
+        KeepButton.IsEnabled = GenExportButton.IsEnabled = GenEditButton.IsEnabled = true;
         ResetGenView();
     }
 
@@ -215,6 +215,24 @@ public partial class MainWindow
         if (!await Ask("Gemerkte Karte entfernen?", $"{card.Title}\nBild und Einstellungen werden aus der Liste gelöscht. Exportierte Dateien bleiben.", "Entfernen", warning: true)) return;
         _library.Remove(card.Map);
         FillSaved();
+    }
+
+    // ---------------------------------------------------------------- into the editor
+
+    private async void OnEditGenerated(object sender, RoutedEventArgs e) => await EditGenerated();
+
+    private async Task EditGenerated()
+    {
+        if (_generated is not { } made) return;
+        var s = made.Plan.Settings;
+        string? project = null;
+        await Run("Projekt wird angelegt …", async () =>
+        {
+            var name = $"{NameOf(s.Landscape)} {s.Seed}";
+            await Task.Run(() => _session.CreateGenerated(made.Plan, made.Style, name));
+            project = _session.ProjectPath;
+        });
+        if (project is not null) await Open(project);
     }
 
     // ---------------------------------------------------------------- export
@@ -338,6 +356,25 @@ public partial class MainWindow
             SavedToggle.IsChecked = true;
             await Picture("gemerkt.png");
             SavedToggle.IsChecked = false;
+            // the generated map as a project: editor, a correction, the export page
+            await EditGenerated();
+            while (_busy) await Task.Delay(200);
+            Check("Erzeugte Karte im Editor geöffnet", _session.Project.Generated && _session.Model is not null && Tabs.SelectedItem == PageEditor);
+            await Picture("projekt_editor.png");
+            _session.Edit(x => x.AddedPlaces.Add(new() { Kind = Core.PlaceKind.Fuel, Name = "Prüfung", X = 100, Z = 100 }));
+            await Redraw();
+            Check("Symbol gesetzt", _session.Data().Points.Any(p => p.Name == "Prüfung"));
+            _session.Project.ExportFolder = Path.Combine(folder, "projekt-export");
+            Fill();
+            Tabs.SelectedItem = PageExport;
+            await Picture("projekt_export.png");
+            await Export(_session.DdsTarget, _session.ExportDds);
+            Check(Status.Text, Status.Text.EndsWith("overview.dds"));
+            Tabs.SelectedItem = PageAnalysis;
+            await Picture("projekt_analyse.png");
+            Tabs.SelectedItem = PageHome;
+            await Picture("projekt_dashboard.png");
+            Tabs.SelectedItem = PageCreator;
             (Width, Height) = (MinWidth, MinHeight);
             await Picture("klein.png");
         }

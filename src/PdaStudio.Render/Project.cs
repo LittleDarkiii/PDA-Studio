@@ -10,6 +10,10 @@ namespace PdaStudio.Render;
 public sealed record ProjectData
 {
     public string MapPath { get; set; } = "";
+    /// <summary>For a generated map: the file with the finished map, beside the project. Null for an existing map.</summary>
+    public string? PlanFile { get; set; }
+    [JsonIgnore]
+    public bool Generated => PlanFile is not null;
     public string? GameFolder { get; set; }
     /// <summary>A preset name or the path of an own style file.</summary>
     public string Style { get; set; } = "agrar";

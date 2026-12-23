@@ -127,7 +127,20 @@ public partial class MainWindow : Window
         var p = _session.Project;
         bool open = _session.ProjectPath is not null;
         Title = open ? $"{Title_} – {Path.GetFileNameWithoutExtension(_session.ProjectPath)}" : Title_;
-        ProjectInfo.Text = open ? $"Map: {p.MapPath}\nProjekt (wird automatisch gespeichert): {_session.ProjectPath}" : "Noch keine Map geöffnet.";
+        var source = p.Generated ? "Erzeugte Karte (gespeichert neben dem Projekt)" : $"Map: {p.MapPath}";
+        ProjectInfo.Text = open ? $"{source}\nProjekt (wird automatisch gespeichert): {_session.ProjectPath}" : "Noch keine Map geöffnet.";
+        AgainText.Text = p.Generated ? "Karte neu laden" : "Map neu einlesen";
+        AnalysisTitle.Text = p.Generated ? "Erzeugte Karte" : "Bestehende Map";
+        AnalysisLead.Text = p.Generated ? "Das enthält deine erzeugte Karte." : "Das wurde in deiner Map gefunden. Prüfe die Hinweise, bevor du exportierst.";
+        FigRoadsNote.Text = p.Generated ? "Straßen und Feldwege" : "Modelle gelesen";
+        MaterialCard.Visibility = TargetHint.Visibility = p.Generated ? Visibility.Collapsed : Visibility.Visible;
+        // a generated map has no original mod: no test mod, but its own terrain data
+        TestModButton.Visibility = p.Generated ? Visibility.Collapsed : Visibility.Visible;
+        MapDataButton.Visibility = p.Generated ? Visibility.Visible : Visibility.Collapsed;
+        DdsText.Text = p.Generated ? "PDA-Datei (overview.dds)" : "Nur die PDA-Datei (DDS)";
+        GameHint.Text = p.Generated
+            ? "Die PDA-Datei mit 4096 × 4096 Pixeln für deine neue Map. Dazu die Daten für den GIANTS Editor: Höhenmodell, Hintergrund, Bauplan und Plan."
+            : "Der Test-Mod ist eine Kopie der Map mit deiner neuen PDA, als ZIP mit dem Zusatz _PDATest. Du kopierst sie selbst in deinen Mods-Ordner.";
         TitleProject.Text = open ? System.IO.Path.GetFileNameWithoutExtension(_session.ProjectPath) : "";
         TitleChip.Visibility = CurrentPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         SaveAs.IsEnabled = Again.IsEnabled = open;
@@ -261,6 +274,13 @@ public partial class MainWindow : Window
         var written = await Task.Run(write);
         Status.Text = $"Exportiert: {written}";
         Say($"Fertig exportiert: {System.IO.Path.GetFileName(written)}");
+    });
+
+    private async void OnMapData(object sender, RoutedEventArgs e) => await Run("Daten für den GIANTS Editor werden geschrieben …", async () =>
+    {
+        var folder = await Task.Run(_session.ExportMapData);
+        Status.Text = $"Exportiert: {folder}";
+        Say($"Fertig exportiert: {Path.GetFileName(folder)}");
     });
 
     private async void OnTestMod(object sender, RoutedEventArgs e) => await Export(_session.TestModTarget, () => _session.ExportTestMod(overwrite: true));

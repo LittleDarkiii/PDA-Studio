@@ -174,7 +174,7 @@
                             <DockPanel>
                                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,-8,-8">
                                     <Button x:Name="SaveAs" Click="OnSaveAs" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Save}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Speichern unter" VerticalAlignment="Center"/></StackPanel></Button>
-                                    <Button x:Name="Again" Click="OnAnalyzeAgain" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Map neu einlesen" VerticalAlignment="Center"/></StackPanel></Button>
+                                    <Button x:Name="Again" Click="OnAnalyzeAgain" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock x:Name="AgainText" Text="Map neu einlesen" VerticalAlignment="Center"/></StackPanel></Button>
                                 </WrapPanel>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource Label}" Text="Aktuelles Projekt" Margin="0,0,0,4"/>
@@ -252,8 +252,8 @@
                         <DockPanel Margin="0,0,0,20">
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom"><Button Click="OnAnalyzeAgain"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Neu einlesen" VerticalAlignment="Center"/></StackPanel></Button><Button Click="OnGoEditor" Style="{StaticResource Primary}" Margin="0,0,0,8"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Arrow}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Zum Editor" VerticalAlignment="Center"/></StackPanel></Button></StackPanel>
     <StackPanel>
-        <TextBlock Style="{StaticResource PageTitle}" Text="Bestehende Map"/>
-        <TextBlock Style="{StaticResource Lead}" Text="Das wurde in deiner Map gefunden. Prüfe die Hinweise, bevor du exportierst."/>
+        <TextBlock Style="{StaticResource PageTitle}" x:Name="AnalysisTitle" Text="Bestehende Map"/>
+        <TextBlock x:Name="AnalysisLead" Style="{StaticResource Lead}" Text="Das wurde in deiner Map gefunden. Prüfe die Hinweise, bevor du exportierst."/>
     </StackPanel>
 </DockPanel>
                         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,-12,16">
@@ -270,7 +270,7 @@
                             <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel>
     <TextBlock Style="{StaticResource Label}" Text="Straßen und Wege" Margin="0,0,0,4"/>
     <TextBlock x:Name="FigRoads" Style="{StaticResource Figure}" Text="–"/>
-    <TextBlock Text="Modelle gelesen" Foreground="{StaticResource Faint}" FontSize="12" TextWrapping="Wrap"/>
+    <TextBlock x:Name="FigRoadsNote" Text="Modelle gelesen" Foreground="{StaticResource Faint}" FontSize="12" TextWrapping="Wrap"/>
 </StackPanel></Border>
                             <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel>
     <TextBlock Style="{StaticResource Label}" Text="Mapgröße" Margin="0,0,0,4"/>
@@ -328,7 +328,7 @@
                                     <ListBox x:Name="Missing" Grid.Row="3"/>
                                 </Grid>
                             </Border>
-                            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Margin="0">
+                            <Border x:Name="MaterialCard" Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Margin="0">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Materialien zuordnen" Margin="0,0,0,4"/>
                                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,8" Text="Fehlt eine Straße oder ein Weg? Wähle beim Material, was es zeigt."/>
@@ -512,10 +512,11 @@
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource Heading}" Text="Für das Spiel"/>
-                                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14" Text="Der Test-Mod ist eine Kopie der Map mit deiner neuen PDA, als ZIP mit dem Zusatz _PDATest. Du kopierst sie selbst in deinen Mods-Ordner."/>
+                                        <TextBlock x:Name="GameHint" Style="{StaticResource Hint}" Margin="0,0,0,14" Text="Der Test-Mod ist eine Kopie der Map mit deiner neuen PDA, als ZIP mit dem Zusatz _PDATest. Du kopierst sie selbst in deinen Mods-Ordner."/>
                                         <WrapPanel Margin="0,0,0,-8">
-                                            <Button Click="OnTestMod" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Game}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Test-Mod bauen" VerticalAlignment="Center"/></StackPanel></Button>
-                                            <Button Click="OnDds"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Nur die PDA-Datei (DDS)" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button x:Name="TestModButton" Click="OnTestMod" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Game}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Test-Mod bauen" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button Click="OnDds"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock x:Name="DdsText" Text="Nur die PDA-Datei (DDS)" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button x:Name="MapDataButton" Click="OnMapData" Visibility="Collapsed"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Export}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Höhenmodell, Hintergrund und Plan" VerticalAlignment="Center"/></StackPanel></Button>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
@@ -538,7 +539,7 @@
                                             <Button Click="OnExportFolder"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Ordner wählen" VerticalAlignment="Center"/></StackPanel></Button>
                                             <Button Content="Ordner öffnen" Style="{StaticResource Ghost}" Click="OnShowFolder"/>
                                         </WrapPanel>
-                                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Aus Sicherheit darf der Zielordner nicht bei der Original-Map liegen."/>
+                                        <TextBlock x:Name="TargetHint" Style="{StaticResource Hint}" FontSize="12" Text="Aus Sicherheit darf der Zielordner nicht bei der Original-Map liegen."/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -574,6 +575,7 @@
                                     <Button x:Name="GenerateButton" Style="{StaticResource Primary}" HorizontalAlignment="Stretch" MinHeight="42" Margin="0,0,0,8" Click="OnGenerate">
                                         <StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Spark}" Size="17" Margin="0,0,9,0"/><TextBlock Text="Karte erzeugen" FontSize="14"/></StackPanel>
                                     </Button>
+                                    <Button x:Name="GenEditButton" HorizontalAlignment="Stretch" Margin="0,0,0,8" Click="OnEditGenerated" IsEnabled="False" ToolTip="Legt ein Projekt an und öffnet die Karte im PDA-Editor"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Arrow}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Im Editor bearbeiten" VerticalAlignment="Center"/></StackPanel></Button>
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
                                         <Button x:Name="KeepButton" Margin="0" HorizontalAlignment="Stretch" Click="OnKeep" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Bookmark}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Karte merken" VerticalAlignment="Center"/></StackPanel></Button>

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Xml.Linq;
 using PdaStudio.Core;
+using PdaStudio.Generator;
 using SkiaSharp;
 
 namespace PdaStudio.Render;
@@ -19,6 +20,8 @@ public sealed class Session
     public ProjectData Project { get; private set; } = new();
     public string? ProjectPath { get; private set; }
     public MapModel? Model { get; private set; }
+    /// <summary>The generated map of the open project; null for an existing map or before it is read.</summary>
+    public WorldPlan? Plan { get; private set; }
     public byte[]? Preview => _preview;
     public List<string> Recent { get; }
     public string? GameFolder { get; private set; }
@@ -65,11 +68,41 @@ public sealed class Session
         Project = new ProjectData { MapPath = map, GameFolder = GameFolder, ExportFolder = Path.Combine(_home, "Export", name) };
         ProjectPath = path;
         Model = null;
+        Plan = null;
         _preview = null;
         _undo.Clear();
         Save();
         Remember(path);
     }
+
+    /// <summary>A new project for a generated map. Its map is kept in a file of its own, beside the project.</summary>
+    public void CreateGenerated(WorldPlan plan, string style, string name)
+    {
+        name = string.Concat(name.Split(Path.GetInvalidFileNameChars())).Trim();
+        Directory.CreateDirectory(_home);
+        string path = Path.Combine(_home, name + ProjectFile.Extension);
+        // never over a project that exists, nor over the map of one
+        for (int i = 2; File.Exists(path) || File.Exists(Path.ChangeExtension(path, PlanStore.Extension)); i++)
+            path = Path.Combine(_home, $"{name} ({i}){ProjectFile.Extension}");
+        var planPath = Path.ChangeExtension(path, PlanStore.Extension);
+        PlanStore.Save(planPath, plan);
+
+        Project = new ProjectData
+        {
+            PlanFile = Path.GetFileName(planPath), Style = style, GameFolder = GameFolder, FieldNumbers = true,
+            ExportFolder = Path.Combine(_home, "Export", Path.GetFileNameWithoutExtension(path)),
+            Edits = new MapEdits { Labels = GeneratedMap.VillageLabels(plan) },
+        };
+        ProjectPath = path;
+        Model = null;
+        Plan = null;
+        _preview = null;
+        _undo.Clear();
+        Save();
+        Remember(path);
+    }
+
+    private string PlanPath => Path.Combine(Path.GetDirectoryName(ProjectPath)!, Path.GetFileName(Project.PlanFile)!);
 
     private static void CheckIsMap(string path)
     {
@@ -101,6 +134,7 @@ public sealed class Session
         Project = data;
         ProjectPath = Path.GetFullPath(path);
         Model = null;
+        Plan = null;
         _undo.Clear();
         _preview = preview;
         if (data.GameFolder is not null) GameFolder = data.GameFolder;
@@ -110,7 +144,14 @@ public sealed class Session
     /// <summary>Keeps a copy under another name and continues with that one.</summary>
     public void SaveAs(string path)
     {
-        PdaExporter.CheckTarget(Project.MapPath, Path.GetDirectoryName(Path.GetFullPath(path))!);
+        if (Project.Generated)
+        {
+            // the copy gets its own map file, so that both projects stand on their own
+            var copy = Path.ChangeExtension(Path.GetFullPath(path), PlanStore.Extension);
+            if (!copy.Equals(PlanPath, StringComparison.OrdinalIgnoreCase)) File.Copy(PlanPath, copy, overwrite: true);
+            Project.PlanFile = Path.GetFileName(copy);
+        }
+        else PdaExporter.CheckTarget(Project.MapPath, Path.GetDirectoryName(Path.GetFullPath(path))!);
         ProjectPath = Path.GetFullPath(path);
         Save();
         Remember(ProjectPath);
@@ -258,17 +299,47 @@ public sealed class Session
     /// <summary>Takes some seconds; safe to run on a background thread.</summary>
     public MapModel Analyze()
     {
-        var map = Project.MapPath;
-        using var source = OpenSource();
-        var model = new MapAnalyzer(source, Project.Edits.Materials).Analyze();
-        if (map == Project.MapPath)                      // not if another map was opened meanwhile
+        var map = ProjectPath;
+        MapModel model;
+        WorldPlan? plan = null;
+        if (Project.Generated)
+        {
+            var file = PlanPath;
+            if (!File.Exists(file)) throw new FileNotFoundException($"Die Datei mit der erzeugten Karte fehlt: {file}");
+            plan = PlanStore.Load(file);
+            model = ModelOf(plan, Path.GetFileNameWithoutExtension(ProjectPath!));
+        }
+        else
+        {
+            using var source = OpenSource();
+            model = new MapAnalyzer(source, Project.Edits.Materials).Analyze();
+        }
+        if (map == ProjectPath)                          // not if another map was opened meanwhile
         {
             Model = model;
+            Plan = plan;
             Project.Stats = new ProjectStats(model.Fields.Count, model.Places.Count,
                 Math.Round(model.Fields.Sum(f => Area(f.Outline)) / 10000, 1), model.Size);
         }
         return model;
     }
+
+    private static MapModel ModelOf(WorldPlan plan, string name)
+    {
+        var model = MapGenerator.ToModel(plan);
+        model.Name = name;
+        model.Report.Facts["Herkunft"] = $"erzeugt, Seed {plan.Settings.Seed}";
+        model.Report.Facts["Mapgröße"] = $"{model.Size:0} m";
+        model.Report.Facts["Felder"] = model.Fields.Count.ToString();
+        model.Report.Facts["Straßen-Modelle"] = model.Roads.Count.ToString();
+        model.Report.Facts["Weg-Modelle"] = model.Tracks.Count.ToString();
+        foreach (var place in model.Places) model.Report.Places.Add($"{MapAnalyzer.NameOf(place.Kinds[0])}: {place.Name}");
+        return model;
+    }
+
+    /// <summary>The open map as the common description that statistics, checks and exports work with.</summary>
+    public MapData Data() => MapDataBuilder.Build(
+        Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert."), Plan, Project.Edits);
 
     /// <summary>Draws the preview with the project's settings and stores it in the project.</summary>
     public byte[] RenderPreview(int pixels = 2048) => PreparePreview(pixels)();
@@ -302,7 +373,8 @@ public sealed class Session
     {
         var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
         if (string.IsNullOrWhiteSpace(Project.ExportFolder)) throw new InvalidOperationException("Bitte zuerst einen Zielordner wählen.");
-        return (model, PdaExporter.CheckTarget(Project.MapPath, Project.ExportFolder));
+        // a generated map has no original that could be touched
+        return (model, Project.Generated ? Path.GetFullPath(Project.ExportFolder) : PdaExporter.CheckTarget(Project.MapPath, Project.ExportFolder));
     }
 
     /// <summary>The files the three exports would write, so that the window can ask before replacing one.</summary>
@@ -311,10 +383,35 @@ public sealed class Session
     public string DdsTarget()
     {
         var (model, folder) = ForExport();
+        if (Project.Generated) return Path.Combine(folder, model.Name, "overview.dds");
         return Path.Combine(folder, model.Name, model.PdaImagePath ?? throw new InvalidOperationException("Diese Map bringt keine eigene PDA-Datei mit."));
     }
 
-    public string TestModTarget() => Path.Combine(ForExport().Folder, PdaExporter.TestModName(Project.MapPath) + ".zip");
+    public string TestModTarget() => Project.Generated
+        ? throw new InvalidOperationException("Ein Test-Mod braucht eine vorhandene Map.")
+        : Path.Combine(ForExport().Folder, PdaExporter.TestModName(Project.MapPath) + ".zip");
+
+    /// <summary>The size of the PDA image for a generated map, the one most maps of the game use.</summary>
+    public const int GeneratedDdsSize = 4096;
+
+    /// <summary>Where height model, plan and backdrop of a generated map go: a folder that does not exist yet.</summary>
+    public string MapDataTarget()
+    {
+        var (model, folder) = ForExport();
+        var target = Path.Combine(folder, model.Name + " Mapdaten");
+        for (int i = 2; Directory.Exists(target) || File.Exists(target); i++) target = Path.Combine(folder, $"{model.Name} Mapdaten ({i})");
+        return target;
+    }
+
+    /// <summary>The files for the GIANTS Editor; the picture among them carries the corrections.</summary>
+    public string ExportMapData()
+    {
+        var plan = Plan ?? throw new InvalidOperationException("Nur erzeugte Karten haben ein eigenes Höhenmodell.");
+        var target = MapDataTarget();
+        using var image = MapRenderer.Render(ForExport().Model, ExportOptions());
+        GeneratedMap.Write(plan, target, Png(image));
+        return target;
+    }
 
     public string ExportPng(int pixels)
     {
@@ -328,8 +425,17 @@ public sealed class Session
     public string ExportDds()
     {
         var target = DdsTarget();
-        using var source = OpenSource();
-        var dds = PdaExporter.CreateDds(source, ForExport().Model, ExportOptions());
+        byte[] dds;
+        if (Project.Generated)
+        {
+            using var image = PdaExporter.Compose(ForExport().Model, GeneratedDdsSize, ExportOptions());
+            dds = Dds.EncodeDxt1(image);
+        }
+        else
+        {
+            using var source = OpenSource();
+            dds = PdaExporter.CreateDds(source, ForExport().Model, ExportOptions());
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         File.WriteAllBytes(target, dds);
         return target;
@@ -337,6 +443,7 @@ public sealed class Session
 
     public string ExportTestMod(bool overwrite)
     {
+        TestModTarget();
         var (model, folder) = ForExport();
         using var source = OpenSource();
         var dds = PdaExporter.CreateDds(source, model, ExportOptions());

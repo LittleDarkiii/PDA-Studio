@@ -639,6 +639,69 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+            <TabItem x:Name="PageVersions" Uid="" Header="Versionen" Tag="{StaticResource I.History}" ToolTip="Versionen" AutomationProperties.Name="Versionen" Style="{StaticResource NavItem}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="32,24,32,16" MaxWidth="1180">
+                        <StackPanel Margin="0,0,0,20">
+                            <TextBlock Style="{StaticResource PageTitle}" Text="Versionen"/>
+                            <TextBlock Style="{StaticResource Lead}" Text="Halte Stände fest und hol sie zurück: Stil, Ebenen und deine Änderungen. Die Map selbst gehört nicht dazu."/>
+                        </StackPanel>
+                        <TextBlock x:Name="VersionEmpty" Style="{StaticResource Hint}" Text="Öffne zuerst eine Map oder ein Projekt."/>
+                        <Grid x:Name="VersionContent">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="Name (freiwillig)"/>
+                                        <TextBox x:Name="VersionName" Margin="0,0,0,10" MaxLength="80"/>
+                                        <Button Click="OnCreateVersion" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Save}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Jetzigen Stand speichern" VerticalAlignment="Center"/></StackPanel></Button>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="NoVersions" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Noch keine Version. Beim ersten Ändern nach dem Öffnen wird der Stand davor von selbst gesichert."/>
+                                <ItemsControl x:Name="VersionList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="12">
+                                                <DockPanel>
+                                                    <Image DockPanel.Dock="Left" Source="{Binding Picture}" Width="72" Height="72" VerticalAlignment="Top" Margin="0,0,12,0"/>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Line}" FontSize="11" Foreground="{StaticResource Faint}" Margin="0,2,0,6"/>
+                                                        <WrapPanel>
+                                                            <Button Style="{StaticResource Ghost}" Content="Vergleichen" Click="OnCompareVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
+                                                            <Button Style="{StaticResource Ghost}" Content="Zurückholen" Click="OnRestoreVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
+                                                            <Button Style="{StaticResource Ghost}" Content="Löschen" Click="OnDeleteVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
+                                                        </WrapPanel>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <Border x:Name="Comparison" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock x:Name="CompareTitle" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
+                                    <Grid Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Style="{StaticResource Label}" Text="Damals"/><Image x:Name="CompareBefore"/></StackPanel>
+                                        <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="Jetzt"/><Image x:Name="CompareAfter"/></StackPanel>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Label}" Text="Geändert seither"/>
+                                    <ItemsControl x:Name="CompareChanges" Margin="0,4,0,14">
+                                        <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Margin="0,2"/></DataTemplate></ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Style="{StaticResource Label}" Text="Name dieser Version"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Umbenennen" Click="OnRenameVersion" Margin="8,0,0,0"/>
+                                        <TextBox x:Name="CompareName" MaxLength="80"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
             <TabItem x:Name="PageExport" Uid="" Header="Export" Tag="{StaticResource I.Export}" ToolTip="Export" AutomationProperties.Name="Export" Style="{StaticResource NavItem}" >
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="ExportPanel" Margin="32,24,32,16" MaxWidth="1180">

@@ -74,6 +74,7 @@ public sealed class Session
         _undo.Clear();
         Save();
         Remember(path);
+        Watch();
     }
 
     /// <summary>A new project for a generated map. Its map is kept in a file of its own, beside the project.</summary>
@@ -101,6 +102,7 @@ public sealed class Session
         _undo.Clear();
         Save();
         Remember(path);
+        Watch();
     }
 
     private string PlanPath => Path.Combine(Path.GetDirectoryName(ProjectPath)!, Path.GetFileName(Project.PlanFile)!);
@@ -140,6 +142,7 @@ public sealed class Session
         _preview = preview;
         if (data.GameFolder is not null) GameFolder = data.GameFolder;
         Remember(ProjectPath);
+        Watch();
     }
 
     /// <summary>Keeps a copy under another name and continues with that one.</summary>
@@ -153,7 +156,14 @@ public sealed class Session
             Project.PlanFile = Path.GetFileName(copy);
         }
         else PdaExporter.CheckTarget(Project.MapPath, Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var versions = VersionStore.List(ProjectPath ?? path);
         ProjectPath = Path.GetFullPath(path);
+        if (versions.Count > 0 && !VersionStore.Folder(ProjectPath).Equals(Path.GetDirectoryName(versions[0].File), StringComparison.OrdinalIgnoreCase))
+        {
+            // the copy takes the history with it
+            Directory.CreateDirectory(VersionStore.Folder(ProjectPath));
+            foreach (var version in versions) File.Copy(version.File, Path.Combine(VersionStore.Folder(ProjectPath), Path.GetFileName(version.File)), overwrite: true);
+        }
         Save();
         Remember(ProjectPath);
     }
@@ -272,7 +282,80 @@ public sealed class Session
 
     public void Save()
     {
-        if (ProjectPath is not null) ProjectFile.Save(ProjectPath, Project, _preview);
+        if (ProjectPath is null) return;
+        // before the first change since opening is written down, the state from before is kept as a version
+        if (_opened is { } opened && VersionStore.Fingerprint(Project) != VersionStore.Fingerprint(opened.Data))
+        {
+            _opened = null;
+            var newest = VersionStore.List(ProjectPath).FirstOrDefault();
+            if (newest is null || VersionStore.Fingerprint(newest.Data) != VersionStore.Fingerprint(opened.Data))
+                VersionStore.Add(ProjectPath, opened.Data, opened.Preview, opened.OwnStyle, new VersionInfo("Stand beim Öffnen", DateTime.Now, Automatic: true));
+        }
+        // a new project has its first picture only after the map was read
+        else if (_opened is { Preview: null } unseen && _preview is not null) _opened = (unseen.Data, _preview, unseen.OwnStyle);
+        ProjectFile.Save(ProjectPath, Project, _preview);
+    }
+
+    // ---------------------------------------------------------------- versions
+
+    private (ProjectData Data, byte[]? Preview, string? OwnStyle)? _opened;
+
+    private void Watch() => _opened = (VersionStore.Copy(Project), _preview, VersionStore.OwnStyleOf(Project));
+
+    private string Open => ProjectPath ?? throw new InvalidOperationException("Es ist kein Projekt geöffnet.");
+
+    public List<MapVersion> Versions() => ProjectPath is null ? [] : VersionStore.List(ProjectPath);
+
+    public void CreateVersion(string name)
+    {
+        name = name.Trim();
+        if (name.Length == 0) name = $"Stand vom {DateTime.Now:dd.MM.yyyy HH:mm}";
+        VersionStore.Add(Open, VersionStore.Copy(Project), _preview, VersionStore.OwnStyleOf(Project), new VersionInfo(name, DateTime.Now, Automatic: false));
+    }
+
+    /// <summary>Takes over the choices of a version; the present state is kept as a version first.</summary>
+    /// <returns>True if the map has to be read again because materials are assigned differently.</returns>
+    public bool RestoreVersion(string file)
+    {
+        var version = VersionStore.Read(file);
+        var old = version.Data;
+        if (VersionStore.Fingerprint(old) == VersionStore.Fingerprint(Project)) return false;
+        VersionStore.Add(Open, VersionStore.Copy(Project), _preview, VersionStore.OwnStyleOf(Project),
+            new VersionInfo($"Vor dem Zurückholen von „{version.Info.Name}“", DateTime.Now, Automatic: true));
+        _opened = null;
+
+        bool materials = !old.Edits.Materials.OrderBy(m => m.Key).SequenceEqual(Project.Edits.Materials.OrderBy(m => m.Key));
+        var style = old.Style;
+        if (version.OwnStyle is not null && (!File.Exists(style) || File.ReadAllText(style) != version.OwnStyle))
+        {
+            // the own style file has changed since: the old one is put beside the versions, the file stays as it is
+            style = Path.ChangeExtension(version.File, ".stil.json");
+            File.WriteAllText(style, version.OwnStyle);
+        }
+        Project.Style = style;
+        (Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols) = (old.FieldNumbers, old.FarmlandBorders, old.Symbols);
+        (Project.ExportFieldNumbers, Project.ExportSymbols) = (old.ExportFieldNumbers, old.ExportSymbols);
+        Project.Edits = old.Edits;
+        _preview = version.Preview;
+        _undo.Clear();
+        Save();
+        return materials;
+    }
+
+    public void RenameVersion(string file, string name)
+    {
+        if (name.Trim().Length > 0) VersionStore.Rename(file, name.Trim());
+    }
+
+    public void DeleteVersion(string file) => File.Delete(file);
+
+    /// <summary>What has changed from a version to now.</summary>
+    public List<string> ChangesSince(MapVersion version)
+    {
+        var lines = VersionStore.Changes(version.Data, Project, Model);
+        if (version.OwnStyle is not null && version.Data.Style == Project.Style && VersionStore.OwnStyleOf(Project) != version.OwnStyle)
+            lines.Add("Die eigene Stil-Datei wurde seither geändert");
+        return lines;
     }
 
     private void Remember(string path)

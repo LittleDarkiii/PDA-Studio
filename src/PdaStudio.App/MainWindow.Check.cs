@@ -165,6 +165,25 @@ public partial class MainWindow
 
             Tabs.SelectedItem = PageExport;
             await Picture("export.png");
+            Tabs.SelectedItem = PageVersions;
+            VersionName.Text = "Vor dem Test";
+            OnCreateVersion(this, new RoutedEventArgs());
+            var kept = _session.Versions().First(v => v.Info.Name == "Vor dem Test");
+            var drawn = _session.Preview!;
+            _session.Edit(x => x.AddedPlaces.Add(new() { Kind = Core.PlaceKind.Fuel, Name = "Versionstest", X = 50, Z = 50 }));
+            _session.Project.Style = "minimal";
+            Fill();
+            await Redraw();
+            await Idle();
+            ShowVersions();
+            Compare(kept);
+            Check($"Versionen verglichen: {CompareChanges.Items.Count} Änderungen", CompareChanges.Items.Count >= 2);
+            await Picture("versionen.png");
+            await Restore(kept);
+            await Idle();
+            Check("Version zurückgeholt, gleiches Bild", _session.Preview!.SequenceEqual(drawn) && _session.ChangesSince(kept).Count == 0);
+            await Picture("versionen_zurueck.png");
+
             Tabs.SelectedItem = PageTerrain;
             for (int i = 0; i < 3; i++)
             {

@@ -1,6 +1,6 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E3 sind umgesetzt (siehe unten), E4 bis E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E4 sind umgesetzt (siehe unten), E5 bis E9 noch nicht.
 Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
@@ -19,7 +19,7 @@ Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 74 automatische Tests |
+| `PdaStudio.Tests` | 77 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -192,6 +192,21 @@ Neue Seite **Gelände**, für vorhandene Maps und erzeugte Karten. Rechnung in `
 Die Steigungsklassen sind eine eigene Einteilung zur Orientierung, keine Regel des Spiels. Das Bild hat 1024 Pixel;
 feinere Unebenheiten als ein Pixel (2 bis 8 m je nach Mapgröße) zeigt es nicht, die Werte an der Maus und im Profil
 kommen aber aus dem vollen Höhenmodell.
+
+## Stand E4: Versionen (23.12.2026)
+
+Neue Seite **Versionen**. Jede Version ist eine kleine Datei im Ordner `<Name>.versionen` neben dem Projekt (`VersionStore`).
+
+- Eine Version enthält Stil, Ebenen, Schalter, alle eigenen Änderungen, das Vorschaubild und den Inhalt einer eigenen
+  Stil-Datei. Die Map bzw. die erzeugte Karte gehört nicht dazu.
+- Speichern mit Namen, Vergleichen (Bild damals und jetzt, Liste der Änderungen), Zurückholen, Umbenennen, Löschen.
+- Von selbst gesichert: der Stand beim Öffnen (vor der ersten Änderung) und der Stand vor jedem Zurückholen.
+  Höchstens 20 automatische; benannte bleiben immer. Umbenennen macht aus einer automatischen eine bleibende.
+- Wurde die eigene Stil-Datei inzwischen geändert, legt das Zurückholen den alten Stil neben die Versionen; die Datei
+  selbst bleibt unverändert.
+- „Speichern unter“ nimmt die Versionen mit. Wer ein Projekt von Hand verschiebt, nimmt den Ordner mit.
+
+Wenn der Road Designer (E6) erzeugte Karten ändern kann, müssen Versionen auch den Plan sichern.
 
 ## Entscheidungen und Begründungen
 

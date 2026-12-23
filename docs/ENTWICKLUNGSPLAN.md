@@ -1,6 +1,6 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E5 sind umgesetzt (siehe unten), E6 bis E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E6 sind umgesetzt (siehe unten), E7 bis E9 noch nicht.
 Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
@@ -19,7 +19,7 @@ Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 78 automatische Tests |
+| `PdaStudio.Tests` | 82 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -230,6 +230,26 @@ Gemessen bei 2048 Bildpunkten auf diesem Rechner (Zeichnen + Packen, gerundet):
 - Speicherbedarf der Ebenen: ungefähr 50 MB.
 - Wenn E6 Straßen änderbar macht, muss dabei der Zwischenspeicher geleert werden: er erkennt nur ein neues
   Kartenobjekt, keine Änderung innerhalb desselben.
+
+## Stand E6: Road Designer (23.12.2026)
+
+Im PDA-Editor gibt es zwei neue Werkzeuge: **Straße zeichnen** und **Kreisverkehr setzen**. Mit „Auswählen“ lassen sich
+Straßen anklicken, an Punkten verändern, in Art und Breite umstellen und löschen.
+
+- **Erzeugte Karten:** Das Gelände passt sich an, über Wasser entsteht eine Brücke, Häuser und Bäume im Weg verschwinden,
+  Höhenmodell und Export enthalten den neuen Stand. Abgelehnt wird eine Straße durch einen See, über den Kartenrand oder
+  mit mehr als 10 m Abtrag oder Aufschüttung.
+- **Vorhandene Maps:** nur eine Planungsebene in der Vorschau, nicht im Export. Die Map wird nicht geändert.
+- **Speicherung:** Die Änderungen stehen als Liste im Projekt (`RoadEdit`) und werden bei jedem Öffnen auf die
+  unveränderte `.pdaplan` angewendet. Rückgängig und Versionen gelten deshalb ohne Zusatz auch für Straßen.
+- Eine Änderung dauert auf einer 2048er Karte etwa 2,4 s.
+
+Grenzen:
+
+- Es entstehen keine Straßenobjekte für den GIANTS Editor, nur Gelände und Plandaten.
+- Felder und Wälder werden unter einer neuen Straße nicht neu zugeschnitten; die Qualitätsseite weist darauf hin.
+- Ein Kreisverkehr lässt sich nicht verschieben oder in der Größe ändern, nur löschen und neu setzen.
+- Wird eine selbst gezeichnete Straße gelöscht, ist alles wie vorher. Wird eine Straße der erzeugten Karte gelöscht, bleibt ihr eingeebneter Untergrund im Gelände.
 
 ## Entscheidungen und Begründungen
 

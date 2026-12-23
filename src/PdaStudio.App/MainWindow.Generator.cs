@@ -386,6 +386,7 @@ public partial class MainWindow
                 await Picture("projekt_fundstelle.png");
                 Check("Fundstelle auf der Karte", Marker.Visibility == Visibility.Visible);
             }
+            await CheckRoads(Check, Picture);
             await Export(_session.BlueprintTarget, _session.ExportBlueprint);
             Check(Status.Text, Status.Text.EndsWith(".blueprint.json"));
             Tabs.SelectedItem = PageAnalysis;

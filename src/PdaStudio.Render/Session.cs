@@ -390,8 +390,11 @@ public sealed class Session
         {
             var file = PlanPath;
             if (!File.Exists(file)) throw new FileNotFoundException($"Die Datei mit der erzeugten Karte fehlt: {file}");
-            plan = PlanStore.Load(file);
+            var stored = PlanStore.Load(file);
+            var built = Built(stored, Project.Edits.Roads);
+            plan = built.Plan;
             model = ModelOf(plan, Path.GetFileNameWithoutExtension(ProjectPath!));
+            if (map == ProjectPath) (_stored, _built) = (stored, built);
         }
         else
         {
@@ -476,6 +479,72 @@ public sealed class Session
     /// <summary>Draws the preview with the project's settings and stores it in the project.</summary>
     private readonly RenderCache _layers = new();
 
+    // ---------------------------------------------------------------- roads
+
+    private sealed record BuiltRoads(WorldPlan Stored, string Edits, WorldPlan Plan, List<RoadLineInfo> Roads);
+    private WorldPlan? _stored;             // the generated map as it is in its file, without the user's roads
+    private BuiltRoads? _built, _tried;
+
+    private static string Text(List<RoadEdit> edits) => JsonSerializer.Serialize(edits, ProjectFile.Json);
+
+    private BuiltRoads Built(WorldPlan stored, List<RoadEdit> edits)
+    {
+        var text = Text(edits);
+        foreach (var known in new[] { _built, _tried })
+            if (known is not null && ReferenceEquals(known.Stored, stored) && known.Edits == text) return known;
+        var (plan, roads) = RoadDesigner.Build(stored, edits);
+        return new BuiltRoads(stored, text, plan, roads);
+    }
+
+    /// <summary>The roads that can be picked: all of a generated map, the planned ones of an existing map.</summary>
+    public IReadOnlyList<RoadLineInfo> Roads()
+    {
+        if (ProjectPath is null || Model is null) return [];
+        if (Project.Generated) return _built?.Roads ?? [];
+        return PlannedRoads(Project.Edits.Roads);
+    }
+
+    private static List<RoadLineInfo> PlannedRoads(List<RoadEdit> edits)
+    {
+        var latest = new Dictionary<string, RoadEdit>();
+        foreach (var edit in edits) latest[edit.Id] = edit;
+        return [.. latest.Values.Where(e => !e.Removed).Select(e =>
+            new RoadLineInfo(e.Id, e.Kind, new Road(e.Kind, []) { CustomWidth = e.Width }.Width, e.Radius, RoadDesigner.Line(e),
+                [.. e.Points.Select(p => new System.Numerics.Vector2(p[0], p[1]))]))];
+    }
+
+    /// <summary>Adds or changes a road. Where the ground does not allow it, an error says why and nothing changes.</summary>
+    public void SetRoad(RoadEdit edit) => ChangeRoads(list => RoadDesigner.Set(list, edit));
+
+    public void RemoveRoad(string key) => ChangeRoads(list =>
+    {
+        if (Project.Generated) RoadDesigner.Remove(list, key);
+        else list.RemoveAll(e => e.Id == key);
+    });
+
+    private void ChangeRoads(Action<List<RoadEdit>> change)
+    {
+        if (Project.Generated)
+        {
+            var stored = _stored ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
+            var next = JsonSerializer.Deserialize<List<RoadEdit>>(Text(Project.Edits.Roads), ProjectFile.Json)!;
+            change(next);
+            _tried = Built(stored, next);       // fails here, before anything is taken over
+        }
+        Edit(x => change(x.Roads));
+        Rebuild();
+    }
+
+    /// <summary>Brings a generated map up to the roads of the project, after a change, undo or an older version.</summary>
+    private void Rebuild()
+    {
+        if (!Project.Generated || _stored is not { } stored || Model is null) return;
+        var built = Built(stored, Project.Edits.Roads);
+        if (ReferenceEquals(built, _built)) return;
+        var model = ModelOf(built.Plan, Path.GetFileNameWithoutExtension(ProjectPath!));
+        (_built, Plan, Model) = (built, built.Plan, model);
+    }
+
     public byte[] RenderPreview(int pixels = 2048) => PreparePreview(pixels)();
 
     /// <summary>
@@ -484,9 +553,11 @@ public sealed class Session
     /// </summary>
     public Func<byte[]> PreparePreview(int pixels = 2048)
     {
+        Rebuild();
         var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
         var edits = JsonSerializer.Deserialize<MapEdits>(JsonSerializer.Serialize(Project.Edits, ProjectFile.Json), ProjectFile.Json)!;
-        var options = new RenderOptions(pixels, Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols, MapStyle.Load(Project.Style), edits, _layers);
+        var options = new RenderOptions(pixels, Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols, MapStyle.Load(Project.Style), edits, _layers,
+            Project.Generated ? null : PlannedRoads(edits.Roads));
         return () =>
         {
             using var image = MapRenderer.Render(model, options);
@@ -495,6 +566,13 @@ public sealed class Session
             using var data = pixmap.Encode(new SKPngEncoderOptions(SKPngEncoderFilterFlags.Sub, 1));
             return _preview = data.ToArray();
         };
+    }
+
+    /// <summary>The picture as an export would show it.</summary>
+    public byte[] RenderExport(int pixels = 2048)
+    {
+        using var image = MapRenderer.Render(Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert."), ExportOptions(pixels));
+        return Png(image);
     }
 
     private static byte[] Png(SKBitmap image)

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
 using PdaStudio.Core;
+using PdaStudio.Generator;
 
 namespace PdaStudio.Render;
 
@@ -139,6 +140,24 @@ public static class VersionStore
         Factor("Straßenrand", a.RoadLine, b.RoadLine);
         Factor("Feldrand", a.FieldLine, b.FieldLine);
         if (a.Font != b.Font) lines.Add($"Schriftart: {a.Font ?? "aus dem Stil"} → {b.Font ?? "aus dem Stil"}");
+
+        static Dictionary<string, RoadEdit> Latest(MapEdits e) => e.Roads.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.Last());
+        var (ra, rb) = (Latest(a), Latest(b));
+        static string Of(RoadEdit r) => JsonSerializer.Serialize(r, ProjectFile.Json);
+        int added = 0, altered = 0, removed = 0;
+        foreach (var key in ra.Keys.Union(rb.Keys))
+        {
+            RoadEdit? old = ra.GetValueOrDefault(key), now = rb.GetValueOrDefault(key);
+            if (old is not null && now is not null && Of(old) == Of(now)) continue;
+            bool was = old is { Removed: false } || old is null && key.StartsWith('g');
+            bool is_ = now is { Removed: false } || now is null && key.StartsWith('g');
+            if (!was && is_) added++;
+            else if (was && !is_) removed++;
+            else if (was) altered++;
+        }
+        if (added > 0) lines.Add($"Straßen: {added} neu");
+        if (altered > 0) lines.Add($"Straßen: {altered} geändert");
+        if (removed > 0) lines.Add($"Straßen: {removed} entfernt");
 
         foreach (var label in b.Labels)
         {

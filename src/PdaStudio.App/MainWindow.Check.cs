@@ -238,6 +238,7 @@ public partial class MainWindow
             Check("Nach dem Öffnen noch da", edits().Labels.Count == 1 && edits().AddedPlaces.Count == 1 && edits().Fields.Count == 1
                                               && edits().Colors.Count == 1 && !edits().Shows(MapLayer.Forest));
             await Picture("editor_wieder_offen.png");
+            await CheckPlanning(Check, Picture);
         }
         catch (Exception e) { Check(e.ToString(), false); }
         Close();

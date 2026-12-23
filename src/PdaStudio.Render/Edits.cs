@@ -1,5 +1,6 @@
 using System.Numerics;
 using PdaStudio.Core;
+using PdaStudio.Generator;
 
 namespace PdaStudio.Render;
 
@@ -57,6 +58,8 @@ public sealed class MapEdits
     public Dictionary<string, PlaceEdit> Places { get; set; } = [];
     public List<AddedPlace> AddedPlaces { get; set; } = [];
     public Dictionary<string, FieldEdit> Fields { get; set; } = [];
+    /// <summary>Roads drawn, changed or removed: applied to a generated map, only a planning layer on an existing one.</summary>
+    public List<RoadEdit> Roads { get; set; } = [];
     /// <summary>Material (as listed by the analysis) to what it shows.</summary>
     public Dictionary<string, SurfaceKind> Materials { get; set; } = [];
 

@@ -85,10 +85,11 @@ internal static class Grading
     /// Gives every road its height line (smooth, not steeper than allowed, level with the roads it meets), turns the
     /// stretches over water into bridges and moves the ground to the road: level across, soft slopes beside it.
     /// </summary>
-    public static List<Bridge> Roads(Grid g, Planner plan, List<Road> roads, List<River> rivers, float side)
+    /// <param name="beside">Roads that have their height already and stay as they are.</param>
+    public static List<Bridge> Roads(Grid g, Planner plan, List<Road> roads, List<River> rivers, float side, List<Road>? beside = null)
     {
         var bridges = new List<Bridge>();
-        var graded = new List<Road>();
+        var graded = new List<Road>(beside ?? []);
         foreach (var road in roads)
         {
             var points = road.Points;
@@ -160,7 +161,8 @@ internal static class Grading
             graded.Add(road);
             foreach (var (a, b) in spans) bridges.Add(new Bridge(points[a], points[b], smooth[a], smooth[b], road.Width + 3));
         }
-        Shape(g, plan, roads, bridges, side);
+        if (beside is null) Shape(g, plan, roads, bridges, side);
+        else Shape(g, plan, [.. beside, .. roads], bridges, side, only: roads);
         return bridges;
     }
 
@@ -187,9 +189,17 @@ internal static class Grading
         }
     }
 
-    public static void Shape(Grid g, Planner plan, List<Road> roads, List<Bridge> bridges, float side, bool carriageways = false)
+    /// <param name="only">If given, only the ground near these roads moves.</param>
+    public static void Shape(Grid g, Planner plan, List<Road> roads, List<Bridge> bridges, float side, bool carriageways = false,
+        IReadOnlyList<Road>? only = null)
     {
         const float reach = 40;
+        var near = only is null ? null : new bool[g.H.Length];
+        foreach (var road in only ?? [])
+            for (int i = 0; i + 1 < road.Points.Length; i++)
+                foreach (var (c, _) in Around(g, (road.Points[i] + road.Points[i + 1]) / 2,
+                             Vector2.Distance(road.Points[i], road.Points[i + 1]) / 2 + road.Width / 2 + reach))
+                    near![c] = true;
         var outside = new float[g.H.Length];
         var target = new float[g.H.Length];
         Array.Fill(outside, float.MaxValue);
@@ -214,7 +224,7 @@ internal static class Grading
             }
         for (int c = 0; c < g.H.Length; c++)
         {
-            if (outside[c] == float.MaxValue) continue;
+            if (outside[c] == float.MaxValue || near is not null && !near[c]) continue;
             int p = plan.CellOf(g.WorldOf(c % g.N, c / g.N));
             if (plan.WaterDistance[p] < 6) continue;       // never into the water
             if (outside[c] > 0 && (carriageways || plan.WaterDistance[p] < 14)) continue;

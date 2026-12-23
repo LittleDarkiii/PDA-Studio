@@ -352,6 +352,7 @@ public partial class MainWindow
     {
         _selected = hit;
         _field = null;
+        _road = null;
         RefreshSelection();
     }
 
@@ -403,12 +404,14 @@ public partial class MainWindow
         }
         _filling = filling;
         // what was clicked is shown, also if another page of the panel was open
-        if (_selected is not null || _field is not null) SegSelect.IsChecked = true;
+        RefreshRoadPanel();
+        if (_selected is not null || _field is not null || _road is not null) SegSelect.IsChecked = true;
         PlaceMarker();
     }
 
     private void PlaceMarker()
     {
+        DrawRoads();
         var spot = _move is { } m ? new Point(m.Hit.X + m.Now.X - m.Start.X, m.Hit.Y + m.Now.Y - m.Start.Y)
                    : _selected is { } s ? new Point(s.X, s.Y) : _spot;
         if (spot is not { } at || Map.ActualWidth == 0) { Marker.Visibility = Visibility.Collapsed; return; }
@@ -423,7 +426,10 @@ public partial class MainWindow
     private void OnTool(object sender, RoutedEventArgs e)
     {
         if (_session is null) return;           // raised while the window is still being built
+        _draft.Clear();
         Select(null);
+        if (RoadTool || RoundTool) SegSelect.IsChecked = true;
+        DrawRoads();
         if (ToolSymbol.IsChecked == true && Symbols.IsChecked != true) { Symbols.IsChecked = true; OnOption(Symbols, e); }
         if (ToolField.IsChecked == true && Numbers.IsChecked != true) { Numbers.IsChecked = true; OnOption(Numbers, e); }
     }
@@ -501,6 +507,7 @@ public partial class MainWindow
             return;
         }
         if (Tabs.SelectedItem != PageEditor || Keyboard.FocusedElement is TextBox) return;
+        if (await RoadKey(e)) return;
         if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; await Undo(); }
         else if (e.Key == Key.Delete && _selected is not null) { e.Handled = true; await Delete(); }
     }
@@ -519,7 +526,7 @@ public partial class MainWindow
         _spot = null;
         Keyboard.ClearFocus();          // a text being typed is taken over first
         View.CaptureMouse();
-        await Down(e.GetPosition(View));
+        await Down(e.GetPosition(View), e.ClickCount);
     }
 
     private void OnMove(object sender, MouseEventArgs e)
@@ -534,13 +541,14 @@ public partial class MainWindow
         await Up(e.GetPosition(View));
     }
 
-    private async Task Down(Point view)
+    private async Task Down(Point view, int clicks = 1)
     {
         if (!Ready || Map.Source is null) { return; }
         var at = OnMap(view);
         bool inside = at.X is >= 0 and <= 1 && at.Y is >= 0 and <= 1;
         var model = _session.Model!;
 
+        if (await RoadDown(view, at, inside, clicks)) return;
         if (inside && ToolLabel.IsChecked == true)
         {
             var label = new LabelEdit { Text = "Neue Beschriftung", X = _session.WorldOf(at.X), Z = _session.WorldOf(at.Y) };
@@ -574,12 +582,15 @@ public partial class MainWindow
             var hit = _session.HitTest(at.X, at.Y);
             Select(hit);
             if (hit is not null) { _move = (hit, at, at); return; }
+            if (RoadAt(view) is { } under) { _road = under.Road; RefreshSelection(); DrawRoads(); return; }
+            DrawRoads();
         }
         _pan = view;
     }
 
     private void Moved(Point view)
     {
+        if (RoadMoved(view)) return;
         if (_move is { } move)
         {
             _move = (move.Hit, move.Start, OnMap(view));
@@ -597,6 +608,7 @@ public partial class MainWindow
     private async Task Up(Point view)
     {
         _pan = null;
+        if (await RoadUp()) return;
         if (_move is not { } move || _session.Model is not { } model) return;
         _move = null;
         var now = OnMap(view);

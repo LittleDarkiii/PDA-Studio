@@ -1,10 +1,12 @@
 using System.Numerics;
 using PdaStudio.Core;
+using PdaStudio.Generator;
 using SkiaSharp;
 
 namespace PdaStudio.Render;
 
-public sealed record RenderOptions(int Pixels = 2048, bool FieldNumbers = false, bool FarmlandBorders = false, bool Symbols = false, MapStyle? Style = null, MapEdits? Edits = null, RenderCache? Cache = null);
+public sealed record RenderOptions(int Pixels = 2048, bool FieldNumbers = false, bool FarmlandBorders = false, bool Symbols = false, MapStyle? Style = null, MapEdits? Edits = null, RenderCache? Cache = null,
+    IReadOnlyList<RoadLineInfo>? Planned = null);
 
 /// <summary>Draws the playable area of a map in the style of <see cref="MapStyle"/>.</summary>
 public static class MapRenderer
@@ -147,12 +149,31 @@ public static class MapRenderer
         }
         paint.Style = SKPaintStyle.Fill;
 
+        if (options.Planned is { } planned && edits.Shows(MapLayer.Roads)) DrawPlanned(canvas, planned, px, scale, P);
         if (options.FarmlandBorders && model.Farmlands is { } farmlands) DrawFarmlands(canvas, farmlands, px, C(style.FarmlandBorder));
         if (options.FieldNumbers) DrawNumbers(canvas, fields, px, P, style, edits.NumberSize);
         if (options.Symbols) PlaceSymbols.Draw(canvas, VisiblePlaces(model, edits, style), px, P, style.SymbolSize * edits.SymbolSize);
         if (edits.Shows(MapLayer.Labels)) DrawLabels(canvas, edits.Labels, px, P, style);
         canvas.Flush();
         return bitmap;
+    }
+
+    /// <summary>Planned roads on an existing map: dashed, so that nobody takes them for roads that are there.</summary>
+    private static void DrawPlanned(SKCanvas canvas, IReadOnlyList<RoadLineInfo> roads, int px, float scale, Func<float, float, SKPoint> p)
+    {
+        using var dash = SKPathEffect.CreateDash([px / 140f, px / 220f], 0);
+        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Butt, Color = new SKColor(0xD9, 0x3A, 0x8C) };
+        foreach (var road in roads)
+        {
+            using var builder = new SKPathBuilder();
+            builder.AddPoly(road.Line.Select(v => p(v.X, v.Y)).ToArray(), false);
+            using var path = builder.Detach();
+            paint.StrokeWidth = Math.Max(px / 600f, road.Width * scale);
+            paint.PathEffect = road.Kind == RoadKind.Track ? dash : null;
+            if (road.Kind != RoadKind.Track) paint.Color = paint.Color.WithAlpha(170);
+            else paint.Color = paint.Color.WithAlpha(255);
+            canvas.DrawPath(path, paint);
+        }
     }
 
     /// <summary>Roofs and machines from above: shaded like the terrain, with a dark rim and a soft shadow.</summary>

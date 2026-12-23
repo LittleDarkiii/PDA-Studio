@@ -12,6 +12,8 @@
     <Geometry x:Key="I.Text">M4,6 L4,4 L16,4 L16,6 M10,4 L10,16 M7.5,16 L12.5,16</Geometry>
     <Geometry x:Key="I.Pin">M10,17.5 C6,13 4.5,10.5 4.5,8 A5.5,5.5 0 0 1 15.5,8 C15.5,10.5 14,13 10,17.5 Z M8,8 A2,2 0 1 0 12,8 A2,2 0 1 0 8,8</Geometry>
     <Geometry x:Key="I.Field">M4,5 L15,3.5 L17,15 L5,16.5 Z M8,4.5 L9,16 M12,4 L13,15.5</Geometry>
+    <Geometry x:Key="I.Road">M5,17 L8,3 M15,17 L12,3 M10,4.5 L10,6.5 M10,9 L10,11.5 M10,14 L10,16.5</Geometry>
+    <Geometry x:Key="I.Roundabout">M5.5,10 A4.5,4.5 0 1 0 14.5,10 A4.5,4.5 0 1 0 5.5,10 M10,2 L10,5.5 M10,14.5 L10,18 M2,10 L5.5,10 M14.5,10 L18,10</Geometry>
     <Geometry x:Key="I.Undo">M7,4 L3.5,7.5 L7,11 M3.5,7.5 L12,7.5 A4.5,4.5 0 0 1 12,16.5 L8,16.5</Geometry>
     <Geometry x:Key="I.Fit">M3,7 L3,3 L7,3 M13,3 L17,3 L17,7 M17,13 L17,17 L13,17 M7,17 L3,17 L3,13 M7,7 L13,7 L13,13 L7,13 Z</Geometry>
     <Geometry x:Key="I.Plus">M10,4 L10,16 M4,10 L16,10</Geometry>

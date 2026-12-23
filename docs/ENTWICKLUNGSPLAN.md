@@ -1,6 +1,6 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E4 sind umgesetzt (siehe unten), E5 bis E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E5 sind umgesetzt (siehe unten), E6 bis E9 noch nicht.
 Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
@@ -19,7 +19,7 @@ Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 77 automatische Tests |
+| `PdaStudio.Tests` | 78 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -207,6 +207,29 @@ Neue Seite **Versionen**. Jede Version ist eine kleine Datei im Ordner `<Name>.v
 - „Speichern unter“ nimmt die Versionen mit. Wer ein Projekt von Hand verschiebt, nimmt den Ordner mit.
 
 Wenn der Road Designer (E6) erzeugte Karten ändern kann, müssen Versionen auch den Plan sichern.
+
+## Stand E5: Live-Vorschau (23.12.2026)
+
+Die Vorschau zeichnet nach einer Änderung nicht mehr alles neu. `RenderCache` behält Bäume, Bodenbelag, Gebäude und
+Straßen als eigene Ebenen; einfarbige Ebenen nur als Form (1 Byte je Bildpunkt), die Farbe kommt beim Auflegen dazu.
+Zusätzlich wird das Vorschaubild schneller (weiterhin verlustfrei) gepackt.
+
+Gemessen bei 2048 Bildpunkten auf diesem Rechner (Zeichnen + Packen, gerundet):
+
+| Map | vorher, jede Änderung | nachher, Änderung | nachher, neue Farben / Stil |
+|---|---|---|---|
+| Rheinlaender | 2,2 s | 0,4 s | 0,5 s |
+| Deutschland | 2,9 s | 0,4 s | 0,4 s |
+| SchwesingBahnhof | 9,2 s | 0,4 s | 0,5 s |
+| Lieshof | 4,8 s | 0,4 s | 0,4 s |
+
+- Unverändert langsam: das erste Bild nach dem Öffnen (bis etwa 8 s), ein Stil mit anderer Straßenrandbreite beim
+  ersten Mal, der Wechsel eines Bodenmaterials (dabei wird die Map neu gelesen) und der Export.
+- Der Export zeichnet ohne Zwischenspeicher; sein Bild ist Pixel für Pixel dasselbe wie vor E5 (geprüft an
+  Rheinlaender). Die Vorschau weicht davon höchstens um wenige Helligkeitsstufen ab.
+- Speicherbedarf der Ebenen: ungefähr 50 MB.
+- Wenn E6 Straßen änderbar macht, muss dabei der Zwischenspeicher geleert werden: er erkennt nur ein neues
+  Kartenobjekt, keine Änderung innerhalb desselben.
 
 ## Entscheidungen und Begründungen
 

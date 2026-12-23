@@ -82,6 +82,10 @@ public class ComparisonTests
         var session = new Session(Directory.CreateTempSubdirectory("pdavergleich").FullName);
         session.OpenMap(map);
         session.Analyze();
-        Compare($"Rheinlaender ({new FileInfo(map).Length} Bytes)", new() { ["Kartenbild"] = Picture(session.RenderPreview(1024)) });
+        // drawn without the preview's cache, as exports are
+        var p = session.Project;
+        using var image = MapRenderer.Render(session.Model!, new RenderOptions(1024, p.FieldNumbers, p.FarmlandBorders, p.Symbols, MapStyle.Load(p.Style), p.Edits));
+        using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+        Compare($"Rheinlaender ({new FileInfo(map).Length} Bytes)", new() { ["Kartenbild"] = Picture(png.ToArray()) });
     }
 }

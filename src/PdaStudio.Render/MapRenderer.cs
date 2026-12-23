@@ -4,7 +4,7 @@ using SkiaSharp;
 
 namespace PdaStudio.Render;
 
-public sealed record RenderOptions(int Pixels = 2048, bool FieldNumbers = false, bool FarmlandBorders = false, bool Symbols = false, MapStyle? Style = null, MapEdits? Edits = null);
+public sealed record RenderOptions(int Pixels = 2048, bool FieldNumbers = false, bool FarmlandBorders = false, bool Symbols = false, MapStyle? Style = null, MapEdits? Edits = null, RenderCache? Cache = null);
 
 /// <summary>Draws the playable area of a map in the style of <see cref="MapStyle"/>.</summary>
 public static class MapRenderer
@@ -26,22 +26,41 @@ public static class MapRenderer
         canvas.Clear(C(style.Land));
         using var paint = new SKPaint { IsAntialias = true };
 
+        // a layer is drawn straight onto the map, or kept by the cache and laid on top
+        void Layer(string name, string key, Action<SKCanvas> draw)
+        {
+            if (options.Cache is { } cache) cache.Put(canvas, model, name, key, px, null, draw);
+            else draw(canvas);
+        }
+        // a layer of one colour: the cache keeps its shape only (drawn in white) and gives it the colour of the style
+        void Shape(string name, string key, SKColor color, Action<SKCanvas, SKColor> draw)
+        {
+            if (options.Cache is { } cache) cache.Put(canvas, model, name, key, px, color, on => draw(on, SKColors.White));
+            else draw(canvas, color);
+        }
+
         // forest: soft areas from tree density, then the single trees
         if (edits.Shows(MapLayer.Forest))
-        using (var forest = new SKPath { FillType = SKPathFillType.Winding })
         {
-            foreach (var t in model.Trees) forest.AddCircle(P(t.X, t.Y).X, P(t.X, t.Y).Y, 6 * scale);
-            paint.Color = C(style.Forest).WithAlpha(200);
-            canvas.DrawPath(forest, paint);
-            paint.Color = C(style.Tree);
+            Shape("forest", "", C(style.Forest).WithAlpha(200), (on, color) =>
+            {
+                using var forest = new SKPath { FillType = SKPathFillType.Winding };
+                foreach (var t in model.Trees) forest.AddCircle(P(t.X, t.Y).X, P(t.X, t.Y).Y, 6 * scale);
+                paint.Color = color;
+                on.DrawPath(forest, paint);
+            });
             if (style.SingleTrees)
-                foreach (var t in model.Trees) canvas.DrawCircle(P(t.X, t.Y), Math.Max(1.2f, 2.2f * scale), paint);
+                Shape("trees", "", C(style.Tree), (on, color) =>
+                {
+                    paint.Color = color;
+                    foreach (var t in model.Trees) on.DrawCircle(P(t.X, t.Y), Math.Max(1.2f, 2.2f * scale), paint);
+                });
         }
 
         if (model.Paint is { } ground && edits.Shows(MapLayer.Paths))
         {
-            DrawCoverage(canvas, ground.Tracks, ground.Size, px, track);
-            DrawCoverage(canvas, ground.Yards, ground.Size, px, C(style.Yard));
+            Shape("ground-tracks", "", track, (on, color) => DrawCoverage(on, ground.Tracks, ground.Size, px, color));
+            Shape("ground-yards", "", C(style.Yard), (on, color) => DrawCoverage(on, ground.Yards, ground.Size, px, color));
         }
 
         paint.Style = SKPaintStyle.Fill;
@@ -78,41 +97,55 @@ public static class MapRenderer
         if (model.Paint is { } g2 && edits.Shows(MapLayer.Roads))
         {
             // painted tarmac gets a thin edge so that painted roads read like roads
-            float o = px / 1400f;
-            foreach (var (dx, dy) in new[] { (-o, 0f), (o, 0f), (0f, -o), (0f, o) })
+            Shape("paint-edge", "", roadEdge, (on, color) =>
             {
-                canvas.Save();
-                canvas.Translate(dx, dy);
-                DrawCoverage(canvas, g2.Asphalt, g2.Size, px, roadEdge);
-                canvas.Restore();
-            }
-            foreach (var (dx, dy) in new[] { (-o, 0f), (o, 0f), (0f, -o), (0f, o) })
-            {
-                canvas.Save();
-                canvas.Translate(dx, dy);
-                DrawCoverage(canvas, g2.Cobble, g2.Size, px, roadEdge);
-                canvas.Restore();
-            }
-            DrawCoverage(canvas, g2.Cobble, g2.Size, px, C(style.Cobble));
-            DrawCoverage(canvas, g2.Asphalt, g2.Size, px, tarmac);
+                float o = px / 1400f;
+                foreach (var coverage in new[] { g2.Asphalt, g2.Cobble })
+                {
+                    using var edge = Coverage(coverage, g2.Size, color);
+                    foreach (var (dx, dy) in new[] { (-o, 0f), (o, 0f), (0f, -o), (0f, o) })
+                    {
+                        // moved as a whole: a moved target rectangle would sample the paint a little differently
+                        on.Save();
+                        on.Translate(dx, dy);
+                        on.DrawImage(edge, new SKRect(0, 0, px, px), new SKSamplingOptions(SKFilterMode.Linear));
+                        on.Restore();
+                    }
+                }
+            });
+            Shape("paint-cobble", "", C(style.Cobble), (on, color) => DrawCoverage(on, g2.Cobble, g2.Size, px, color));
+            Shape("paint-asphalt", "", tarmac, (on, color) => DrawCoverage(on, g2.Asphalt, g2.Size, px, color));
         }
 
         // before the roads, so that bridge structures never hide the carriageway
-        if (model.Objects is { } objects && edits.Shows(MapLayer.Buildings)) DrawObjects(canvas, objects, px, style);
+        if (model.Objects is { } objects && edits.Shows(MapLayer.Buildings))
+            Layer("objects", $"{style.Roof}|{style.Tarmac}|{style.Shadows}|{style.RealRoofColors}", on => DrawObjects(on, objects, px, style));
 
         if (edits.Shows(MapLayer.Roads))
-        using (var roads = TrianglePath(model.Roads, P))
         {
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeJoin = SKStrokeJoin.Round;
-            paint.StrokeWidth = px / 500f * style.RoadEdgeWidth;
-            paint.Color = roadEdge;
-            canvas.DrawPath(roads, paint);
-            paint.Style = SKPaintStyle.StrokeAndFill;
-            paint.StrokeWidth = 0.8f;
-            paint.Color = C(style.Road);
-            canvas.DrawPath(roads, paint);
+            // building the path is the expensive part: done once for both, and not at all if both are cached
+            SKPath? roads = null;
+            // one layer per width: switching between styles does not draw them again
+            Shape($"road-edge-{style.RoadEdgeWidth}", "", roadEdge, (on, color) =>
+            {
+                roads ??= TrianglePath(model.Roads, P);
+                paint.Style = SKPaintStyle.Stroke;
+                paint.StrokeJoin = SKStrokeJoin.Round;
+                paint.StrokeWidth = px / 500f * style.RoadEdgeWidth;
+                paint.Color = color;
+                on.DrawPath(roads, paint);
+            });
+            Shape("road", "", C(style.Road), (on, color) =>
+            {
+                roads ??= TrianglePath(model.Roads, P);
+                paint.Style = SKPaintStyle.StrokeAndFill;
+                paint.StrokeWidth = 0.8f;
+                paint.Color = color;
+                on.DrawPath(roads, paint);
+            });
+            roads?.Dispose();
         }
+        paint.Style = SKPaintStyle.Fill;
 
         if (options.FarmlandBorders && model.Farmlands is { } farmlands) DrawFarmlands(canvas, farmlands, px, C(style.FarmlandBorder));
         if (options.FieldNumbers) DrawNumbers(canvas, fields, px, P, style, edits.NumberSize);
@@ -195,6 +228,13 @@ public static class MapRenderer
 
     private static void DrawCoverage(SKCanvas canvas, byte[] coverage, int size, int px, SKColor color)
     {
+        using var image = Coverage(coverage, size, color);
+        canvas.DrawImage(image, new SKRect(0, 0, px, px), new SKSamplingOptions(SKFilterMode.Linear));
+    }
+
+    /// <summary>Ground paint as closed areas of one colour.</summary>
+    private static SKImage Coverage(byte[] coverage, int size, SKColor color)
+    {
         using var layer = new SKBitmap(new SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Unpremul));
         var pixels = new byte[size * size * 4];
         var smooth = Blur(coverage, size, 2);
@@ -207,8 +247,7 @@ public static class MapRenderer
             pixels[i * 4 + 3] = (byte)alpha;
         }
         System.Runtime.InteropServices.Marshal.Copy(pixels, 0, layer.GetPixels(), pixels.Length);
-        using var image = SKImage.FromBitmap(layer);
-        canvas.DrawImage(image, new SKRect(0, 0, px, px), new SKSamplingOptions(SKFilterMode.Linear));
+        return SKImage.FromBitmap(layer);
     }
 
     /// <summary>True when (almost) the whole mesh lies more than a metre under the terrain.</summary>

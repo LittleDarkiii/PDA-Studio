@@ -474,6 +474,8 @@ public sealed class Session
     }
 
     /// <summary>Draws the preview with the project's settings and stores it in the project.</summary>
+    private readonly RenderCache _layers = new();
+
     public byte[] RenderPreview(int pixels = 2048) => PreparePreview(pixels)();
 
     /// <summary>
@@ -484,11 +486,14 @@ public sealed class Session
     {
         var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
         var edits = JsonSerializer.Deserialize<MapEdits>(JsonSerializer.Serialize(Project.Edits, ProjectFile.Json), ProjectFile.Json)!;
-        var options = new RenderOptions(pixels, Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols, MapStyle.Load(Project.Style), edits);
+        var options = new RenderOptions(pixels, Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols, MapStyle.Load(Project.Style), edits, _layers);
         return () =>
         {
             using var image = MapRenderer.Render(model, options);
-            return _preview = Png(image);
+            // the preview is made at every change: packed quickly, still without any loss
+            using var pixmap = image.PeekPixels();
+            using var data = pixmap.Encode(new SKPngEncoderOptions(SKPngEncoderFilterFlags.Sub, 1));
+            return _preview = data.ToArray();
         };
     }
 

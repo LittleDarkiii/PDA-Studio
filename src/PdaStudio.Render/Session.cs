@@ -494,6 +494,10 @@ public sealed class Session
         var kinds = new List<AssetKind>();
         if (Project.AssetRoad) kinds.Add(AssetKind.Road);
         if (Project.AssetTrack) kinds.Add(AssetKind.Track);
+        if (Project.AssetBridge) kinds.Add(AssetKind.Bridge);
+        if (Project.AssetTrees) kinds.Add(AssetKind.Trees);
+        if (Project.AssetLamps) kinds.Add(AssetKind.Lamps);
+        if (Project.AssetShrines) kinds.Add(AssetKind.Shrines);
         return kinds;
     }
 
@@ -501,8 +505,14 @@ public sealed class Session
     {
         if (!Project.Assets3D) throw new InvalidOperationException("Die 3D-Assets sind in diesem Projekt ausgeschaltet.");
         if (string.IsNullOrWhiteSpace(Project.AssetFolder)) throw new InvalidOperationException("Bitte zuerst einen Ordner für die 3D-Assets wählen.");
-        return Project.Generated ? Path.GetFullPath(Project.AssetFolder) : PdaExporter.CheckTarget(Project.MapPath, Project.AssetFolder);
+        var folder = AssetTargetFolder!;
+        return Project.Generated ? Path.GetFullPath(folder) : PdaExporter.CheckTarget(Project.MapPath, folder);
     }
+
+    /// <summary>A folder per project inside the chosen one, so that the files of two maps cannot be mistaken for each other.</summary>
+    public string? AssetTargetFolder =>
+        string.IsNullOrWhiteSpace(Project.AssetFolder) ? null
+        : ProjectPath is null ? Project.AssetFolder : Path.Combine(Project.AssetFolder, Path.GetFileNameWithoutExtension(ProjectPath));
 
     /// <summary>
     /// The roads models can be made of: all of a generated map; of an existing map only those the user drew,
@@ -512,7 +522,7 @@ public sealed class Session
     {
         if (ProjectPath is null || Model?.Terrain is not { } terrain) return null;
         if (Project.Generated)
-            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) : null;
+            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) { Trees = plan.Trees, Villages = plan.Villages, Houses = plan.Houses } : null;
         var drawn = Roads().Select(r => new Road(r.Kind, r.Line) { CustomWidth = r.Width }).ToList();
         return drawn.Count > 0 ? new I3dAssets.Network(drawn, [], terrain) : null;
     }

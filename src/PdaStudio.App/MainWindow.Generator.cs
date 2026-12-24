@@ -439,7 +439,7 @@ public partial class MainWindow
             OnAssetExport(AssetNet, new RoutedEventArgs());
             await Task.Delay(300);
             while (_busy) await Task.Delay(200);
-            Check("Straßennetz exportiert", _session.AssetsThere(network: true).Count == 2);
+            Check("Straßennetz exportiert", _session.AssetsThere(network: true).Count >= 3);
             await Export(_session.BlueprintTarget, _session.ExportBlueprint);
             Check(Status.Text, Status.Text.EndsWith(".blueprint.json"));
             Tabs.SelectedItem = PageAnalysis;

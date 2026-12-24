@@ -8,38 +8,64 @@ using SkiaSharp;
 
 namespace PdaStudio.Render;
 
-public enum AssetKind { Road, Track }
+public enum AssetKind { Road, Track, Bridge, Trees, Lamps, Shrines }
 
 /// <summary>
 /// Test pieces of road and field way as i3D files, to be looked at in the GIANTS Editor before whole networks
 /// are written. The meshes are built like the game's own: 4 m wide, one texture repeat every 16 m, a terrain
-/// decal without collision. Materials are read from the installed game, textures are only referenced.
+/// decal without collision; bridges are solid. Materials are read from the installed game, textures are only referenced.
 /// </summary>
 public static class I3dAssets
 {
     private const float Width = 4, Repeat = 16;
 
-    private sealed record Vertex(Vector3 P, Vector2 Uv, string? Colour);
+    private sealed record Vertex(Vector3 P, Vector2 Uv, string? Colour, Vector3? Normal = null);
+
+    // as the game's own drivable roads have it (mapEU)
+    private const string Solid = "static=\"true\" collisionFilterGroup=\"0x601c\" collisionFilterMask=\"0xfffffbff\" ";
+    private const string Decal = "clipDistance=\"800\" castsShadows=\"false\" receiveShadows=\"true\" terrainDecal=\"true\" decalLayer=\"1\"";
 
     /// <summary>What a road network export needs: the roads of the map and the ground they lie on.</summary>
-    public sealed record Network(IReadOnlyList<Road> Roads, IReadOnlyList<Bridge> Bridges, Terrain Terrain);
+    public sealed record Network(IReadOnlyList<Road> Roads, IReadOnlyList<Bridge> Bridges, Terrain Terrain)
+    {
+        public IReadOnlyList<Vector2> Trees { get; init; } = [];
+        public IReadOnlyList<Village> Villages { get; init; } = [];
+        public IReadOnlyList<House> Houses { get; init; } = [];
+    }
 
     public static string FileName(AssetKind kind, bool network = false) => (kind, network) switch
     {
         (AssetKind.Road, false) => "strasse_teststueck.i3d",
         (AssetKind.Track, false) => "feldweg_teststueck.i3d",
         (AssetKind.Road, true) => "strassennetz_asphalt.i3d",
+        (AssetKind.Bridge, _) => "bruecken.i3d",
+        (AssetKind.Trees, _) => "baeume.i3d",
+        (AssetKind.Lamps, _) => "laternen.i3d",
+        (AssetKind.Shrines, _) => "bildstoecke.i3d",
         _ => "strassennetz_feldwege.i3d",
     };
 
-    private static OwnTexture? Own(AssetKind kind, MapEdits edits) => kind == AssetKind.Road ? edits.RoadTexture : edits.TrackTexture;
+    private static OwnTexture? Own(AssetKind kind, MapEdits edits) => kind switch
+    {
+        AssetKind.Road => edits.RoadTexture,
+        AssetKind.Track => edits.TrackTexture,
+        _ => null,
+    };
+
+    /// <summary>Bridges only exist as part of a network; there is no test piece of them.</summary>
+    private static IEnumerable<AssetKind> Possible(IEnumerable<AssetKind> kinds, bool network) =>
+        kinds.Where(k => network || k is AssetKind.Road or AssetKind.Track);
 
     /// <summary>Every file an export would write, so that the user can be asked before one is replaced.</summary>
     public static List<string> Targets(string folder, IEnumerable<AssetKind> kinds, MapEdits edits, bool network = false) =>
-        kinds.SelectMany(kind => Own(kind, edits) is { } own
+        Possible(kinds, network).SelectMany(kind => kind == AssetKind.Bridge
+            ? new[] { Path.Combine(folder, FileName(kind, network)) }.Concat(
+                new[] { AssetKind.Road, AssetKind.Track }.Where(k => Own(k, edits) is not null)
+                    .Select(k => Path.Combine(folder, "textures", TextureName(k, Own(k, edits)!))))
+            : Own(kind, edits) is { } own
                 ? new[] { Path.Combine(folder, FileName(kind, network)), Path.Combine(folder, "textures", TextureName(kind, own)) }
                 : [Path.Combine(folder, FileName(kind, network))])
-            .ToList();
+            .Distinct().ToList();
 
     /// <summary>
     /// Writes test pieces, or with <paramref name="network"/> all roads of the map.
@@ -56,25 +82,74 @@ public static class I3dAssets
         var files = new List<(string Path, byte[] Content)>();
         var notes = new List<string>();
         XElement? game = null;
-        foreach (var kind in kinds)
+        // a material of the game, or one with the user's own texture, which is then written beside the file
+        (XElement, List<XElement>) Surface(AssetKind of, string name)
+        {
+            if (Own(of, edits) is not { } own) return GameMaterial(game ??= GameMap(gameFolder), of == AssetKind.Road ? "sideRoads_mat" : "dirtRoad02_mat");
+            var texture = TextureName(of, own);
+            var target = Path.Combine(folder, "textures", texture);
+            if (files.All(f => f.Path != target)) files.Add((target, TextureBytes(own, texture, notes)));
+            return PlainMaterial(name, "textures/" + texture);
+        }
+        (XElement, List<XElement>) Concrete() => GameMaterial(game ??= GameMap(gameFolder), "concreteGenericEroded_mat");
+
+        foreach (var kind in Possible(kinds, network is not null))
         {
             var name = Path.GetFileNameWithoutExtension(FileName(kind, network is not null));
-            var own = Own(kind, edits);
-            var parts = network is null ? [new Part(name, Vector3.Zero, Vertices(kind, own, out var indices), indices)] : Parts(network, kind, own);
-            if (parts.Count == 0)
+            if (kind is AssetKind.Trees or AssetKind.Lamps or AssetKind.Shrines)
             {
-                notes.Add(kind == AssetKind.Road ? "Keine Asphaltstraßen vorhanden." : "Keine Feldwege vorhanden.");
+                var placed = kind switch
+                {
+                    AssetKind.Trees => Scenery.Vegetation(network!), AssetKind.Lamps => Scenery.Lamps(network!), _ => Scenery.Shrines(network!),
+                };
+                var what = kind switch { AssetKind.Trees => "Bäume", AssetKind.Lamps => "Laternen", _ => "Bildstöcke" };
+                if (placed.Count == 0) { notes.Add($"Keine {what} zu setzen."); continue; }
+                if (gameFolder is null) throw new InvalidOperationException("Für die Modelle wird der Spielordner gebraucht. Wähle ihn auf der Startseite.");
+                files.Add((Path.Combine(folder, FileName(kind, true)), Encoding.Latin1.GetBytes(Scenery.Xml(name, placed, gameFolder))));
+                notes.Add($"{placed.Count} {what}");
                 continue;
             }
-            (XElement, List<XElement>) material;
-            if (own is not null)
+            var materials = new List<(XElement, List<XElement>)>();
+            List<Part> parts;
+            if (kind == AssetKind.Bridge)
             {
-                var texture = TextureName(kind, own);
-                files.Add((Path.Combine(folder, "textures", texture), TextureBytes(own, texture, notes)));
-                material = PlainMaterial(name, "textures/" + texture);
+                parts = [];
+                var index = new Dictionary<AssetKind, int>();
+                int Material(AssetKind of, Func<(XElement, List<XElement>)> make)
+                {
+                    if (!index.TryGetValue(of, out var at)) { materials.Add(make()); index[of] = at = materials.Count; }
+                    return at;
+                }
+                foreach (var (span, number) in RoadStructures.Bridges(network!.Roads, network.Bridges, network.Terrain).Select((s, i) => (s, i + 1)))
+                {
+                    var surface = span.Track ? AssetKind.Track : AssetKind.Road;
+                    var own = Own(surface, edits);
+                    parts.Add(Solids($"bruecke_{number}_beton", span.Concrete, Material(AssetKind.Bridge, Concrete)));
+                    var centre = Middle(span.Deck.Select(v => v.Position));
+                    parts.Add(new Part($"bruecke_{number}_belag", centre,
+                        [.. span.Deck.Select(v => Point(surface, own, v.Position - centre, v.Along, v.Across, v.Width))], span.DeckIndices)
+                    {
+                        Material = Material(surface, () => Surface(surface, "belag_" + (span.Track ? "feldweg" : "asphalt"))),
+                        Look = "clipDistance=\"600\" castsShadows=\"false\" receiveShadows=\"true\"",
+                    });
+                }
             }
-            else material = GameMaterial(game ??= GameMap(gameFolder), kind);
-            files.Add((Path.Combine(folder, FileName(kind, network is not null)), Encoding.Latin1.GetBytes(Xml(name, parts, material, withColour: own is null))));
+            else
+            {
+                var own = Own(kind, edits);
+                parts = network is null ? [new Part(name, Vector3.Zero, Vertices(kind, own, out var indices), indices)] : Parts(network, kind, own);
+                if (parts.Count > 0) materials.Add(Surface(kind, name));
+            }
+            if (parts.Count == 0)
+            {
+                notes.Add(kind switch
+                {
+                    AssetKind.Road => "Keine Asphaltstraßen vorhanden.", AssetKind.Track => "Keine Feldwege vorhanden.",
+                    _ => "Keine Brücken vorhanden.",
+                });
+                continue;
+            }
+            files.Add((Path.Combine(folder, FileName(kind, network is not null)), Encoding.Latin1.GetBytes(Xml(name, parts, Merged(materials)))));
         }
         if (files.Count == 0) throw new InvalidOperationException(string.Join(" ", notes));
         foreach (var (path, content) in files)
@@ -146,13 +221,59 @@ public static class I3dAssets
 
     /// <summary>One shape per tile, placed at the tile's middle, so that the game draws only what is near.</summary>
     private static List<Part> Parts(Network network, AssetKind kind, OwnTexture? own) =>
-        RoadNetworkMesh.Build(network.Roads, network.Bridges, network.Terrain, road => road.Kind == RoadKind.Track == (kind == AssetKind.Track))
+        RoadNetworkMesh.Build(network.Roads, network.Bridges, road => road.Kind == RoadKind.Track == (kind == AssetKind.Track))
             .Select(tile => new Part(
                 $"{(kind == AssetKind.Road ? "asphalt" : "feldweg")}_{tile.X}_{tile.Z}".Replace('-', 'm'), tile.Centre,
                 [.. tile.Vertices.Select(v => Point(kind, own, v.Position - tile.Centre, v.Along, v.Across, v.Width))], tile.Indices))
             .ToList();
 
+    private static Vector3 Middle(IEnumerable<Vector3> points)
+    {
+        var all = points.ToList();
+        return (all.Aggregate(new Vector3(float.MaxValue), Vector3.Min) + all.Aggregate(new Vector3(float.MinValue), Vector3.Max)) / 2;
+    }
+
+    /// <summary>A part made of concrete that vehicles collide with.</summary>
+    private static Part Solids(string name, RoadStructures.Solid solid, int material)
+    {
+        var centre = Middle(solid.Vertices.Select(v => v.Position));
+        return new Part(name, centre, [.. solid.Vertices.Select(v => new Vertex(v.Position - centre, v.Uv, null, v.Normal))], solid.Indices)
+        {
+            Material = material,
+            Look = Solid + "clipDistance=\"600\" castsShadows=\"true\" receiveShadows=\"true\"",
+        };
+    }
+
     // ---------------------------------------------------------------- material
+
+    /// <summary>Several materials in one file: their files numbered through, each material by its place.</summary>
+    private static (List<XElement> Materials, List<XElement> Files) Merged(List<(XElement Material, List<XElement> Files)> all)
+    {
+        var materials = new List<XElement>();
+        var files = new List<XElement>();
+        foreach (var (material, own) in all)
+        {
+            var copy = new XElement(material);
+            var ids = new Dictionary<string, string>();
+            foreach (var file in own)
+            {
+                var path = (string)file.Attribute("filename")!;
+                var id = files.FirstOrDefault(f => (string)f.Attribute("filename")! == path)?.Attribute("fileId")!.Value;
+                if (id is null)
+                {
+                    var added = new XElement(file);
+                    added.SetAttributeValue("fileId", id = (files.Count + 1).ToString());
+                    files.Add(added);
+                }
+                ids[(string)file.Attribute("fileId")!] = id;
+            }
+            foreach (var attribute in copy.DescendantsAndSelf().Attributes().Where(a => a.Name.LocalName is "fileId" or "customShaderId").ToList())
+                attribute.Value = ids[attribute.Value];
+            copy.SetAttributeValue("materialId", materials.Count + 1);
+            materials.Add(copy);
+        }
+        return (materials, files);
+    }
 
     private static XElement GameMap(string? gameFolder)
     {
@@ -163,11 +284,11 @@ public static class I3dAssets
     }
 
     /// <summary>The game's material with its files, numbered anew.</summary>
-    private static (XElement Material, List<XElement> Files) GameMaterial(XElement game, AssetKind kind)
+    private static (XElement Material, List<XElement> Files) GameMaterial(XElement game, string name)
     {
-        var name = kind == AssetKind.Road ? "sideRoads_mat" : "dirtRoad02_mat";
         var source = game.Element("Materials")!.Elements("Material").FirstOrDefault(m =>
-                         (string?)m.Attribute("name") == name && m.Attribute("customShaderId") is not null)
+                         (string?)m.Attribute("name") == name
+                         && (name.StartsWith("concrete", StringComparison.Ordinal) || m.Attribute("customShaderId") is not null))
                      ?? throw new InvalidDataException($"Das Spielmaterial {name} wurde in der mapEU nicht gefunden.");
         var all = game.Element("Files")!.Elements("File").ToDictionary(f => (string)f.Attribute("fileId")!);
         var material = new XElement(source);
@@ -242,9 +363,15 @@ public static class I3dAssets
 
     // ---------------------------------------------------------------- i3d
 
-    private sealed record Part(string Name, Vector3 Position, List<Vertex> Vertices, List<int> Indices);
+    private sealed record Part(string Name, Vector3 Position, List<Vertex> Vertices, List<int> Indices)
+    {
+        /// <summary>Which of the file's materials, counted from 1.</summary>
+        public int Material { get; init; } = 1;
+        /// <summary>The attributes of the shape in the scene.</summary>
+        public string Look { get; init; } = Decal;
+    }
 
-    private static string Xml(string name, List<Part> parts, (XElement Material, List<XElement> Files) material, bool withColour)
+    private static string Xml(string name, List<Part> parts, (List<XElement> Materials, List<XElement> Files) material)
     {
         var c = CultureInfo.InvariantCulture;
         string N(float v) => v.ToString("0.#####", c);
@@ -255,32 +382,34 @@ public static class I3dAssets
         text.Append("  <Asset>\n    <Export program=\"PDA Studio\" version=\"1\"/>\n  </Asset>\n");
         text.Append("  <Files>\n");
         foreach (var file in material.Files) text.Append("    ").Append(file.ToString(SaveOptions.DisableFormatting)).Append('\n');
-        text.Append("  </Files>\n  <Materials>\n    ").Append(material.Material).Append("\n  </Materials>\n");
+        text.Append("  </Files>\n  <Materials>\n");
+        foreach (var one in material.Materials) text.Append("    ").Append(one).Append('\n');
+        text.Append("  </Materials>\n");
         text.Append("  <Shapes>\n");
         for (int n = 0; n < parts.Count; n++)
         {
             var (part, _, vertices, indices) = parts[n];
+            bool withColour = vertices[0].Colour is not null;
             var min = vertices.Aggregate(new Vector3(float.MaxValue), (a, v) => Vector3.Min(a, v.P));
             var max = vertices.Aggregate(new Vector3(float.MinValue), (a, v) => Vector3.Max(a, v.P));
             var centre = (min + max) / 2;
             text.Append(c, $"    <IndexedTriangleSet name=\"{part}\" shapeId=\"{n + 1}\" bvCenter=\"{N(centre.X)} {N(centre.Y)} {N(centre.Z)}\" bvRadius=\"{N(Vector3.Distance(centre, max))}\">\n");
             text.Append(c, $"      <Vertices count=\"{vertices.Count}\" normal=\"true\" uv0=\"true\"{(withColour ? " color=\"true\"" : "")} tangent=\"true\">\n");
             foreach (var v in vertices)
-                text.Append($"        <v p=\"{N(v.P.X)} {N(v.P.Y)} {N(v.P.Z)}\" n=\"0 1 0\" t0=\"{N(v.Uv.X)} {N(v.Uv.Y)}\"{(withColour ? $" c=\"{v.Colour}\"" : "")}/>\n");
+                text.Append($"        <v p=\"{N(v.P.X)} {N(v.P.Y)} {N(v.P.Z)}\" n=\"{(v.Normal is { } up ? $"{N(up.X)} {N(up.Y)} {N(up.Z)}" : "0 1 0")}\" t0=\"{N(v.Uv.X)} {N(v.Uv.Y)}\"{(withColour ? $" c=\"{v.Colour}\"" : "")}/>\n");
             text.Append(c, $"      </Vertices>\n      <Triangles count=\"{indices.Count / 3}\">\n");
             for (int i = 0; i < indices.Count; i += 3) text.Append(c, $"        <t vi=\"{indices[i]} {indices[i + 1]} {indices[i + 2]}\"/>\n");
             text.Append(c, $"      </Triangles>\n      <Subsets count=\"1\">\n        <Subset firstVertex=\"0\" numVertices=\"{vertices.Count}\" firstIndex=\"0\" numIndices=\"{indices.Count}\"/>\n      </Subsets>\n");
             text.Append("    </IndexedTriangleSet>\n");
         }
         text.Append("  </Shapes>\n  <Scene>\n");
-        const string look = "clipDistance=\"800\" castsShadows=\"false\" receiveShadows=\"true\" terrainDecal=\"true\" decalLayer=\"1\" materialIds=\"1\"";
         // one piece stands alone; several are kept together in a group
         if (parts.Count > 1) text.Append($"    <TransformGroup name=\"{name}\" nodeId=\"1\">\n");
         for (int n = 0; n < parts.Count; n++)
         {
             var at = parts[n].Position;
             var moved = at == Vector3.Zero ? "" : $" translation=\"{N(at.X)} {N(at.Y)} {N(at.Z)}\"";
-            text.Append(c, $"    <Shape name=\"{parts[n].Name}\" shapeId=\"{n + 1}\" nodeId=\"{(parts.Count > 1 ? n + 2 : 1)}\"{moved} {look}/>\n");
+            text.Append(c, $"    <Shape name=\"{parts[n].Name}\" shapeId=\"{n + 1}\" nodeId=\"{(parts.Count > 1 ? n + 2 : 1)}\"{moved} {parts[n].Look} materialIds=\"{parts[n].Material}\"/>\n");
         }
         if (parts.Count > 1) text.Append("    </TransformGroup>\n");
         text.Append("  </Scene>\n</i3D>\n");

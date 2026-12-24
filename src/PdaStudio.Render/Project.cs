@@ -28,6 +28,10 @@ public sealed record ProjectData
     public bool Assets3D { get; set; }
     public bool AssetRoad { get; set; } = true;
     public bool AssetTrack { get; set; } = true;
+    public bool AssetBridge { get; set; } = true;
+    public bool AssetTrees { get; set; } = true;
+    public bool AssetLamps { get; set; } = true;
+    public bool AssetShrines { get; set; } = true;
     public string? AssetFolder { get; set; }
     /// <summary>Faults of the road net whose suggestion the user turned down; they are not shown again.</summary>
     public List<string> IgnoredWays { get; set; } = [];

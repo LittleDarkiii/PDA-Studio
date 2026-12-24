@@ -914,10 +914,14 @@
                                         <TextBlock Style="{StaticResource Heading}" Text="3D-Assets (optional)"/>
                                         <CheckBox x:Name="Assets3D" Content="3D-Assets generieren (GIANTS I3D)" Click="OnAssetOption"/>
                                         <StackPanel x:Name="AssetSettings" Visibility="Collapsed">
-                                            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,8" Text="Das Straßennetz liegt als flache Modelle (Terrain-Decals, ohne Kollision) auf dem Höhenmodell, in Kacheln von 256 m. Brücken sind noch nicht dabei. Teststücke sind 4 m breit und liegen auf Höhe 0."/>
+                                            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,8" Text="Straßen und Feldwege sind ebene Flächen auf Höhe 0 (Terrain-Decals, ohne Kollision), in Kacheln von 256 m. Du legst sie im GIANTS Editor auf dein Gelände. Brücken, Bäume, Laternen und Bildstöcke sind eigene Dateien und stehen auf der richtigen Höhe. Teststücke sind 4 m breit und liegen auf Höhe 0."/>
                                             <TextBlock x:Name="AssetNetworkHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,8"/>
                                             <CheckBox x:Name="AssetRoad" Content="Asphaltstraße" Click="OnAssetOption"/>
                                             <CheckBox x:Name="AssetTrack" Content="Feldweg" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetBridge" Content="Brücken (mit Kollision, nur im Straßennetz)" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetTrees" Content="Bäume (Modelle des Spiels, nur im Straßennetz)" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetLamps" Content="Straßenlaternen in den Orten (nur im Straßennetz)" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetShrines" Content="Bildstöcke an Feldweg-Abzweigen (nur im Straßennetz)" Click="OnAssetOption"/>
                                             <Border Background="{StaticResource Bg0}" CornerRadius="8" Padding="12,9" Margin="0,8,0,12">
                                                 <TextBlock x:Name="AssetTarget" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource Muted}"/>
                                             </Border>

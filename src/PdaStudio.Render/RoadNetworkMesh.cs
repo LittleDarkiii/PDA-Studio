@@ -5,7 +5,7 @@ using PdaStudio.Generator;
 namespace PdaStudio.Render;
 
 /// <summary>
-/// Turns roads into a flat surface that lies on the height model, cut into tiles. Between junctions every road is a
+/// Turns roads into one flat surface at height 0, cut into tiles; the user lays it on the terrain. Between junctions every road is a
 /// plain strip. A junction is one surface of its own: the union of the roads that meet there, with rounded corners,
 /// so that the dark edge of a road runs around the junction and never across it. Asphalt lies before field tracks:
 /// a track ends at the edge of the asphalt and widens into it.
@@ -35,21 +35,24 @@ public static class RoadNetworkMesh
     private sealed record Lane(Road Road, List<Vector2> Line, float[] Along, Vector2[] Side, float Half, bool Track, (bool Start, bool End) Round);
 
     /// <summary>The tiles of the surface that belongs to roads <paramref name="wanted"/> picks.</summary>
-    public static List<Tile> Build(IReadOnlyList<Road> roads, IReadOnlyList<Bridge> bridges, Terrain terrain, Func<Road, bool> wanted)
+    public static List<Tile> Build(IReadOnlyList<Road> roads, IReadOnlyList<Bridge> bridges, Func<Road, bool> wanted)
     {
-        var lines = Joined(roads).Select(road => (Road: road, Line: Smooth(road.Points))).Where(r => r.Line.Count > 1).ToList();
+        var lines = Joined(Met([.. roads.Select(Unfolded)])).Select(road => (Road: road, Line: Smooth(road.Points))).Where(r => r.Line.Count > 1).ToList();
+        Even(lines);
         TrimOverhangs(lines.Select(l => (l.Line, l.Road.Width / 2)).ToList());
+        foreach (var (_, line) in lines) Unstubbed(line);
         bool Meets(int self, Vector2 end) => Enumerable.Range(0, lines.Count).Any(o => o != self
             && (Vector2.Distance(end, lines[o].Line[0]) < 1.5f || Vector2.Distance(end, lines[o].Line[^1]) < 1.5f));
         var lanes = lines.Select((l, i) => LaneOf(l.Road, l.Line, (Meets(i, l.Line[0]), Meets(i, l.Line[^1])))).ToList();
         bool asphalt = lanes.Any(l => !l.Track && wanted(l.Road)), tracks = lanes.Any(l => l.Track && wanted(l.Road));
 
+        var stops = lanes.Select((_, i) => Stops(lanes, i)).ToList();
         var junctions = Junctions(lanes);
         var tiles = new Dictionary<(int, int), Tile>();
         for (int i = 0; i < lanes.Count; i++)
-            if (wanted(lanes[i].Road)) Strip(lanes[i], i, terrain, bridges, junctions.Keys, tiles);
+            if (wanted(lanes[i].Road)) Strip(lanes[i], i, bridges, junctions.Keys, tiles);
         foreach (var (square, near) in junctions)
-            Junction(square, near, lanes, asphalt, tracks, terrain, bridges, tiles);
+            Junction(square, near, lanes, stops, asphalt, tracks, bridges, tiles);
         return [.. tiles.Values.Where(t => t.Indices.Count > 0).OrderBy(t => t.Z).ThenBy(t => t.X)];
     }
 
@@ -129,6 +132,8 @@ public static class RoadNetworkMesh
     private static List<Road> Joined(IReadOnlyList<Road> roads)
     {
         var all = roads.Where(r => r.Points.Length > 1).ToList();
+        // straight continuations first, so that at a junction the way through is not taken for a bend
+        foreach (float straight in new[] { 0.9f, -1f })
         for (int i = 0; i < all.Count; i++)
         {
             for (int j = i + 1; j < all.Count; j++)
@@ -145,7 +150,11 @@ public static class RoadNetworkMesh
                     if (Vector2.Distance(first[^1], second[0]) >= 0.5f) continue;
                     var into = Vector2.Normalize(first[^1] - first[^2]);
                     var onward = Vector2.Normalize(second[1] - second[0]);
-                    if (Vector2.Dot(into, onward) < 0.4f) continue;       // more than about 65 degrees: a junction
+                    // more than about 65 degrees is a junction, unless nothing else ends there: then it is a sharp bend
+                    var meeting = first[^1];
+                    bool third = all.Where((_, k) => k != i && k != j)
+                        .Any(o => Vector2.Distance(o.Points[0], meeting) < 1.5f || Vector2.Distance(o.Points[^1], meeting) < 1.5f);
+                    if (Vector2.Dot(into, onward) < MathF.Max(straight, third ? 0.4f : -0.5f)) continue;
                     joined = [.. first, .. second.Skip(1)];
                     break;
                 }
@@ -156,6 +165,97 @@ public static class RoadNetworkMesh
             }
         }
         return all;
+    }
+
+    /// <summary>
+    /// Without points at which a road turns back on itself: a strip along such a fold is twisted into a flat shard.
+    /// </summary>
+    private static Road Unfolded(Road road)
+    {
+        var points = road.Points.ToList();
+        for (int i = 1; i + 1 < points.Count; i++)
+        {
+            Vector2 into = points[i] - points[i - 1], onward = points[i + 1] - points[i];
+            bool same = onward.LengthSquared() < 0.09f && i + 2 < points.Count;
+            if (!same && Vector2.Dot(into, onward) >= -0.5f * into.Length() * onward.Length()) continue;
+            points.RemoveAt(i);
+            i = Math.Max(0, i - 2);
+        }
+        return points.Count == road.Points.Length ? road : road with { Points = [.. points] };
+    }
+
+    /// <summary>Takes small zigzags out of field tracks. Ends stay, and so does every spot where a road joins.</summary>
+    private static void Even(List<(Road Road, List<Vector2> Line)> lines)
+    {
+        var joints = lines.SelectMany((l, i) => new[] { (Road: i, At: l.Line[0]), (Road: i, At: l.Line[^1]) }).ToList();
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var (road, line) = lines[i];
+            if (road.Kind != RoadKind.Track || IsRing(line)) continue;
+            var held = line.Select(p => joints.Any(j => j.Road != i && Vector2.Distance(j.At, p) < 2.5f)).ToArray();
+            for (int pass = 0; pass < 12; pass++)
+            {
+                var before = line.ToArray();
+                for (int k = 1; k + 1 < line.Count; k++)
+                    if (!held[k]) line[k] = (before[k - 1] + before[k] * 2 + before[k + 1]) / 4;
+            }
+        }
+    }
+
+    /// <summary>Whether a track goes on to both sides of a junction square.</summary>
+    private static bool Runs(Lane lane, (float Distance, int Segment, float T) near)
+    {
+        float along = float.Lerp(lane.Along[near.Segment], lane.Along[near.Segment + 1], near.T);
+        return near.Distance < lane.Half + Block && (IsRing(lane.Line) || (along > 5 && along < lane.Along[^1] - 5));
+    }
+
+    /// <summary>
+    /// Field tracks whose ends lie a few metres apart are brought to one point: they would else run past each other
+    /// and bulge the surface there.
+    /// </summary>
+    private static List<Road> Met(List<Road> roads)
+    {
+        const float apart = 5;
+        var ends = new List<(int Road, bool Start, Vector2 At)>();
+        for (int i = 0; i < roads.Count; i++)
+        {
+            var road = roads[i];
+            if (road.Kind != RoadKind.Track || road.Points.Length < 2 || IsRing([.. road.Points])) continue;
+            ends.Add((i, true, road.Points[0]));
+            ends.Add((i, false, road.Points[^1]));
+        }
+        var group = Enumerable.Range(0, ends.Count).ToArray();
+        int Of(int i) => group[i] == i ? i : group[i] = Of(group[i]);
+        for (int i = 0; i < ends.Count; i++)
+        for (int j = i + 1; j < ends.Count; j++)
+            if (Vector2.Distance(ends[i].At, ends[j].At) < apart) group[Of(j)] = Of(i);
+
+        var lines = roads.Select(r => r.Points.ToList()).ToList();
+        var gone = new HashSet<int>();
+        foreach (var cluster in Enumerable.Range(0, ends.Count).GroupBy(Of).Select(g => g.Select(i => ends[i]).ToList()))
+        {
+            var at = cluster.Aggregate(Vector2.Zero, (sum, e) => sum + e.At) / cluster.Count;
+            if (cluster.All(e => Vector2.Distance(e.At, at) < 0.3f)) continue;
+            // a piece with both ends here is nothing but the offset itself
+            foreach (var twice in cluster.GroupBy(e => e.Road).Where(g => g.Count() > 1)) gone.Add(twice.Key);
+            foreach (var (road, start, _) in cluster)
+            {
+                var line = lines[road];
+                if (start) line.Reverse();
+                while (line.Count > 2 && Vector2.Distance(line[^2], at) < apart) line.RemoveAt(line.Count - 2);
+                line[^1] = at;
+                if (start) line.Reverse();
+            }
+        }
+        return [.. roads.Select((r, i) => (Road: r with { Points = [.. lines[i]] }, i)).Where(r => !gone.Contains(r.i)).Select(r => r.Road)];
+    }
+
+    /// <summary>Without tiny last pieces: one that points sideways would twist the end of the strip.</summary>
+    private static void Unstubbed(List<Vector2> line)
+    {
+        for (int i = line.Count - 2; i > 0; i--)
+            if (Vector2.Distance(line[i], line[i + 1]) < 0.8f) line.RemoveAt(i);
+        if (line.Count > 2 && Vector2.Distance(line[0], line[1]) < 0.8f) line.RemoveAt(1);
     }
 
     /// <summary>A road that runs a few metres past the road it meets is cut back to the meeting point.</summary>
@@ -198,6 +298,41 @@ public static class RoadNetworkMesh
         }
     }
 
+    /// <summary>
+    /// Where a road ends in the middle of another: the point, and the side of the other road it comes from. Beyond
+    /// that road's middle the ending road does not count, or its end would push a bump out of the far edge.
+    /// </summary>
+    private static List<(Vector2 At, Vector2 From)> Stops(List<Lane> lanes, int self)
+    {
+        var stops = new List<(Vector2, Vector2)>();
+        var line = lanes[self].Line;
+        foreach (bool start in new[] { true, false })
+        {
+            var end = start ? line[0] : line[^1];
+            var before = line[start ? Math.Min(3, line.Count - 1) : Math.Max(0, line.Count - 4)];
+            for (int o = 0; o < lanes.Count; o++)
+            {
+                if (o == self) continue;
+                var other = lanes[o].Line;
+                if (Vector2.Distance(end, other[0]) < 1.5f || Vector2.Distance(end, other[^1]) < 1.5f) continue;
+                for (int n = 0; n + 1 < other.Count; n++)
+                {
+                    if (Distance(end, other[n], other[n + 1]) >= 0.6f) continue;
+                    // only a road that goes on straight here has a far edge to keep clean
+                    var on = Vector2.Normalize(other[Math.Min(other.Count - 1, n + 3)] - other[n]);
+                    var from = Vector2.Normalize(other[n + 1] - other[Math.Max(0, n - 3)]);
+                    if (Vector2.Dot(on, from) < 0.85f) continue;
+                    var way = Vector2.Normalize(other[n + 1] - other[n]);
+                    var normal = new Vector2(-way.Y, way.X);
+                    float side = Vector2.Dot(before - end, normal);
+                    if (MathF.Abs(side) > 0.5f) stops.Add((end, side > 0 ? normal : -normal));
+                    break;
+                }
+            }
+        }
+        return stops;
+    }
+
     private static Vector2? Crossing(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
     {
         Vector2 ab = b - a, cd = d - c;
@@ -235,7 +370,7 @@ public static class RoadNetworkMesh
     }
 
     /// <summary>The plain strip of a road: everything of it that is not in a junction square.</summary>
-    private static void Strip(Lane lane, int index, Terrain terrain, IReadOnlyList<Bridge> bridges,
+    private static void Strip(Lane lane, int index, IReadOnlyList<Bridge> bridges,
                               IReadOnlyCollection<(int, int)> junctions, Dictionary<(int, int), Tile> tiles)
     {
         var (line, along, side, half) = (lane.Line, lane.Along, lane.Side, lane.Half);
@@ -259,7 +394,7 @@ public static class RoadNetworkMesh
                 bool touches = false;
                 for (int x = x0; x <= x1 && !touches; x++)
                 for (int z = z0; z <= z1 && !touches; z++) touches = taken.Contains((x, z));
-                if (!touches) { Add(square, index, width, terrain, tiles); continue; }
+                if (!touches) { Add(square, index, width, tiles); continue; }
 
                 for (int x = x0; x <= x1; x++)
                 for (int z = z0; z <= z1; z++)
@@ -269,7 +404,7 @@ public static class RoadNetworkMesh
                     part = Clip(part, p => (x + 1) * Block - p.P.X);
                     part = Clip(part, p => p.P.Y - z * Block);
                     part = Clip(part, p => (z + 1) * Block - p.P.Y);
-                    Add(part, index, width, terrain, tiles);
+                    Add(part, index, width, tiles);
                 }
             }
         }
@@ -308,8 +443,9 @@ public static class RoadNetworkMesh
     /// One junction square: the small squares are cut along the rounded outline of all roads around. How far a point
     /// lies inside the outline says where on the road's texture it is, so the edge of the texture follows the outline.
     /// </summary>
-    private static void Junction((int X, int Z) square, List<(int Lane, int Segment)> near, List<Lane> lanes, bool asphalt, bool tracks,
-                                 Terrain terrain, IReadOnlyList<Bridge> bridges, Dictionary<(int, int), Tile> tiles)
+    private static void Junction((int X, int Z) square, List<(int Lane, int Segment)> near, List<Lane> lanes,
+                                 List<List<(Vector2 At, Vector2 From)>> stops, bool asphalt, bool tracks,
+                                 IReadOnlyList<Bridge> bridges, Dictionary<(int, int), Tile> tiles)
     {
         var groups = near.GroupBy(n => n.Lane).Select(g => (Lane: g.Key, Segments: g.Select(n => n.Segment).ToArray())).ToArray();
         bool anyAsphalt = groups.Any(g => !lanes[g.Lane].Track), anyTrack = groups.Any(g => lanes[g.Lane].Track);
@@ -367,11 +503,40 @@ public static class RoadNetworkMesh
             (float Value, Vector2 Out) every = (1000, Vector2.Zero), hard = (1000, Vector2.Zero);
             foreach (var (lane, segments) in groups)
             {
-                var d = Outline(lane, segments, Where(x, z));
+                var p = Where(x, z);
+                if (stops[lane].Any(s => Vector2.Distance(p, s.At) < 14 && Vector2.Dot(p - s.At, s.From) < 0)) continue;
+                var d = Outline(lane, segments, p);
                 every = Union(every, d);
                 if (!lanes[lane].Track) hard = Union(hard, d);
             }
             (all[z * n + x], sealed_[z * n + x]) = (every.Value, hard.Value);
+        }
+
+        // field tracks that run on through here: their wheel ruts stay straight
+        var through = groups.Where(g => lanes[g.Lane].Track && groups.Count(o => lanes[o.Lane].Track) > 1
+                && Runs(lanes[g.Lane], Closest(g.Lane, g.Segments, (new Vector2(square.X, square.Z) + new Vector2(0.5f)) * Block)))
+            .OrderBy(g => g.Lane).Take(2).ToArray();
+
+        // where a point lies on a through track: offset from its middle, and how far along it
+        (float Across, float Along) On((int Lane, int[] Segments) g, Vector2 p)
+        {
+            var (_, i, t) = Closest(g.Lane, g.Segments, p);
+            var l = lanes[g.Lane];
+            var on = Vector2.Lerp(l.Line[i], l.Line[i + 1], t);
+            return (Vector2.Dot(p - on, l.Side[i]), float.Lerp(l.Along[i], l.Along[i + 1], t));
+        }
+        float Inside((int Lane, int[] Segments) g, Vector2 p) => lanes[g.Lane].Half - MathF.Abs(On(g, p).Across);
+
+        void Lay((int Lane, int[] Segments) g, List<Point> shape)
+        {
+            if (shape.Count < 3) return;
+            var lane = lanes[g.Lane];
+            for (int k = 0; k < shape.Count; k++)
+            {
+                var (across, along) = On(g, shape[k].P);
+                shape[k] = new Point(shape[k].P, along, Math.Clamp(across, -lane.Half, lane.Half));
+            }
+            Add(shape, g.Lane, lane.Road.Width, tiles);
         }
 
         for (int z = 0; z < Fine; z++)
@@ -386,6 +551,47 @@ public static class RoadNetworkMesh
                     var shape = triangle.Select(c => new Point(Where(c.Item1, c.Item2), all[c.Item2 * n + c.Item1], sealed_[c.Item2 * n + c.Item1])).ToList();
                     shape = track ? Clip(Clip(shape, p => -p.Along), p => p.Across) : Clip(shape, p => -p.Across);
                     if (bridges.Count > 0) shape = Clip(shape, p => Over(bridges, p.P));
+                    if (track && through.Length > 0)
+                    {
+                        // one layer only: the first track's strip, the second one where the first has no ruts,
+                        // and the rounded corners around both
+                        var first = through[0];
+                        float middleStrip = lanes[first.Lane].Half * 0.2f;
+                        // the strip's outer margin has no rut: where a corner reaches further out there, the corner takes it
+                        const float margin = 0.6f, spare = 0.25f;
+                        var rest = Clip(shape, p => -Inside(first, p.P));
+                        var strip = Clip(shape, p => Inside(first, p.P) - margin);
+                        var side = Clip(Clip(shape, p => Inside(first, p.P)), p => margin - Inside(first, p.P));
+                        var plain = Clip(side, p => p.Along + Inside(first, p.P) + spare);       // Along: the outline value
+                        var corner = Clip(side, p => -spare - Inside(first, p.P) - p.Along);
+                        if (through.Length > 1)
+                        {
+                            var second = through[1];
+                            var between = Clip(Clip(strip, p => middleStrip - On(first, p.P).Across), p => middleStrip + On(first, p.P).Across);
+                            Lay(first, Clip(strip, p => On(first, p.P).Across - middleStrip));
+                            Lay(first, Clip(strip, p => -middleStrip - On(first, p.P).Across));
+                            Lay(second, Clip(between, p => Inside(second, p.P)));
+                            Lay(first, Clip(between, p => -Inside(second, p.P)));
+                            Lay(second, Clip(rest, p => Inside(second, p.P)));
+                            rest = Clip(rest, p => -Inside(second, p.P));
+                        }
+                        else Lay(first, strip);
+                        Lay(first, plain);
+                        foreach (var piece in new[] { rest, corner })
+                        {
+                            if (piece.Count < 3) continue;
+                            var at = piece.Aggregate(Vector2.Zero, (sum, p) => sum + p.P) / piece.Count;
+                            var from = groups.Where(g => lanes[g.Lane].Track).MinBy(g => Closest(g.Lane, g.Segments, at).Distance - lanes[g.Lane].Half);
+                            for (int k = 0; k < piece.Count; k++)
+                            {
+                                var (across, along) = On(from, piece[k].P);
+                                float depth = Math.Clamp(-piece[k].Along, 0, lanes[from.Lane].Half);
+                                piece[k] = new Point(piece[k].P, along, (across < 0 ? -1 : 1) * (lanes[from.Lane].Half - depth));
+                            }
+                            Add(piece, from.Lane, lanes[from.Lane].Road.Width, tiles);
+                        }
+                        continue;
+                    }
                     if (shape.Count < 3) continue;
 
                     // the road whose texture this piece carries: the one it lies deepest in
@@ -401,13 +607,13 @@ public static class RoadNetworkMesh
                         float depth = Math.Clamp(-shape[k].Along, 0, lane.Half);
                         shape[k] = new Point(shape[k].P, float.Lerp(lane.Along[segment], lane.Along[segment + 1], t), sign * (lane.Half - depth));
                     }
-                    Add(shape, owner.Lane, lane.Road.Width, terrain, tiles);
+                    Add(shape, owner.Lane, lane.Road.Width, tiles);
                 }
             }
     }
 
     /// <summary>Puts a convex piece into the tile it lies in, all faces looking up.</summary>
-    private static void Add(List<Point> shape, int road, float width, Terrain terrain, Dictionary<(int, int), Tile> tiles)
+    private static void Add(List<Point> shape, int road, float width, Dictionary<(int, int), Tile> tiles)
     {
         if (shape.Count < 3) return;
         var centre = shape.Aggregate(Vector2.Zero, (sum, p) => sum + p.P) / shape.Count;
@@ -418,7 +624,7 @@ public static class RoadNetworkMesh
         {
             var id = (road, (int)MathF.Round(q.P.X * 100), (int)MathF.Round(q.P.Y * 100));
             if (tile.Known.TryGetValue(id, out var known)) return known;
-            tile.Vertices.Add(new Corner(new Vector3(q.P.X, terrain.At(q.P.X, q.P.Y), q.P.Y), q.Along, q.Across, width));
+            tile.Vertices.Add(new Corner(new Vector3(q.P.X, 0, q.P.Y), q.Along, q.Across, width));
             return tile.Known[id] = tile.Vertices.Count - 1;
         }
 

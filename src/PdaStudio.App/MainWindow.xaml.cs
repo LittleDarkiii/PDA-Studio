@@ -287,6 +287,8 @@ public partial class MainWindow : Window
         if (_filling || _session.ProjectPath is null) return;
         var p = _session.Project;
         (p.Assets3D, p.AssetRoad, p.AssetTrack) = (Assets3D.IsChecked == true, AssetRoad.IsChecked == true, AssetTrack.IsChecked == true);
+        p.AssetBridge = AssetBridge.IsChecked == true;
+        (p.AssetTrees, p.AssetLamps, p.AssetShrines) = (AssetTrees.IsChecked == true, AssetLamps.IsChecked == true, AssetShrines.IsChecked == true);
         _session.Save();
         ShowAssets();
     }
@@ -295,12 +297,14 @@ public partial class MainWindow : Window
     {
         var p = _session.Project;
         (Assets3D.IsChecked, AssetRoad.IsChecked, AssetTrack.IsChecked) = (p.Assets3D, p.AssetRoad, p.AssetTrack);
+        AssetBridge.IsChecked = p.AssetBridge;
+        (AssetTrees.IsChecked, AssetLamps.IsChecked, AssetShrines.IsChecked) = (p.AssetTrees, p.AssetLamps, p.AssetShrines);
         AssetSettings.Visibility = p.Assets3D ? Visibility.Visible : Visibility.Collapsed;
-        AssetTarget.Text = p.AssetFolder ?? "Noch kein Ordner gewählt.";
+        AssetTarget.Text = _session.AssetTargetFolder ?? "Noch kein Ordner gewählt.";
         bool ready = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack);
         var network = _session.AssetNetwork();
         AssetExport.IsEnabled = ready;
-        AssetNet.IsEnabled = ready && network is not null;
+        AssetNet.IsEnabled = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines) && network is not null;
         AssetNetworkHint.Text = network is null
             ? p.Generated ? "Diese Karte ist noch nicht geladen." : "Auf vorhandenen Maps entstehen Modelle nur für selbst eingezeichnete Straßen. Noch ist keine eingezeichnet."
             : p.Generated ? $"{network.Roads.Count} Straßen und Wege der erzeugten Karte." : $"{network.Roads.Count} von dir eingezeichnete Straßen und Wege.";
@@ -330,7 +334,7 @@ public partial class MainWindow : Window
             List<string>? notes = null;
             await Run("3D-Assets werden geschrieben …", async () => notes = await Task.Run(() => _session.ExportAssets(overwrite: true, net)));
             if (notes is null) return;          // failed: Run has said why
-            Status.Text = $"Gespeichert in {_session.Project.AssetFolder}" + (notes.Count > 0 ? " · " + string.Join(" · ", notes) : "");
+            Status.Text = $"Gespeichert in {_session.AssetTargetFolder}" + (notes.Count > 0 ? " · " + string.Join(" · ", notes) : "");
         }
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
         {

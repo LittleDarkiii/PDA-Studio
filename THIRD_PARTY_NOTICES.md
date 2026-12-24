@@ -28,3 +28,6 @@ SOFTWARE.
 ```
 
 SkiaSharp (rendering) is MIT licensed, installed from NuGet.
+
+The setup also contains the .NET runtime and Windows Desktop runtime (Microsoft, MIT License,
+https://github.com/dotnet/runtime). It was built with Inno Setup (https://jrsoftware.org).

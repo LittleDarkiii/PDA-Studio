@@ -1,6 +1,6 @@
 # PDA Studio: Analyse und Entwicklungsplan für die Erweiterung
 
-Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E8 sind umgesetzt (siehe unten), E9 noch nicht.
+Stand: 23.12.2026. Grundlage: `PDA_Studio_Projektbeschreibung.md` und der aktuelle Code. Die Phasen E0 bis E9 sind umgesetzt (siehe unten): Version 1.0.0.
 Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 
 ## Das Wichtigste in Kürze
@@ -19,7 +19,7 @@ Die Abschnitte 1 bis 3 beschreiben den Stand vor E1.
 | `PdaStudio.Render` | Zeichnen, Stile, Symbole, Korrekturen (`MapEdits`), Projektdatei, DDS, Test-Mod, I3D-Hintergrund |
 | `PdaStudio.App` | Oberfläche (WPF): Dashboard, Projekte, Analyse, Editor, Export, Map Creator, Einstellungen |
 | `PdaStudio.Cli` | Kommandozeile |
-| `PdaStudio.Tests` | 99 automatische Tests |
+| `PdaStudio.Tests` | 100 automatische Tests |
 
 Abhängigkeiten: App → Render → Generator → Core. Fremdbibliothek: SkiaSharp.
 
@@ -280,6 +280,24 @@ Im Map Creator oben: Beschreibung in eigenen Worten → **Vorschlag** → erst n
   nichts ohne Bestätigung übernommen.
 - Nach dem Erzeugen steht unter „Anders als gewünscht“, wenn weniger Orte oder Höfe Platz hatten oder kein Wald entstanden ist.
 - Eine optionale KI-Anbindung ist nicht gebaut.
+
+## Stand E9: Alle Test-Maps und Installer (24.12.2026)
+
+**Test-Maps:** alle 15 Maps aus `LS25Mods` (8 ZIPs) und `LS25Mods2` (7 Ordner) werden gelesen und gezeichnet,
+Qualitätsprüfung ohne Fehler. Die Warnungen betreffen Objekte aus Mods, die nicht installiert sind. Vier bis fünf der
+Ordner-Maps sind erst angefangen (Gelände und wenige Wege) und sehen entsprechend leer aus.
+
+**Behobener Fehler:** Bei GreenRiver25 lag die ganze Map „unter Wasser“: Das Gelände ist dort flach auf 90,0 m, und eine
+Wasserfläche der Vorlage liegt genau gleich hoch. Liegt jetzt ein großer Teil einer Wasserfläche (mindestens 2 % der
+Map) genau auf Bodenhöhe, sind dort nur echte Vertiefungen nass. Die Bilder der übrigen Test-Maps bleiben wie vorher.
+
+**Installer:** `installer\build.ps1` baut `Installer-Ausgabe\PDA-Studio-1.0.0-Setup.exe` (Inno Setup, pro Benutzer,
+ohne Admin-Rechte, bringt .NET mit). Projekte und Einstellungen liegen in `Dokumente\PDA Studio` und bleiben beim
+Deinstallieren erhalten. Die Setup-Datei ist **nicht signiert**: Windows zeigt bei anderen Nutzern eine Warnung
+(„Der Computer wurde durch Windows geschützt“). Geprüft auf diesem Rechner, nicht auf einem frischen Windows.
+
+**Noch offen:** Spieltest der erzeugten `overview.dds` und der Feldnummern; Ziehen mit der Maus (Höhenprofil, Straßen)
+wurde nicht von Hand ausprobiert.
 
 ## Entscheidungen und Begründungen
 

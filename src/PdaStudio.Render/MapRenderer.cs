@@ -322,6 +322,8 @@ public static class MapRenderer
             bool clip = model.Terrain is not null && surface.GroundArea() / length > 6;
             // narrow water is drawn unclipped, so planes buried far under the ground must be dropped here
             if (!clip && model.Terrain is not null && IsBuried(t, model.Terrain)) continue;
+            // pixels of this surface, and how far the ground there lies below the water
+            var covered = new List<(int Pixel, float Depth)>();
 
             for (int i = 0; i + 2 < t.Length; i += 3)
             {
@@ -340,9 +342,18 @@ public static class MapRenderer
                     float v = ((b.X - a.X) * (wz - a.Z) - (wx - a.X) * (b.Z - a.Z)) / det;
                     if (u < -0.02f || v < -0.02f || u + v > 1.02f) continue;
                     float level = a.Y + u * (b.Y - a.Y) + v * (c.Y - a.Y);
-                    if (!clip || model.Terrain!.At(wx, wz) < level + 0.1f) mask[y * px + x] = true;
+                    if (!clip) { mask[y * px + x] = true; continue; }
+                    float ground = model.Terrain!.At(wx, wz);
+                    if (ground < level + 0.1f) covered.Add((y * px + x, level - ground));
                 }
             }
+            // Map templates keep a water plane exactly as high as their untouched ground. Where that is a large
+            // part of the surface and of the map it is no lake; at a shore only a little ground is level with the water.
+            int flat = covered.Count(c => Math.Abs(c.Depth) <= 0.02f);
+            bool plate = flat > covered.Count / 5 && flat > px * px / 50;
+            // on such a plate only real hollows are wet, or thin lines would follow every bump of the ground
+            foreach (var (pixel, depth) in covered)
+                if (!plate || depth > 0.02f) mask[pixel] = true;
         }
 
         var pixels = new byte[px * px * 4];

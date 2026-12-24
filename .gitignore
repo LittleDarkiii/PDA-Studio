@@ -14,3 +14,6 @@ docs/**/*.i3d
 docs/**/plan.json
 docs/**/hinweise.txt
 __pycache__/
+
+# Fertige Setup-Datei
+Installer-Ausgabe/

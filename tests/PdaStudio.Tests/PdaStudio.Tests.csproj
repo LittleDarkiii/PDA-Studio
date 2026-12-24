@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\PdaStudio.Generator\PdaStudio.Generator.csproj" />
     <ProjectReference Include="..\..\src\PdaStudio.Core\PdaStudio.Core.csproj" />
     <ProjectReference Include="..\..\src\PdaStudio.Render\PdaStudio.Render.csproj" />
+    <ProjectReference Include="..\..\src\PdaStudio.Geo\PdaStudio.Geo.csproj" />
   </ItemGroup>
 
 </Project>

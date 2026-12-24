@@ -5,6 +5,7 @@
     <Project Path="src/PdaStudio.Cli/PdaStudio.Cli.csproj" />
     <Project Path="src/PdaStudio.Core/PdaStudio.Core.csproj" />
     <Project Path="src/PdaStudio.Generator/PdaStudio.Generator.csproj" />
+    <Project Path="src/PdaStudio.Geo/PdaStudio.Geo.csproj" />
     <Project Path="src/PdaStudio.Render/PdaStudio.Render.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -5,7 +5,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>PdaStudio</AssemblyName>
-    <Version>1.0.14</Version>
+    <Version>1.2.0</Version>
     <Product>PDA Studio</Product>
     <ApplicationIcon>PdaStudio.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -16,6 +16,7 @@
     <ProjectReference Include="..\PdaStudio.Core\PdaStudio.Core.csproj" />
     <ProjectReference Include="..\PdaStudio.Render\PdaStudio.Render.csproj" />
     <ProjectReference Include="..\PdaStudio.Generator\PdaStudio.Generator.csproj" />
+    <ProjectReference Include="..\PdaStudio.Geo\PdaStudio.Geo.csproj" />
   </ItemGroup>
 
 </Project>

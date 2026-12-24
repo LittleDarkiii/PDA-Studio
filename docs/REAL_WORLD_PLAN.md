@@ -1,0 +1,78 @@
+# Plan: Real World Import
+
+Stand: 24.12.2026. Noch nichts davon ist programmiert.
+
+## 1. Was es im Programm schon gibt
+
+| Vorhanden | Nutzen für den Import |
+|---|---|
+| `WorldPlan` (Map Creator): Höhen, Straßen, Gewässer, Häuser, Felder, Wälder, in echten Metern | Ziel der Übernahme. Danach funktionieren Kartenbild, PDA, Versionen, 3D-Export wie bisher. |
+| Gelände-Ansicht (Schattierung, Höhen, Steigung, Täler) | Anzeige des echten Höhenmodells |
+| Straßen-Editor (verschieben, Breite, löschen) | Bearbeiten importierter Straßen |
+| `dem.png`-Export, I3D-Straßen, Brücken, Bäume | Weg in den GIANTS Editor |
+| Qualitätsprüfung, Projektdateien | Grundlage für Importprüfung und Speicherung |
+
+## 2. Lücken, die ehrlich geschlossen werden müssen
+
+- **Häuser** sind heute Rechtecke. Echte Gebäudeumrisse brauchen ein Vieleck.
+- **Bearbeiten** geht heute für Straßen, Felder, Orte und Beschriftungen, nicht für Gebäude, Gewässer und Wälder.
+- **Wegarten:** Es gibt nur Hauptstraße, Straße, Feldweg. Fußweg, Waldweg, Hofzufahrt brauchen eigene Arten.
+- **Höhen:** Das Spiel speichert 0 bis `heightScale` (üblich 255 m). Echte Orte liegen höher. Gespeichert wird deshalb „Höhe minus Versatz“; der Versatz steht im Projekt. Bei mehr als 255 m Höhenunterschied braucht die Map einen größeren `heightScale` (im Editor zu prüfen).
+- **Kartengröße:** Das Höhenmodell für den Editor braucht 2048, 4096 oder 8192 m. Ein freier Ausschnitt bekommt die nächstgrößere Geländegröße, der Rest wird mit echten Daten der Umgebung gefüllt. Nie gestreckt.
+- **Felder und Wälder:** höchstens 250 zusammen. Echte Gegenden haben oft mehr Flurstücke; dann wählt oder verbindet der Nutzer.
+- **3D-Vorschau, Abbrechen, Kachelspeicher** gibt es noch nicht.
+
+## 3. Datenquellen
+
+| Zweck | Quelle | Bedingungen |
+|---|---|---|
+| Hintergrundkarte | tile.openstreetmap.org | Nur anzeigen, was gerade angesehen wird. Kein Vorab-Laden, keine Offline-Nutzung, eigener User-Agent, Quellenangabe. [Richtlinie](https://operations.osmfoundation.org/policies/tiles/) |
+| Ortssuche | Nominatim | Höchstens 1 Anfrage je Sekunde für das ganze Programm, keine Vorschläge beim Tippen, Ergebnisse zwischenspeichern, eigener User-Agent, Quellenangabe. [Richtlinie](https://operations.osmfoundation.org/policies/nominatim/) |
+| Straßen, Gebäude, Gewässer, Flächen | OpenStreetMap über Overpass API | Faire Nutzung, bei Ablehnung warten. Der öffentliche Server ist zeitweise überlastet (am 24.12.2026 selbst gesehen: „at capacity“). [Info](https://wiki.openstreetmap.org/wiki/Overpass_API) |
+| Ersatz | Eigene `.osm`-Datei laden (z. B. Geofabrik-Auszug) | ohne Server |
+| Höhen weltweit | Copernicus DEM GLO-30, [AWS Open Data](https://registry.opendata.aws/copernicus-dem/) | frei mit Quellenvermerk; Stand der Daten älter; einzelne Länder fehlen |
+| Höhen genau | DGM1/DGM5 der Bundesländer (z. B. [Bayern](https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1), CC BY 4.0) | Lizenz, Format und Kachelung je Land verschieden; je Land einzeln prüfen und einbauen |
+
+Wichtig:
+- Copernicus ist ein **Oberflächenmodell**: Wälder und Häuser sind als Buckel enthalten, und 30 m Raster zeigt keine Gräben oder Böschungen. Für glaubwürdiges Gelände ist DGM1 nötig. Das Programm zeigt Quelle und Auflösung immer an.
+- OpenStreetMap steht unter [ODbL](https://www.openstreetmap.org/copyright): Wer die Karte weitergibt, muss „© OpenStreetMap-Mitwirkende“ nennen. Das Programm erzeugt dafür einen Quellentext.
+- Google Maps: nur Koordinaten einfügen. Es werden keine Daten von dort gelesen.
+
+## 4. Aufbau
+
+```
+PdaStudio.Geo   (neu, ohne Oberfläche)
+  Laden         Nominatim, Overpass, Höhenkacheln; Begrenzung, Abbruch, Zwischenspeicher
+  Projektion    Länge/Breite -> Meter um den Kartenmittelpunkt (X Ost, Z Süd)
+  Ebenen        Rohdaten als Objekte mit Eigenschaften und OSM-Nummer
+  Höhen         GeoTIFF lesen, in Kacheln auf der Platte halten
+  Prüfung       Lücken, kaputte oder doppelte Objekte, außerhalb des Ausschnitts
+  Übernahme     Ebenen -> WorldPlan (je Kategorie wählbar)
+PdaStudio.App   neue Seite „Real World“ mit Kartenansicht und Ebenenliste
+```
+
+Speicherung neben dem Projekt in `<Name>.geo/`: heruntergeladene Rohdaten, Höhenkacheln und **getrennt davon** deine Änderungen. Eine Ebene neu zu laden ersetzt nur die Rohdaten. Trifft eine Änderung ein Objekt, das es nicht mehr gibt, wird gefragt.
+
+## 5. Phasen (jede mit deiner Freigabe)
+
+| Phase | Inhalt | Fertig, wenn |
+|---|---|---|
+| R1 | Seite „Real World“: Kartenansicht, Ortssuche, Koordinaten, Klick, Ausschnitt 2/4/8 km oder frei, Maße | du dein Dorf findest und der Rahmen stimmt |
+| R2 | OSM-Ebenen laden, ein-/ausblenden, Objekt anklicken, Zwischenspeicher, Abbrechen, `.osm`-Datei | Straßen und Gebäude deines Dorfes stimmen |
+| R3 | Höhenmodell (Copernicus): Werte, Schattierung, Höhenlinien, Profil, `dem.png` | das Gelände im GIANTS Editor zur Karte passt |
+| R4 | DGM1: Datei laden, dann automatisch für dein Bundesland | genaue Höhen mit Quellenangabe |
+| R5 | Übernahme in den Map Creator, je Kategorie | Karte entsteht und Straßen sind bearbeitbar |
+| R6 | Gebäude, Gewässer, Wälder bearbeiten | verschieben, ändern, löschen |
+| R7 | Importprüfung, einzelne Ebenen aktualisieren | Probleme werden gezeigt, Änderungen bleiben |
+| R8 | 3D-Vorschau, Export für GE, Quellentext, Setup | Tests und Programmprüfung fehlerfrei |
+
+Jede Phase wird mit echten Daten getestet. Wenn eine Quelle nicht antwortet, sagt das Programm das und meldet keinen Erfolg.
+
+## Version 1.1.0: R1 gebaut
+
+Seite „Real World“, Projekt `PdaStudio.Geo` (Koordinaten, Projektion, Kachel- und Suchdienst). Die Auswahl steht in `realworld.json`, der Zwischenspeicher in `Geodaten/`, beides im Ordner „PDA Studio“. Noch werden keine Kartendaten übernommen.
+Prüfung mit echten Diensten: `PdaStudio.exe --realworld <Ordner>`.
+
+## Version 1.2.0: R2 gebaut
+
+Daten über Overpass in drei Abfragen (Verkehr, Gebäude, Natur), gespeichert in `Geodaten/OSM/<Mitte_Größe>/`. Bei Auslastung zwei neue Versuche. Eine unvollständige Antwort wird nicht behalten. Alternativ `.osm`-Datei (XML, kein `.pbf`). Ebenen ein/aus, Klick zeigt Name, Maße und OSM-Merkmale. Waldweg = Feldweg, dessen Mitte in einem Wald liegt. Geprüft an 2 × 2 km bei Tomerdingen (243 Objekte); 8 × 8 km ist noch nicht geprüft.

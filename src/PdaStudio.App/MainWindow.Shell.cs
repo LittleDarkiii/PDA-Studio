@@ -69,7 +69,7 @@ public partial class MainWindow
     private void FitSidebar()
     {
         if (Tabs.Template?.FindName("PART_Rail", Tabs) is not Border rail) return;
-        bool tight = ActualWidth < 1280 || Tabs.SelectedItem == PageEditor || Tabs.SelectedItem == PageCreator;
+        bool tight = ActualWidth < 1280 || Tabs.SelectedItem == PageEditor || Tabs.SelectedItem == PageCreator || Tabs.SelectedItem == PageRealWorld;
         bool mini = _sideChoice ?? (_ui.CompactSidebar || tight);
         if ((Tabs.Tag as string == "mini") == mini && !double.IsNaN(rail.Width) && rail.Width == (mini ? RailNarrow : RailWide)) return;
         Tabs.Tag = mini ? "mini" : null;
@@ -100,6 +100,7 @@ public partial class MainWindow
         if (Tabs.SelectedItem == PageLibrary) ShowLibrary();
         if (Tabs.SelectedItem == PageStatistics) _ = ShowStatistics();
         if (Tabs.SelectedItem == PageQuality) _ = ShowFindings();
+        if (Tabs.SelectedItem == PageRealWorld) ShowRealWorld();
         if (_ui.Animations && Tabs.SelectedContent is FrameworkElement page)
         {
             var time = TimeSpan.FromMilliseconds(240);

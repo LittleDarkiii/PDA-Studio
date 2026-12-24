@@ -24,6 +24,7 @@ public partial class App : Application
         window.Show();
         if (args.Length == 3 && args[0] == "--bild") _ = window.TakePictures(args[2], args[1]);
         else if (args.Length == 2 && args[0] == "--generator") _ = window.CheckGenerator(args[1]);
+        else if (args.Length == 2 && args[0] == "--realworld") _ = window.CheckRealWorld(args[1]);
         else if (args.Length == 1) _ = window.Open(args[0]);
     }
 }

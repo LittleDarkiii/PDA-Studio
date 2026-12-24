@@ -304,7 +304,9 @@ public partial class MainWindow : Window
         bool ready = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack);
         var network = _session.AssetNetwork();
         AssetExport.IsEnabled = ready;
+        AssetPreviewPanel.Visibility = Visibility.Collapsed;          // it showed the state before
         AssetNet.IsEnabled = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines) && network is not null;
+        AssetShow.IsEnabled = network is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines);
         AssetNetworkHint.Text = network is null
             ? p.Generated ? "Diese Karte ist noch nicht geladen." : "Auf vorhandenen Maps entstehen Modelle nur für selbst eingezeichnete Straßen. Noch ist keine eingezeichnet."
             : p.Generated ? $"{network.Roads.Count} Straßen und Wege der erzeugten Karte." : $"{network.Roads.Count} von dir eingezeichnete Straßen und Wege.";
@@ -319,27 +321,56 @@ public partial class MainWindow : Window
         ShowAssets();
     }
 
-    private async void OnAssetExport(object sender, RoutedEventArgs e)
+    private async void OnAssetExport(object sender, RoutedEventArgs e) =>
+        await ExportAssets((string?)((FrameworkElement)sender).Tag == "net", null);
+
+    private async Task ExportAssets(bool net, AssetKind? only)
     {
         if (_busy || _session.ProjectPath is null) return;
-        bool net = (string?)((FrameworkElement)sender).Tag == "net";
         try
         {
-            var there = _session.AssetsThere(net);
-            if (there.Count > 0 && !await Ask("Dateien ersetzen?", "Diese Dateien gibt es schon:\n" + string.Join("\n", there), "Ersetzen", warning: true))
+            I3dAssets.Prepared? prepared = null;
+            await Run("3D-Assets werden gebaut …", async () => prepared = await Task.Run(() => _session.PrepareAssets(net, only)));
+            if (prepared is null) return;          // failed: Run has said why
+            // files that would stay the same are kept, so only changed ones are asked about
+            var replaced = prepared.Replaced;
+            if (replaced.Count > 0 && !await Ask("Dateien ersetzen?", "Diese Dateien gibt es schon mit anderem Inhalt:\n" + string.Join("\n", replaced), "Ersetzen", warning: true))
             {
                 Status.Text = "Nicht exportiert.";
                 return;
             }
-            List<string>? notes = null;
-            await Run("3D-Assets werden geschrieben …", async () => notes = await Task.Run(() => _session.ExportAssets(overwrite: true, net)));
-            if (notes is null) return;          // failed: Run has said why
+            int? kept = null;
+            await Run("3D-Assets werden geschrieben …", async () => kept = await Task.Run(prepared.Write));
+            if (kept is null) return;
+            var notes = prepared.Notes.ToList();
+            if (kept > 0) notes.Add(kept == 1 ? "1 Datei war unverändert" : $"{kept} Dateien waren unverändert");
             Status.Text = $"Gespeichert in {_session.AssetTargetFolder}" + (notes.Count > 0 ? " · " + string.Join(" · ", notes) : "");
         }
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             await ShowError(error.Message);
         }
+    }
+
+    private async void OnAssetPreview(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _session.ProjectPath is null) return;
+        AssetPreview.Result? result = null;
+        await Run("Vorschau wird gezeichnet …", async () => result = await Task.Run(_session.PreviewAssets));
+        if (result is null) return;
+        AssetPicture.Source = Load(result.Png);
+        AssetRows.Children.Clear();
+        foreach (var line in result.Lines)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var single = new Button { Content = "Nur diese exportieren", IsEnabled = line.Any && _session.Project.AssetFolder is not null };
+            single.Click += async (_, _) => await ExportAssets(true, line.Kind);
+            DockPanel.SetDock(single, Dock.Right);
+            row.Children.Add(single);
+            row.Children.Add(new TextBlock { Text = $"{line.Name}: {line.Amount}", VerticalAlignment = VerticalAlignment.Center });
+            AssetRows.Children.Add(row);
+        }
+        AssetPreviewPanel.Visibility = Visibility.Visible;
     }
 
     private void OnShowFolder(object sender, RoutedEventArgs e)

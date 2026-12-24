@@ -440,6 +440,15 @@ public partial class MainWindow
             await Task.Delay(300);
             while (_busy) await Task.Delay(200);
             Check("Straßennetz exportiert", _session.AssetsThere(network: true).Count >= 3);
+            OnAssetPreview(this, new RoutedEventArgs());
+            await Task.Delay(300);
+            while (_busy) await Task.Delay(200);
+            Check("3D-Vorschau gezeigt", AssetPreviewPanel.Visibility == Visibility.Visible && AssetRows.Children.Count >= 3);
+            await ExportAssets(true, AssetKind.Track);
+            Check("Einzelexport lässt Unverändertes stehen", Status.Text.Contains("unverändert"));
+            AssetRows.BringIntoView();
+            await Task.Delay(300);
+            await Picture("export_vorschau.png");
             await Export(_session.BlueprintTarget, _session.ExportBlueprint);
             Check(Status.Text, Status.Text.EndsWith(".blueprint.json"));
             Tabs.SelectedItem = PageAnalysis;

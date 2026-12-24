@@ -112,3 +112,9 @@ Nicht umgesetzt, weil kein passendes einzelnes Modell gefunden wurde:
 ## Version 1.0.13
 
 Der 3D-Export schreibt in einen Unterordner des gewählten Ordners, benannt nach der Projektdatei.
+
+## Version 1.0.14: Phase 5
+
+- **Vorschau:** Draufsicht aus denselben Formen und Plätzen, aus denen die Dateien entstehen, mit Menge je Kategorie (nur Straßennetz, nicht die Teststücke).
+- **Einzelexport:** je Kategorie in der Vorschau.
+- **Wiederverwendung:** Eine Datei, die schon genau diesen Inhalt hat, bleibt stehen. Gefragt wird nur bei Dateien, die sich ändern würden. Die Modelle von Bäumen, Laternen und Bildstöcken sind ohnehin Verweise auf das Spiel.

@@ -534,8 +534,11 @@ public sealed class Session
     public List<string> AssetsThere(bool network = false) =>
         I3dAssets.Targets(AssetFolderChecked(), AssetKinds(), Project.Edits, network).Where(File.Exists).ToList();
 
-    public List<string> ExportAssets(bool overwrite, bool network = false) =>
-        I3dAssets.Export(AssetFolderChecked(), AssetKinds(), Project.GameFolder ?? GameFolder, Project.Edits, overwrite, NetworkFor(network));
+    /// <summary>Builds the files of the chosen categories, or of one of them alone, without writing.</summary>
+    public I3dAssets.Prepared PrepareAssets(bool network, AssetKind? only = null) =>
+        I3dAssets.Prepare(AssetFolderChecked(), only is { } one ? [one] : AssetKinds(), Project.GameFolder ?? GameFolder, Project.Edits, NetworkFor(network));
+
+    public AssetPreview.Result PreviewAssets() => AssetPreview.Draw(NetworkFor(true)!, AssetKinds());
 
     public string BlueprintTarget()
     {

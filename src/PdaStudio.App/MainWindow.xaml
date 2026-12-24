@@ -928,8 +928,13 @@
                                             <WrapPanel Margin="0,0,0,-8">
                                                 <Button Content="Ordner wählen" Click="OnAssetFolder"/>
                                                 <Button x:Name="AssetNet" Content="Straßennetz exportieren" Tag="net" Click="OnAssetExport"/>
+                                                <Button x:Name="AssetShow" Content="Vorschau" Click="OnAssetPreview"/>
                                                 <Button x:Name="AssetExport" Content="Teststücke exportieren" Style="{StaticResource Ghost}" Click="OnAssetExport"/>
                                             </WrapPanel>
+                                            <StackPanel x:Name="AssetPreviewPanel" Visibility="Collapsed" Margin="0,16,0,0">
+                                                <Image x:Name="AssetPicture" Stretch="Uniform" MaxHeight="460" HorizontalAlignment="Left"/>
+                                                <StackPanel x:Name="AssetRows" Margin="0,10,0,0"/>
+                                            </StackPanel>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>

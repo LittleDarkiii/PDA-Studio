@@ -67,6 +67,29 @@ public static class I3dAssets
                 : [Path.Combine(folder, FileName(kind, network))])
             .Distinct().ToList();
 
+    /// <summary>The files of an export, built but not yet written.</summary>
+    public sealed record Prepared(List<(string Path, byte[] Content)> Files, List<string> Notes)
+    {
+        /// <summary>Files that exist and would get other content: only these need the user's consent.</summary>
+        public List<string> Replaced => [.. Files.Where(f => File.Exists(f.Path) && !Same(f.Path, f.Content)).Select(f => f.Path)];
+
+        /// <summary>Writes what is new or different; a file that already holds exactly this is kept. Returns how many were kept.</summary>
+        public int Write()
+        {
+            int kept = 0;
+            foreach (var (path, content) in Files)
+            {
+                if (File.Exists(path) && Same(path, content)) { kept++; continue; }
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, content);
+            }
+            return kept;
+        }
+
+        private static bool Same(string path, byte[] content) =>
+            new FileInfo(path).Length == content.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(content);
+    }
+
     /// <summary>
     /// Writes test pieces, or with <paramref name="network"/> all roads of the map.
     /// Returns remarks for the user (empty if there are none).
@@ -77,8 +100,15 @@ public static class I3dAssets
         if (kinds.Count == 0) throw new InvalidOperationException("Es ist keine Kategorie ausgewählt.");
         if (!overwrite && Targets(folder, kinds, edits, network is not null).FirstOrDefault(File.Exists) is { } there)
             throw new IOException($"Diese Datei gibt es schon: {there}");
+        var prepared = Prepare(folder, kinds, gameFolder, edits, network);
+        prepared.Write();
+        return prepared.Notes;
+    }
 
-        // everything is built first, so that a failure leaves nothing half written
+    /// <summary>Everything is built before anything is written, so that a failure leaves nothing half done.</summary>
+    public static Prepared Prepare(string folder, IReadOnlyList<AssetKind> kinds, string? gameFolder, MapEdits edits, Network? network = null)
+    {
+        if (kinds.Count == 0) throw new InvalidOperationException("Es ist keine Kategorie ausgewählt.");
         var files = new List<(string Path, byte[] Content)>();
         var notes = new List<string>();
         XElement? game = null;
@@ -152,12 +182,7 @@ public static class I3dAssets
             files.Add((Path.Combine(folder, FileName(kind, network is not null)), Encoding.Latin1.GetBytes(Xml(name, parts, Merged(materials)))));
         }
         if (files.Count == 0) throw new InvalidOperationException(string.Join(" ", notes));
-        foreach (var (path, content) in files)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path, content);
-        }
-        return notes;
+        return new Prepared(files, notes);
     }
 
     // ---------------------------------------------------------------- shape

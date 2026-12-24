@@ -243,6 +243,32 @@ public class RoadNetworkTests
     }
 
     [Fact]
+    public void The_preview_counts_each_kind_and_an_export_keeps_what_did_not_change()
+    {
+        var plan = MapGenerator.Generate(new GeneratorSettings { Size = 2048, Seed = 11 });
+        var network = new I3dAssets.Network(plan.Roads, plan.Bridges, MapGenerator.ToModel(plan).Terrain!)
+            { Trees = plan.Trees, Villages = plan.Villages, Houses = plan.Houses };
+        var result = AssetPreview.Draw(network, [AssetKind.Track, AssetKind.Trees], 256);
+        Assert.Equal([AssetKind.Track, AssetKind.Trees], result.Lines.Select(l => l.Kind));
+        Assert.All(result.Lines, l => Assert.True(l.Any));
+        Assert.NotEmpty(result.Png);
+
+        var folder = Directory.CreateTempSubdirectory("pdakeep").FullName;
+        try
+        {
+            string file = Path.Combine(folder, "a.i3d"), other = Path.Combine(folder, "b.i3d");
+            var first = new I3dAssets.Prepared([(file, [1, 2]), (other, [3])], []);
+            Assert.Empty(first.Replaced);
+            Assert.Equal(0, first.Write());
+            var second = new I3dAssets.Prepared([(file, [1, 2]), (other, [4])], []);
+            Assert.Equal([other], second.Replaced);
+            Assert.Equal(1, second.Write());
+            Assert.Equal([4], File.ReadAllBytes(other));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
     public void A_generated_map_gives_a_network_file_with_sound_tiles()
     {
         var plan = MapGenerator.Generate(new GeneratorSettings { Size = 2048, Seed = 11 });

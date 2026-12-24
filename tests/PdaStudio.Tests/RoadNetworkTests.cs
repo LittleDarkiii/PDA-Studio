@@ -77,6 +77,27 @@ public class RoadNetworkTests
         Assert.True(along.Max() > 58, "Die Strecke läuft durch: 40 m und 39,6 m in einem Stück");
     }
 
+    private static IEnumerable<(Vector3 A, Vector3 B, Vector3 C)> Triangles(List<RoadNetworkMesh.Tile> tiles) =>
+        tiles.SelectMany(t => Enumerable.Range(0, t.Indices.Count / 3).Select(i =>
+            (t.Vertices[t.Indices[i * 3]].Position, t.Vertices[t.Indices[i * 3 + 1]].Position, t.Vertices[t.Indices[i * 3 + 2]].Position)));
+
+    [Fact]
+    public void A_side_road_joins_in_one_surface_with_rounded_corners_and_without_a_stub()
+    {
+        // the side road runs 4 m past the through road
+        List<Road> roads = [Line(RoadKind.Street, new(-60, 0), new(0, 0), new(60, 0)), Line(RoadKind.Street, new(0, 60), new(0, 20), new(0, -4))];
+        var tiles = RoadNetworkMesh.Build(roads, [], Slope(), _ => true);
+        var points = tiles.SelectMany(t => t.Vertices).ToList();
+        Assert.DoesNotContain(points, p => p.Position.Z < -3.05f);
+
+        // the corner between the two edges is filled
+        double filled = Triangles(tiles).Sum(t => Vector3.Cross(t.B - t.A, t.C - t.A).Y / 2);
+        Assert.InRange(filled, 120 * 6 + 57 * 6 + 3, 120 * 6 + 57 * 6 + 30);
+        // and the edge of the through road does not run across the mouth: there the surface is inside
+        Assert.All(points.Where(p => Vector2.Distance(new(p.Position.X, p.Position.Z), new(0, 3)) < 1.2f),
+            p => Assert.True(MathF.Abs(p.Across) < 2.5f, $"Rand quer über der Einmündung: {p}"));
+    }
+
     [Fact]
     public void No_surface_is_laid_under_a_bridge()
     {

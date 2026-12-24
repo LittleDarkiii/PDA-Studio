@@ -26,6 +26,8 @@ Geprüft an der LS25-Installation (nur gelesen).
 
 **Phase 2 (Version 1.0.5):** Straßennetz als `strassennetz_asphalt.i3d` und `strassennetz_feldwege.i3d`, Kacheln von 256 m, Höhe aus dem Höhenmodell. Rang an Kreuzungen: Kreisverkehr, Hauptstraße, Straße, Feldweg; die nachrangige endet an der Kante. Gleichartige Stücke, die ohne Knick über 65° aneinanderstoßen, werden verbunden. Unter Brücken liegt kein Belag (Brücken folgen in Phase 3). Auf vorhandenen Maps werden nur selbst eingezeichnete Straßen erzeugt; an deren Modellen wird nichts zugeschnitten. Sichtprüfung im GIANTS Editor steht aus.
 
+**Version 1.0.7:** Jede Kreuzung ist eine eigene zusammenhängende Fläche mit ausgerundeten Ecken (Rasterfelder von 4 m um Stellen, an denen sich Wege nahekommen, fein aufgeteilt in 1 m). Der Texturrand folgt dem Umriss und läuft nicht mehr quer über Einmündungen; kurze Überstände werden abgeschnitten. Feldwege enden an der Asphaltkante und weiten sich in sie hinein.
+
 ## 2. Woher die Formen kommen
 
 - **Generierte Maps:** Straßen, Wege, Kreuzungen, Kreisverkehre, Brücken und Gelände sind exakt bekannt.

@@ -45,6 +45,61 @@ internal sealed partial class NetworkStage
                 Place(rng, SiteKind.Farm, "Hof 1", 90, 70, [RoadKind.Main, RoadKind.Street, RoadKind.Track], near: true, rough);
     }
 
+    /// <summary>
+    /// The way from the road onto each yard: farm drives, and the entrances of works and traders. It ends a few metres
+    /// inside the plot, in front of whatever stands there.
+    /// </summary>
+    public void Driveways()
+    {
+        foreach (var site in Sites.Where(s => !s.Civic).ToList())
+        {
+            var ways = Roads.SelectMany(r => Enumerable.Range(0, r.Points.Length - 1).Select(i => (Road: r, A: r.Points[i], B: r.Points[i + 1])))
+                .Where(s => Vector2.DistanceSquared(s.A, site.Centre) < 90_000).ToList();
+            var candidates = new List<(float Length, Vector2 From, Vector2 To, RoadKind Kind)>();
+            foreach (var u in new[] { 0f, -0.15f, 0.15f, -0.3f, 0.3f, -0.42f, 0.42f })
+                foreach (var side in new[] { 1f, -1f })
+                {
+                    var rim = site.Centre + site.Along * (u * site.Length) + site.Across * (side * site.Depth / 2);
+                    var inside = rim - site.Across * (side * 6);
+                    (float Distance, Vector2 On, RoadKind Kind) nearest = (float.MaxValue, default, default);
+                    foreach (var way in ways)
+                    {
+                        var (distance, t) = WaterStage.Nearest(rim, way.A, way.B);
+                        if (distance < nearest.Distance) nearest = (distance, Vector2.Lerp(way.A, way.B, t), way.Road.Kind);
+                    }
+                    // a drive is short and about level: never one down to a way far below the yard
+                    if (nearest.Distance > 120 || !Passable(nearest.On, inside)
+                        || Math.Abs(plan.Height[plan.CellOf(nearest.On)] - plan.Height[plan.CellOf(site.Centre)]) > 3) continue;
+                    candidates.Add((Vector2.Distance(nearest.On, inside), nearest.On, inside, nearest.Kind));
+                }
+            if (candidates.Count == 0) continue;
+            var best = candidates.MinBy(c => c.Length);
+            // off a field track the drive is a track too: a sealed stub would hang on nothing
+            var kind = best.Kind == RoadKind.Track ? RoadKind.Track : RoadKind.Street;
+            var road = new Road(kind, [.. Resample([best.From, best.To], 6)]) { CustomWidth = 4, Drive = true };
+            Roads.Add(road);
+            foreach (var p in road.Points) plan.Road[plan.CellOf(p)] = true;
+        }
+
+        bool Passable(Vector2 from, Vector2 to)
+        {
+            int steps = (int)(Vector2.Distance(from, to) / 3) + 1;
+            for (int k = 0; k <= steps; k++)
+            {
+                var p = Vector2.Lerp(from, to, k / (float)steps);
+                int c = plan.CellOf(p);
+                if (plan.River[c] || plan.Lake[c]) return false;
+                foreach (var house in Houses)
+                {
+                    var d = p - house.Centre;
+                    if (Math.Abs(Vector2.Dot(d, house.Along)) < house.Length / 2 + 2 &&
+                        Math.Abs(Vector2.Dot(d, new(-house.Along.Y, house.Along.X))) < house.Depth / 2 + 2) return false;
+                }
+            }
+            return true;
+        }
+    }
+
     private float YardScale => settings.Yards switch { Yards.Kompakt => 0.72f, Yards.SehrGross => 1.3f, _ => 1 };
 
     /// <summary>Looks for level, free ground beside a road; the first choices are villages' edges or open country.</summary>

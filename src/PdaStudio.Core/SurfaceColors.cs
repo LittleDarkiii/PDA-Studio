@@ -11,8 +11,20 @@ public sealed class Swatch
 
     private readonly int _width, _height;
     private readonly Vector3[] _pixels;       // sRGB, 0..1
+    private readonly float[] _alpha;
 
-    private Swatch(int width, int height, Vector3[] pixels) => (_width, _height, _pixels) = (width, height, pixels);
+    private Swatch(int width, int height, Vector3[] pixels, float[] alpha) =>
+        (_width, _height, _pixels, _alpha) = (width, height, pixels, alpha);
+
+    /// <summary>The picture itself, to lay it onto the map: four bytes per pixel, not premultiplied.</summary>
+    public (int Width, int Height, byte[] Rgba) Picture()
+    {
+        var bytes = new byte[_pixels.Length * 4];
+        static byte Byte(float v) => (byte)(Math.Clamp(v, 0, 1) * 255 + 0.5f);
+        for (int i = 0; i < _pixels.Length; i++)
+            (bytes[i * 4], bytes[i * 4 + 1], bytes[i * 4 + 2], bytes[i * 4 + 3]) = (Byte(_pixels[i].X), Byte(_pixels[i].Y), Byte(_pixels[i].Z), Byte(_alpha[i]));
+        return (_width, _height, bytes);
+    }
 
     /// <summary>Texture coordinates repeat, as in the game.</summary>
     public Vector3 At(Vector2 uv)
@@ -23,16 +35,18 @@ public sealed class Swatch
     }
 
     /// <summary>DDS with BC1, BC3 or BC7, or any picture format Skia knows. Null if it cannot be read.</summary>
-    public static Swatch? Load(byte[] file)
+    public static Swatch? Load(byte[] file, int target = Target)
     {
-        if (file.Length > 128 && file.AsSpan(0, 4).SequenceEqual("DDS "u8)) return Dds(file);
+        if (file.Length > 128 && file.AsSpan(0, 4).SequenceEqual("DDS "u8)) return Dds(file, target);
         using var full = SKBitmap.Decode(file);
         if (full is null) return null;
-        using var small = full.Resize(new SKImageInfo(Math.Min(Target, full.Width), Math.Min(Target, full.Height)), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
-        return new Swatch(small.Width, small.Height, small.Pixels.Select(c => new Vector3(c.Red, c.Green, c.Blue) / 255).ToArray());
+        using var small = full.Resize(new SKImageInfo(Math.Min(target, full.Width), Math.Min(target, full.Height)), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        var colours = small.Pixels;
+        return new Swatch(small.Width, small.Height, colours.Select(c => new Vector3(c.Red, c.Green, c.Blue) / 255).ToArray(),
+                          colours.Select(c => c.Alpha / 255f).ToArray());
     }
 
-    private static Swatch? Dds(byte[] d)
+    private static Swatch? Dds(byte[] d, int target)
     {
         int height = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(12)), width = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(16));
         int mips = Math.Max(1, BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(28)));
@@ -52,7 +66,7 @@ public sealed class Swatch
         if (blockSize == 0 || width <= 0 || height <= 0 || width > 16384 || height > 16384) return null;
 
         // BC7 gives one colour per block here, so it needs a level four times as large
-        int wanted = bc7 ? Target * 4 : Target;
+        int wanted = bc7 ? target * 4 : target;
         for (int level = 1; level < mips && Math.Max(width, height) > wanted; level++)
         {
             offset += (width + 3) / 4 * ((height + 3) / 4) * blockSize;
@@ -65,11 +79,19 @@ public sealed class Swatch
         if (bc7)
         {
             var blocks = new Vector3[across * down];
-            for (int i = 0; i < blocks.Length; i++) blocks[i] = Bc7Colour(d.AsSpan(offset + i * 16, 16));
-            return new Swatch(across, down, blocks);
+            var covers = new float[blocks.Length];
+            for (int i = 0; i < blocks.Length; i++)
+            {
+                var colour = Bc7Mean(d.AsSpan(offset + i * 16, 16));
+                (blocks[i], covers[i]) = (new Vector3(colour.X, colour.Y, colour.Z), colour.W);
+            }
+            return new Swatch(across, down, blocks, covers);
         }
 
         var pixels = new Vector3[width * height];
+        var alpha = new float[width * height];
+        bool own = four.SequenceEqual("DXT5"u8) || four.SequenceEqual("DX10"u8) && blockSize == 16;     // BC3 carries alpha
+        Span<float> steps = stackalloc float[8];
         Span<Vector3> palette = stackalloc Vector3[4];
         for (int by = 0; by < down; by++)
         for (int bx = 0; bx < across; bx++)
@@ -84,13 +106,27 @@ public sealed class Swatch
             palette[1] = b;
             palette[2] = four4 ? (2 * a + b) / 3 : (a + b) / 2;
             palette[3] = four4 ? (a + 2 * b) / 3 : Vector3.Zero;
+            ulong alphaBits = 0;
+            if (own)
+            {
+                var head = d.AsSpan(offset + (by * across + bx) * blockSize, 8);
+                float a0 = head[0] / 255f, a1 = head[1] / 255f;
+                (steps[0], steps[1]) = (a0, a1);
+                for (int k = 2; k < 8; k++)
+                    steps[k] = head[0] > head[1] ? ((8 - k) * a0 + (k - 1) * a1) / 7
+                             : k < 6 ? ((6 - k) * a0 + (k - 1) * a1) / 5 : k - 6;
+                alphaBits = BinaryPrimitives.ReadUInt64LittleEndian(head) >> 16;
+            }
             for (int i = 0; i < 16; i++)
             {
                 int x = bx * 4 + i % 4, y = by * 4 + i / 4;
-                if (x < width && y < height) pixels[y * width + x] = palette[(int)(bits >> (2 * i)) & 3];
+                if (x >= width || y >= height) continue;
+                int index = (int)(bits >> (2 * i)) & 3;
+                pixels[y * width + x] = palette[index];
+                alpha[y * width + x] = own ? steps[(int)(alphaBits >> (3 * i)) & 7] : !four4 && index == 3 ? 0 : 1;
             }
         }
-        return new Swatch(width, height, pixels);
+        return new Swatch(width, height, pixels, alpha);
     }
 
     // per mode: subsets, partition bits, rotation bits, index selection bit, colour bits, alpha bits, p-bit per end point, per subset
@@ -106,8 +142,14 @@ public sealed class Swatch
     /// </summary>
     public static Vector3 Bc7Colour(ReadOnlySpan<byte> block)
     {
+        var mean = Bc7Mean(block);
+        return new Vector3(mean.X, mean.Y, mean.Z);
+    }
+
+    private static Vector4 Bc7Mean(ReadOnlySpan<byte> block)
+    {
         int mode = System.Numerics.BitOperations.TrailingZeroCount((uint)block[0]);
-        if (mode > 7) return Vector3.Zero;      // reserved
+        if (mode > 7) return Vector4.Zero;      // reserved
         var m = Modes[mode];
         var bits = new UInt128(BinaryPrimitives.ReadUInt64LittleEndian(block[8..]), BinaryPrimitives.ReadUInt64LittleEndian(block));
         int position = mode + 1;
@@ -146,10 +188,10 @@ public sealed class Swatch
         sum /= ends;
         return rotation switch          // modes 4 and 5 may store one colour channel in place of alpha
         {
-            1 => new Vector3(sum.W, sum.Y, sum.Z),
-            2 => new Vector3(sum.X, sum.W, sum.Z),
-            3 => new Vector3(sum.X, sum.Y, sum.W),
-            _ => new Vector3(sum.X, sum.Y, sum.Z),
+            1 => new Vector4(sum.W, sum.Y, sum.Z, sum.X),
+            2 => new Vector4(sum.X, sum.W, sum.Z, sum.Y),
+            3 => new Vector4(sum.X, sum.Y, sum.W, sum.Z),
+            _ => sum,
         };
     }
 

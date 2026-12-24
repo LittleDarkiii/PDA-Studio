@@ -103,6 +103,16 @@ public partial class MainWindow
         NumberSize.Value = edits.NumberSize;
         RoadLine.Value = edits.RoadLine;
         FieldLine.Value = edits.FieldLine;
+        Textures.IsChecked = edits.Textures;
+        void Show(OwnTexture? own, TextBlock name, Button clear, Slider size)
+        {
+            name.Text = own is null ? "Keine eigene Textur." : FormattableString.Invariant($"{own.Name} · Kachel {own.Metres:0} m");
+            name.ToolTip = own?.File;
+            clear.IsEnabled = size.IsEnabled = own is not null;
+            size.Value = own?.Metres ?? 8;
+        }
+        Show(edits.RoadTexture, RoadTextureName, RoadTextureClear, RoadTextureMetres);
+        Show(edits.TrackTexture, TrackTextureName, TrackTextureClear, TrackTextureMetres);
         Fonts.SelectedItem = edits.Font is { } font && Fonts.Items.Contains(font) ? font : "Wie im Stil";
 
         UndoButton.IsEnabled = _session.CanUndo;
@@ -151,6 +161,12 @@ public partial class MainWindow
         if (_session.ProjectPath is null) return;      // nothing open: nothing to draw or save
         _session.Save();
         await Redraw();
+    }
+
+    private async void OnTextures(object sender, RoutedEventArgs e)
+    {
+        bool on = Textures.IsChecked == true;
+        await Apply(x => x.Textures = on);
     }
 
     private async void OnOption(object sender, RoutedEventArgs e)
@@ -253,6 +269,28 @@ public partial class MainWindow
 
     private async void OnResetColors(object sender, RoutedEventArgs e) => await Apply(x => x.Colors.Clear());
 
+    private async void OnTextureFile(object sender, RoutedEventArgs e)
+    {
+        if (!Ready) return;
+        bool road = (string)((Button)sender).Tag == "road";
+        var dialog = new OpenFileDialog { Filter = "Texturen (*.dds;*.png;*.jpg;*.bmp;*.webp)|*.dds;*.png;*.jpg;*.jpeg;*.bmp;*.webp" };
+        if (dialog.ShowDialog(this) != true) return;
+        OwnTexture own;
+        try { own = OwnTexture.FromFile(dialog.FileName); }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            await ShowError(error.Message);
+            return;
+        }
+        await Apply(x => { if (road) x.RoadTexture = own; else x.TrackTexture = own; });
+    }
+
+    private async void OnTextureClear(object sender, RoutedEventArgs e)
+    {
+        bool road = (string)((Button)sender).Tag == "road";
+        await Apply(x => { if (road) x.RoadTexture = null; else x.TrackTexture = null; });
+    }
+
     private void OnSlider(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_filling || !Ready) return;
@@ -265,9 +303,12 @@ public partial class MainWindow
             float Value(Slider s) => (float)Math.Round(s.Value, 2);
             var label = _selected?.Label;
             float symbol = Value(SymbolSize), number = Value(NumberSize), road = Value(RoadLine), field = Value(FieldLine), size = Value(LabelSize);
+            float roadTile = MathF.Round(Value(RoadTextureMetres)), trackTile = MathF.Round(Value(TrackTextureMetres));
             await Apply(x =>
             {
                 (x.SymbolSize, x.NumberSize, x.RoadLine, x.FieldLine) = (symbol, number, road, field);
+                if (x.RoadTexture is { } a) a.Metres = roadTile;
+                if (x.TrackTexture is { } b) b.Metres = trackTile;
                 if (label is not null && x.Labels.FirstOrDefault(l => l.Id == label) is { } own) own.Size = size;
             });
         };

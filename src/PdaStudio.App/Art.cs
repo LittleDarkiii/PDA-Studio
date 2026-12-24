@@ -28,6 +28,15 @@ internal static class Art
         return image;
     }
 
+    /// <summary>The parcels of the mark, clockwise from the top left, on a square 40 wide.</summary>
+    internal static (Geometry Shape, Color Colour)[] Parcels { get; } =
+    [
+        (Path("M2,4 Q2,2 4,2 L17,2 L14,17 L2,19 Z"), Teal),
+        (Path("M20,2 L36,2 Q38,2 38,4 L38,14 L17,17 Z"), Field),
+        (Path("M25,19 L38,17 L38,36 Q38,38 36,38 L22,38 Z"), Deep),
+        (Path("M2,22 L22,20 L19,38 L4,38 Q2,38 2,36 Z"), Sand),
+    ];
+
     /// <summary>Four parcels seen from above: the mark of PDA Studio.</summary>
     public static ImageSource Mark { get; } = MarkImage();
 
@@ -35,12 +44,7 @@ internal static class Art
     {
         var group = new DrawingGroup();
         using (var c = group.Open())
-        {
-            c.DrawGeometry(Fill(Teal), null, Path("M2,4 Q2,2 4,2 L17,2 L14,17 L2,19 Z"));
-            c.DrawGeometry(Fill(Field), null, Path("M20,2 L36,2 Q38,2 38,4 L38,14 L17,17 Z"));
-            c.DrawGeometry(Fill(Sand), null, Path("M2,22 L22,20 L19,38 L4,38 Q2,38 2,36 Z"));
-            c.DrawGeometry(Fill(Deep), null, Path("M25,19 L38,17 L38,36 Q38,38 36,38 L22,38 Z"));
-        }
+            foreach (var (shape, colour) in Parcels) c.DrawGeometry(Fill(colour), null, shape);
         var image = new DrawingImage(group);
         image.Freeze();
         return image;

@@ -54,6 +54,8 @@ internal static class Grading
     /// <summary>Level yards at the height of the road they lie on, running softly into the land around.</summary>
     public static void Sites(Grid g, Planner plan, List<Site> sites, List<Road> roads, float side)
     {
+        var drives = roads.Where(r => r.Drive).ToList();
+        roads = [.. roads.Where(r => !r.Drive)];
         foreach (var site in sites)
         {
             float level = 0, closest = float.MaxValue;
@@ -64,6 +66,8 @@ internal static class Grading
                     if (d < closest) (closest, level) = (d, road.Heights[i] + (road.Heights[i + 1] - road.Heights[i]) * t);
                 }
             if (closest == float.MaxValue) level = g.At(site.Centre);
+            // a yard with its own drive lies at the height where that leaves the road, so that the drive stays flat
+            if (drives.FirstOrDefault(d => site.Distance(d.Points[^1]) < 0.5f) is { } own) level = own.Heights[0];
 
             const float reach = 72;      // large yards need long, soft banks
             var near = roads.SelectMany(r => Enumerable.Range(0, r.Points.Length - 1)
@@ -78,6 +82,12 @@ internal static class Grading
                 float margin = away * side;
                 g.H[i] = Math.Clamp(g.H[i], level - margin, level + margin);
             }
+        }
+        // a drive runs evenly from the height of its road to that of the yard it has reached
+        foreach (var drive in drives)
+        {
+            float from = drive.Heights[0], to = g.At(drive.Points[^1]);
+            drive.Heights = [.. drive.Points.Select((_, i) => from + (to - from) * i / (drive.Points.Length - 1))];
         }
     }
 
@@ -189,47 +199,136 @@ internal static class Grading
         }
     }
 
+    /// <summary>How far beside a road the ground may still be moved to it.</summary>
+    private const float Reach = 48;
+
+    /// <summary>
+    /// Moves the ground to the roads: level across the carriageway and its verge, beside it a bank that leaves the
+    /// road without an edge and runs out into the land without one. A bank is never steeper than <paramref name="side"/>.
+    /// </summary>
     /// <param name="only">If given, only the ground near these roads moves.</param>
-    public static void Shape(Grid g, Planner plan, List<Road> roads, List<Bridge> bridges, float side, bool carriageways = false,
+    public static void Shape(Grid g, Planner plan, List<Road> roads, List<Bridge> bridges, float side,
         IReadOnlyList<Road>? only = null)
     {
-        const float reach = 40;
-        var near = only is null ? null : new bool[g.H.Length];
-        foreach (var road in only ?? [])
-            for (int i = 0; i + 1 < road.Points.Length; i++)
-                foreach (var (c, _) in Around(g, (road.Points[i] + road.Points[i + 1]) / 2,
-                             Vector2.Distance(road.Points[i], road.Points[i + 1]) / 2 + road.Width / 2 + reach))
-                    near![c] = true;
-        var outside = new float[g.H.Length];
-        var target = new float[g.H.Length];
+        var near = only is null ? null : Distances(g, only, bridges, Reach);
+        var outside = new float[g.H.Length];        // from the nearest verge
+        var target = new float[g.H.Length];         // the height of that road
+        var weight = new float[g.H.Length];         // where roads are close together, their heights blend
+        var total = new float[g.H.Length];
         Array.Fill(outside, float.MaxValue);
+        var own = new float[g.H.Length];
+        var height = new float[g.H.Length];
+        Array.Fill(own, float.MaxValue);
+        var touched = new List<int>();
         foreach (var road in roads)
-            for (int i = 0; i + 1 < road.Points.Length; i++)
+        {
+            foreach (var (c, o, level) in Beside(g, road, bridges, Reach))
             {
-                Vector2 a = road.Points[i], b = road.Points[i + 1];
-                if (bridges.Any(s => Vector2.Distance((a + b) / 2, s.From) + Vector2.Distance((a + b) / 2, s.To) < Vector2.Distance(s.From, s.To) + 0.5f))
-                    continue;       // the ground under a bridge stays
-                float around = road.Width / 2 + reach;
-                int Index(float m) => Math.Clamp((int)((m + g.Size / 2) / g.Cell), 0, g.N - 1);
-                for (int z = Index(Math.Min(a.Y, b.Y) - around); z <= Index(Math.Max(a.Y, b.Y) + around); z++)
-                for (int x = Index(Math.Min(a.X, b.X) - around); x <= Index(Math.Max(a.X, b.X) + around); x++)
-                {
-                    var (d, t) = WaterStage.Nearest(g.WorldOf(x, z), a, b);
-                    float o = d - road.Width / 2 - 1;        // one metre of level verge
-                    int c = z * g.N + x;
-                    if (o > reach || o >= outside[c]) continue;
-                    outside[c] = o;
-                    target[c] = road.Heights[i] + (road.Heights[i + 1] - road.Heights[i]) * t;
-                }
+                if (o >= own[c]) continue;
+                if (own[c] == float.MaxValue) touched.Add(c);
+                (own[c], height[c]) = (o, level);
             }
+            foreach (int c in touched)
+            {
+                float gap = Math.Max(0, own[c]), w = 1 / (gap * gap + 0.05f);
+                weight[c] += w;
+                total[c] += w * height[c];
+                if (own[c] < outside[c]) (outside[c], target[c]) = (own[c], height[c]);
+                own[c] = float.MaxValue;
+            }
+            touched.Clear();
+        }
         for (int c = 0; c < g.H.Length; c++)
         {
-            if (outside[c] == float.MaxValue || near is not null && !near[c]) continue;
-            int p = plan.CellOf(g.WorldOf(c % g.N, c / g.N));
-            if (plan.WaterDistance[p] < 6) continue;       // never into the water
-            if (outside[c] > 0 && (carriageways || plan.WaterDistance[p] < 14)) continue;
-            float margin = Math.Max(0, outside[c]) * side;
-            g.H[c] = Math.Clamp(g.H[c], target[c] - margin, target[c] + margin);
+            if (outside[c] == float.MaxValue || near is not null && near[c] == float.MaxValue) continue;
+            var at = g.WorldOf(c % g.N, c / g.N);
+            float water = WaterAt(plan, at);
+            if (water < 6) continue;                // never into the water
+            if (outside[c] <= 0) { g.H[c] = target[c]; continue; }
+            float level = total[c] / weight[c], rise = g.H[c] - level;
+            // how far the ground may differ from the road here: a round shoulder first, then as steep as the landscape
+            float margin = side * outside[c] * outside[c] / (outside[c] + 4);
+            // the foot of the bank is rounded too: the ground bends into the slope instead of hitting it
+            float knee = Math.Min(margin, 2.5f), size = Math.Abs(rise);
+            if (size > margin - knee)
+                size = size >= margin + knee || knee <= 0 ? margin : size - (size - margin + knee) * (size - margin + knee) / (4 * knee);
+            float shaped = level + MathF.CopySign(size, rise);
+            g.H[c] += (shaped - g.H[c]) * Math.Clamp((water - 6) / 10, 0, 1);     // banks of waters stay as they are
         }
+    }
+
+    /// <summary>
+    /// Takes the last edges out of the ground beside the roads (where banks meet each other, yards or the limit of
+    /// steepness). The roads themselves and the ground at the water stay as they are.
+    /// </summary>
+    public static void Soften(Grid g, Planner plan, IReadOnlyList<Road> roads, List<Bridge> bridges, IReadOnlyList<Road>? only = null)
+    {
+        const float wide = 20;
+        var outside = Distances(g, roads, bridges, wide);
+        var near = only is null ? null : Distances(g, only, bridges, Reach);
+        int n = g.N;
+        var cells = new List<(int Cell, float Strength)>();
+        for (int z = 1; z + 1 < n; z++)
+        for (int x = 1; x + 1 < n; x++)
+        {
+            int c = z * n + x;
+            float o = outside[c];
+            if (o <= 0 || o > wide || near is not null && near[c] == float.MaxValue) continue;
+            float water = WaterAt(plan, g.WorldOf(x, z));
+            float strength = Math.Min(Math.Clamp((wide - o) / 6, 0, 1), Math.Clamp((water - 6) / 8, 0, 1));
+            if (strength > 0) cells.Add((c, strength));
+        }
+        var next = new float[cells.Count];
+        for (int pass = 0; pass < 8; pass++)
+        {
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int c = cells[i].Cell;
+                float mean = (4 * g.H[c] + 2 * (g.H[c - 1] + g.H[c + 1] + g.H[c - n] + g.H[c + n])
+                              + g.H[c - n - 1] + g.H[c - n + 1] + g.H[c + n - 1] + g.H[c + n + 1]) / 16;
+                next[i] = g.H[c] + (mean - g.H[c]) * cells[i].Strength;
+            }
+            for (int i = 0; i < cells.Count; i++) g.H[cells[i].Cell] = next[i];
+        }
+    }
+
+    /// <summary>The cells beside a road with their distance from its verge and the road's height there.</summary>
+    private static IEnumerable<(int Cell, float Outside, float Level)> Beside(Grid g, Road road, List<Bridge> bridges, float reach)
+    {
+        int Index(float m) => Math.Clamp((int)((m + g.Size / 2) / g.Cell), 0, g.N - 1);
+        for (int i = 0; i + 1 < road.Points.Length; i++)
+        {
+            Vector2 a = road.Points[i], b = road.Points[i + 1];
+            if (bridges.Any(s => Vector2.Distance((a + b) / 2, s.From) + Vector2.Distance((a + b) / 2, s.To) < Vector2.Distance(s.From, s.To) + 0.5f))
+                continue;       // the ground under a bridge stays
+            float around = road.Width / 2 + 1 + reach;
+            for (int z = Index(Math.Min(a.Y, b.Y) - around); z <= Index(Math.Max(a.Y, b.Y) + around); z++)
+            for (int x = Index(Math.Min(a.X, b.X) - around); x <= Index(Math.Max(a.X, b.X) + around); x++)
+            {
+                var (d, t) = WaterStage.Nearest(g.WorldOf(x, z), a, b);
+                float o = d - road.Width / 2 - 1;        // one metre of level verge
+                if (o <= reach) yield return (z * g.N + x, o, road.Heights.Length > i + 1 ? road.Heights[i] + (road.Heights[i + 1] - road.Heights[i]) * t : 0);
+            }
+        }
+    }
+
+    private static float[] Distances(Grid g, IReadOnlyList<Road> roads, List<Bridge> bridges, float reach)
+    {
+        var outside = new float[g.H.Length];
+        Array.Fill(outside, float.MaxValue);
+        foreach (var road in roads)
+            foreach (var (c, o, _) in Beside(g, road, bridges, reach))
+                outside[c] = Math.Min(outside[c], o);
+        return outside;
+    }
+
+    /// <summary>The distance to water between the cells of the planner, without steps.</summary>
+    private static float WaterAt(Planner plan, Vector2 p)
+    {
+        float x = Math.Clamp((p.X + plan.Size / 2) / Planner.Cell, 0, plan.N - 1.001f);
+        float z = Math.Clamp((p.Y + plan.Size / 2) / Planner.Cell, 0, plan.N - 1.001f);
+        int ix = (int)x, iz = (int)z;
+        float D(int dx, int dz) => Math.Min(100, plan.WaterDistance[(iz + dz) * plan.N + ix + dx]);
+        return float.Lerp(float.Lerp(D(0, 0), D(1, 0), x - ix), float.Lerp(D(0, 1), D(1, 1), x - ix), z - iz);
     }
 }

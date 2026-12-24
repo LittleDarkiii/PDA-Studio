@@ -12,6 +12,8 @@ public sealed class Mesh
     public required int[] Indices;              // 3 per triangle
     public required (int FirstIndex, int Count)[] Subsets;
     public bool Skinned;
+    /// <summary>For merged models: which part (entry of skinBindNodeIds) each vertex belongs to.</summary>
+    public byte[]? Bones;
     public float[]? Uv;                         // u,v per vertex (first set)
 }
 
@@ -172,20 +174,33 @@ public sealed class ShapesFile
         foreach (int index in indices)
             if ((uint)index >= (uint)vertexCount) throw new InvalidDataException($"Shape {name}: Index außerhalb des Bereichs.");
 
-        // then, if flagged: normals (3 floats), tangents (4 floats) and the first UV set (2 floats)
+        // then, if flagged: normals (3 floats), tangents (4 floats), up to four UV sets (2 floats each),
+        // vertex colours (4 floats) and, for merged models, one part number per vertex
         float[]? uv = null;
-        if ((options & 0x02) != 0)
+        byte[]? bones = null;
+        bool skinned = (options & 0x40) != 0;
+        if ((options & 0x02) != 0 || skinned)
         {
-            if ((options & 0x01) != 0) r.Skip(12 * vertexCount);
-            if ((options & 0x80) != 0) r.Skip(16 * vertexCount);
-            if (r.Left >= 8L * vertexCount)
+            if ((options & 0x01) != 0 && r.Left >= 12L * vertexCount) r.Skip(12 * vertexCount);
+            if ((options & 0x80) != 0 && r.Left >= 16L * vertexCount) r.Skip(16 * vertexCount);
+            if ((options & 0x02) != 0 && r.Left >= 8L * vertexCount)
             {
                 uv = new float[vertexCount * 2];
                 for (int i = 0; i < uv.Length; i++) uv[i] = r.Float();
             }
+            // only the form with a single part per vertex (0x100), which is what merged models use
+            if (skinned && (options & 0x100) != 0)
+            {
+                long before = 8L * vertexCount * System.Numerics.BitOperations.PopCount(options & 0x1C) + ((options & 0x20) != 0 ? 16L * vertexCount : 0);
+                if (r.Left >= before + vertexCount)
+                {
+                    r.Skip((int)before);
+                    bones = r.Bytes(vertexCount).ToArray();
+                }
+            }
         }
 
-        return new Mesh { Id = id, Name = name, Positions = positions, Indices = indices, Subsets = subsets, Skinned = (options & 0x40) != 0, Uv = uv };
+        return new Mesh { Id = id, Name = name, Positions = positions, Indices = indices, Subsets = subsets, Skinned = skinned, Bones = bones, Uv = uv };
     }
 
     private ref struct Cursor(ReadOnlySpan<byte> data)

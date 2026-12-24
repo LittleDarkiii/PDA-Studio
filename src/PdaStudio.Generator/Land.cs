@@ -86,6 +86,8 @@ internal sealed class LandStage
             Solid(site.Centre, r.X, p => site.Distance(p) < 8);
         }
         foreach (var road in network.Roads) Mark(road, road.Width / 2 + 3, Way);
+        _ways = network.Roads;
+        ForestWays();
 
         // the game knows 254 farmlands: where there would be more fields, they are made larger
         var open = (int[])_use.Clone();
@@ -112,6 +114,7 @@ internal sealed class LandStage
             Fields.RemoveAll(f => !kept.Contains(f.Number));
             for (int i = 0; i < Fields.Count; i++) Fields[i] = Fields[i] with { Number = i + 1 };
         }
+        Access.AddRange(_forestWays);
         Plant(network.Roads);
         Hedges(network);
     }
@@ -423,10 +426,82 @@ internal sealed class LandStage
         }
         if (cells.Count < 3) return;
         cells.Reverse();
+        Access.Add(Track(cells));
+    }
+
+    private List<Road> _ways = [];
+    private readonly List<Road> _forestWays = [];
+
+    /// <summary>A track along the cells; where it starts it is carried onto the middle of the way it leaves.</summary>
+    private Road Track(List<int> cells)
+    {
         var points = cells.Where((_, k) => k % 3 == 0 || k == cells.Count - 1).Select(At).ToList();
-        var road = new Road(RoadKind.Track, [.. NetworkStage.Resample(WaterStage.Smooth(points, 2), 6)]);
-        Access.Add(road);
-        Mark(road, road.Width / 2 + 2, Way);
+        (float Distance, Vector2 On) nearest = (30, default);
+        foreach (var road in _ways.Concat(_forestWays).Concat(Access))
+            for (int i = 0; i + 1 < road.Points.Length; i++)
+            {
+                var (distance, t) = WaterStage.Nearest(points[0], road.Points[i], road.Points[i + 1]);
+                if (distance < nearest.Distance) nearest = (distance, Vector2.Lerp(road.Points[i], road.Points[i + 1], t));
+            }
+        if (nearest.Distance < 30)
+        {
+            points.Insert(0, nearest.On);
+            // no hook back where the way joins: the first points behind the junction go
+            while (points.Count > 2 && Vector2.Dot(Vector2.Normalize(points[1] - points[0]), Vector2.Normalize(points[2] - points[1])) < 0.2f)
+                points.RemoveAt(1);
+        }
+        var track = new Road(RoadKind.Track, [.. NetworkStage.Resample(WaterStage.Smooth(points, 2), 6)]);
+        Mark(track, track.Width / 2 + 2, Way);
+        return track;
+    }
+
+    /// <summary>
+    /// Every wood of two hectares and more gets a way up to it and a little way in. The fields are laid out afterwards
+    /// around these ways.
+    /// </summary>
+    private void ForestWays()
+    {
+        _forestWays.Clear();
+        var woodOf = new int[_n * _n];
+        var woods = Parts(i => _use[i] == Forest).Where(p => p.Count * Cell * Cell > 20_000).ToList();
+        for (int w = 0; w < woods.Count; w++)
+            foreach (var i in woods[w]) woodOf[i] = w + 1;
+        // a wood that a way already touches needs no other
+        var reached = woods.Select(p => p.Any(i => Around(i, 3).Any(k => _use[k] == Way))).ToArray();
+
+        // one search from all ways at once; each new way is a starting point for the woods behind it
+        var cost = new float[_n * _n];
+        var from = new int[_n * _n];
+        Array.Fill(cost, float.MaxValue);
+        var queue = new PriorityQueue<int, float>();
+        void Start(int i) { cost[i] = 0; from[i] = -1; queue.Enqueue(i, 0); }
+        for (int i = 0; i < _use.Length; i++)
+            if (_use[i] == Way && !_plan.River[_plan.CellOf(At(i))]) Start(i);
+        while (queue.TryDequeue(out int c, out float so))
+        {
+            if (so > cost[c]) continue;
+            if (so > 900) break;        // no forest way runs half across the map
+            if (woodOf[c] > 0 && !reached[woodOf[c] - 1])
+            {
+                reached[woodOf[c] - 1] = true;
+                var cells = new List<int> { c };
+                for (int k = from[c]; k >= 0; k = from[k]) cells.Add(k);
+                cells.Reverse();
+                if (cells.Count >= 3) _forestWays.Add(Track(cells));
+                foreach (var k in cells) Start(k);
+                continue;
+            }
+            foreach (var next in Around(c, 1))
+            {
+                int p = _plan.CellOf(At(next));
+                if (_plan.Lake[p] || _plan.River[p] || _plan.WaterDistance[p] < 10 || _solid[next]) continue;
+                float climb = Math.Max(0, _slope[next] - 0.11f) * 60;
+                float total = so + Vector2.Distance(At(c), At(next)) * (1 + climb);
+                if (total >= cost[next]) continue;
+                (cost[next], from[next]) = (total, c);
+                queue.Enqueue(next, total);
+            }
+        }
     }
 
     /// <summary>Traces the border of every field and drops what has become too small.</summary>

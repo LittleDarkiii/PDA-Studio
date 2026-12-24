@@ -20,6 +20,7 @@ public static class MapRenderer
         var edits = options.Edits ?? new MapEdits();
         var style = edits.Apply(options.Style ?? MapStyle.Presets["agrar"]);
         var fields = edits.FieldsOf(model);
+        GroundTexture? Tiled(GroundTexture? look) => edits.Textures && look is not null && model.Textures.ContainsKey(look.Path) ? look : null;
         static SKColor C(string hex) => MapStyle.Color(hex);
         SKColor track = C(style.Track), tarmac = C(style.Tarmac), roadEdge = C(style.RoadEdge);
 
@@ -61,8 +62,14 @@ public static class MapRenderer
 
         if (model.Paint is { } ground && edits.Shows(MapLayer.Paths))
         {
-            Shape("ground-tracks", "", track, (on, color) => DrawCoverage(on, ground.Tracks, ground.Size, px, color));
-            Shape("ground-yards", "", C(style.Yard), (on, color) => DrawCoverage(on, ground.Yards, ground.Size, px, color));
+            if (edits.TrackTexture is { } mine)
+                Layer("ground-tracks-own", Key(mine), on => DrawOwn(on, mine, model, px, c => DrawCoverage(c, ground.Tracks, ground.Size, px, SKColors.White)));
+            else if (Tiled(ground.TrackTexture) is { } way)
+                Layer("ground-tracks-texture", way.Path, on => DrawTiled(on, ground.Tracks, ground.Size, way, model, px));
+            else Shape("ground-tracks", "", track, (on, color) => DrawCoverage(on, ground.Tracks, ground.Size, px, color));
+            if (Tiled(ground.YardTexture) is { } yard)
+                Layer("ground-yards-texture", yard.Path, on => DrawTiled(on, ground.Yards, ground.Size, yard, model, px));
+            else Shape("ground-yards", "", C(style.Yard), (on, color) => DrawCoverage(on, ground.Yards, ground.Size, px, color));
         }
 
         paint.Style = SKPaintStyle.Fill;
@@ -82,7 +89,9 @@ public static class MapRenderer
         }
         paint.Style = SKPaintStyle.Fill;
 
-        if (edits.Shows(MapLayer.Paths))
+        if (edits.TrackTexture is { } own && edits.Shows(MapLayer.Paths))
+            Layer("tracks-own", Key(own), on => DrawOwn(on, own, model, px, c => FillRoads(c, model.Tracks, P)));
+        else if (edits.Shows(MapLayer.Paths))
         using (var tracks = TrianglePath(model.Tracks, P))
         {
             paint.Color = track;
@@ -91,6 +100,8 @@ public static class MapRenderer
             canvas.DrawPath(tracks, paint);
             paint.Style = SKPaintStyle.Fill;
         }
+        if (edits.Textures && edits.TrackTexture is null && edits.Shows(MapLayer.Paths))
+            Layer("tracks-texture", "", on => DrawTextured(on, model, model.Tracks, px, P));
 
         if (style.Grain > 0) Grain(bitmap, model.Size, style.Grain);
         if (model.Terrain is { } terrain && style.Relief > 0 && edits.Shows(MapLayer.Relief)) Hillshade(bitmap, terrain, style.Relief);
@@ -115,8 +126,14 @@ public static class MapRenderer
                     }
                 }
             });
-            Shape("paint-cobble", "", C(style.Cobble), (on, color) => DrawCoverage(on, g2.Cobble, g2.Size, px, color));
-            Shape("paint-asphalt", "", tarmac, (on, color) => DrawCoverage(on, g2.Asphalt, g2.Size, px, color));
+            if (Tiled(g2.CobbleTexture) is { } stones)
+                Layer("paint-cobble-texture", stones.Path, on => DrawTiled(on, g2.Cobble, g2.Size, stones, model, px));
+            else Shape("paint-cobble", "", C(style.Cobble), (on, color) => DrawCoverage(on, g2.Cobble, g2.Size, px, color));
+            if (edits.RoadTexture is { } mine)
+                Layer("paint-asphalt-own", Key(mine), on => DrawOwn(on, mine, model, px, c => DrawCoverage(c, g2.Asphalt, g2.Size, px, SKColors.White)));
+            else if (Tiled(g2.AsphaltTexture) is { } tar)
+                Layer("paint-asphalt-texture", tar.Path, on => DrawTiled(on, g2.Asphalt, g2.Size, tar, model, px));
+            else Shape("paint-asphalt", "", tarmac, (on, color) => DrawCoverage(on, g2.Asphalt, g2.Size, px, color));
         }
 
         // before the roads, so that bridge structures never hide the carriageway
@@ -137,7 +154,11 @@ public static class MapRenderer
                 paint.Color = color;
                 on.DrawPath(roads, paint);
             });
-            Shape("road", "", C(style.Road), (on, color) =>
+            // with textures the plain road below is only the ground for markings and other see-through parts
+            var bed = edits.Textures && MeanColour(model, model.Roads) is { } mean ? mean : C(style.Road);
+            if (edits.RoadTexture is { } tarred)
+                Layer("road-own", Key(tarred), on => DrawOwn(on, tarred, model, px, c => FillRoads(c, model.Roads, P)));
+            else Shape("road", "", bed, (on, color) =>
             {
                 roads ??= TrianglePath(model.Roads, P);
                 paint.Style = SKPaintStyle.StrokeAndFill;
@@ -146,6 +167,7 @@ public static class MapRenderer
                 on.DrawPath(roads, paint);
             });
             roads?.Dispose();
+            if (edits.Textures && edits.RoadTexture is null) Layer("road-texture", "", on => DrawTextured(on, model, model.Roads, px, P));
         }
         paint.Style = SKPaintStyle.Fill;
 
@@ -163,6 +185,101 @@ public static class MapRenderer
         if (edits.Shows(MapLayer.Labels)) DrawLabels(canvas, edits.Labels, px, P, style);
         canvas.Flush();
         return bitmap;
+    }
+
+    private static string Key(OwnTexture own) =>
+        FormattableString.Invariant($"{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(own.Png), 0, 8)}|{own.Metres}");
+
+    private static void FillRoads(SKCanvas canvas, List<Surface> surfaces, Func<float, float, SKPoint> p)
+    {
+        using var path = TrianglePath(surfaces, p);
+        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.StrokeAndFill, StrokeWidth = 0.8f, Color = SKColors.White };
+        canvas.DrawPath(path, paint);
+    }
+
+    /// <summary>The user's texture, repeated over the ground, wherever <paramref name="shape"/> draws.</summary>
+    private static void DrawOwn(SKCanvas canvas, OwnTexture own, MapModel model, int px, Action<SKCanvas> shape)
+    {
+        using var image = SKImage.FromEncodedData(own.Png);
+        if (image is null) return;
+        float scale = Math.Max(0.5f, own.Metres) * px / model.Size / image.Width;
+        using var shader = image.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Repeat,
+            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), SKMatrix.CreateScale(scale, scale));
+        canvas.SaveLayer();
+        shape(canvas);
+        using var fill = new SKPaint { Shader = shader, BlendMode = SKBlendMode.SrcIn };
+        canvas.DrawRect(new SKRect(0, 0, px, px), fill);
+        canvas.Restore();
+    }
+
+    /// <summary>The road surfaces with their own textures, lowest first, so that markings lie on top.</summary>
+    private static void DrawTextured(SKCanvas canvas, MapModel model, List<Surface> surfaces, int px, Func<float, float, SKPoint> p)
+    {
+        var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
+        var shaders = new Dictionary<string, (SKImage Image, SKPaint Paint)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var surface in surfaces.Where(s => s.Texture is not null && s.Uv is not null && s.Triangles.Length >= 3)
+                     .OrderBy(s => s.Triangles.Average(v => v.Y)))
+        {
+            if (!shaders.TryGetValue(surface.Texture!, out var look))
+            {
+                var image = ImageOf(model.Textures[surface.Texture!]);
+                look = (image, new SKPaint { IsAntialias = true, Shader = image.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, sampling) });
+                shaders[surface.Texture!] = look;
+            }
+            var points = surface.Triangles.Select(v => p(v.X, v.Z)).ToArray();
+            var at = surface.Uv!.Select(uv => new SKPoint(uv.X * look.Image.Width, uv.Y * look.Image.Height)).ToArray();
+            // the vertex list of one call is limited: whole triangles in portions
+            for (int i = 0; i < points.Length; i += 3000)
+                canvas.DrawVertices(SKVertexMode.Triangles, points[i..Math.Min(points.Length, i + 3000)],
+                                    at[i..Math.Min(at.Length, i + 3000)], null, look.Paint);
+        }
+        foreach (var (image, paint) in shaders.Values) { paint.Dispose(); image.Dispose(); }
+    }
+
+    /// <summary>A painted ground layer: its texture, repeated as large as in the game, inside the painted area.</summary>
+    private static void DrawTiled(SKCanvas canvas, byte[] coverage, int size, GroundTexture look, MapModel model, int px)
+    {
+        // ground textures are solid: their alpha channel holds something else in the game
+        using var image = ImageOf(model.Textures[look.Path], solid: true);
+        float tile = look.Metres * px / model.Size;     // pixels per repeat
+        using var shader = image.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Repeat,
+            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), SKMatrix.CreateScale(tile / image.Width, tile / image.Height));
+        canvas.SaveLayer();
+        DrawCoverage(canvas, coverage, size, px, SKColors.White);
+        using var fill = new SKPaint { Shader = shader, BlendMode = SKBlendMode.SrcIn };
+        canvas.DrawRect(new SKRect(0, 0, px, px), fill);
+        canvas.Restore();
+    }
+
+    private static SKImage ImageOf(Texture texture, bool solid = false)
+    {
+        using var bitmap = new SKBitmap(new SKImageInfo(texture.Width, texture.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        var rgba = texture.Rgba;
+        if (solid)
+        {
+            rgba = (byte[])rgba.Clone();
+            for (int i = 3; i < rgba.Length; i += 4) rgba[i] = 255;
+        }
+        System.Runtime.InteropServices.Marshal.Copy(rgba, 0, bitmap.GetPixels(), rgba.Length);
+        return SKImage.FromBitmap(bitmap);
+    }
+
+    /// <summary>The average colour of the solid parts of the road textures, by area.</summary>
+    private static SKColor? MeanColour(MapModel model, List<Surface> surfaces)
+    {
+        var areas = surfaces.Where(s => s.Texture is not null).GroupBy(s => s.Texture!)
+            .Select(g => (Path: g.Key, Area: g.Sum(s => s.GroundArea()))).ToList();
+        double r = 0, g = 0, b = 0, total = 0;
+        foreach (var (path, area) in areas)
+        {
+            var rgba = model.Textures[path].Rgba;
+            double tr = 0, tg = 0, tb = 0, n = 0;
+            for (int i = 0; i < rgba.Length; i += 4)
+                if (rgba[i + 3] > 200) { tr += rgba[i]; tg += rgba[i + 1]; tb += rgba[i + 2]; n++; }
+            if (n < rgba.Length / 8) continue;       // markings and decals do not set the colour
+            r += tr / n * area; g += tg / n * area; b += tb / n * area; total += area;
+        }
+        return total > 0 ? new SKColor((byte)(r / total), (byte)(g / total), (byte)(b / total)) : null;
     }
 
     /// <summary>Planned roads on an existing map: dashed, so that nobody takes them for roads that are there.</summary>

@@ -19,7 +19,11 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         public ShapesFile? Shapes;
     }
 
-    private sealed record Job(ShapesFile Shapes, uint ShapeId, Matrix4x4 World, Material[] Materials, SurfaceKind[] Kinds, string NodeName, string SourceName, bool ObjectsOnly, bool Renderable, Repaint? Repaint);
+    private sealed record Job(ShapesFile Shapes, uint ShapeId, Matrix4x4 World, Material[] Materials, SurfaceKind[] Kinds, string NodeName, string SourceName, bool ObjectsOnly, bool Renderable, Repaint? Repaint)
+    {
+        /// <summary>Where the parts of a merged model stand; null for a part that is hidden.</summary>
+        public Matrix4x4?[]? Parts { get; init; }
+    }
 
     private readonly Dictionary<string, Dictionary<string, string>> _noAttributes = [];
 
@@ -211,7 +215,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
             }
             else if (materials.Length > 0 && shapes.Contains(shapeId))
                 _jobs.Add(new Job(shapes, shapeId, world, materials, materials.Select(m => assigned is not null && assigned.TryGetValue(m.Label, out var chosen) ? chosen : Classifier.Classify(m)).ToArray(), nodeName, sourceName,
-                    objectsOnly, (string?)node.Attribute("nonRenderable") != "true", _repaint));
+                    objectsOnly, (string?)node.Attribute("nonRenderable") != "true", _repaint) { Parts = PartsOf(node, world) });
         }
 
         // Below a level-of-detail group the children are the same object again, coarser each time. Only the first
@@ -224,6 +228,48 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
             Walk(scene, child, world, userAttributes, sourceName, depth, objectsOnly || (lod && !first));
             first = false;
         }
+    }
+
+    private readonly Dictionary<XElement, Dictionary<string, XElement>> _nodesById = [];
+
+    /// <summary>A merged model names the nodes its parts hang on; their places lie in the same file as the shape.</summary>
+    private Matrix4x4?[]? PartsOf(XElement shape, Matrix4x4 world)
+    {
+        var ids = ((string?)shape.Attribute("skinBindNodeIds"))?.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
+        var scene = shape.Ancestors("Scene").FirstOrDefault();
+        if (ids is null || scene is null) return null;
+        if (!_nodesById.TryGetValue(scene, out var nodes))
+            _nodesById[scene] = nodes = scene.Descendants().Where(n => n.Attribute("nodeId") is not null)
+                .GroupBy(n => (string)n.Attribute("nodeId")!).ToDictionary(g => g.Key, g => g.First());
+
+        Matrix4x4 InFile(XElement node) => node.AncestorsAndSelf().TakeWhile(n => n != scene)
+            .Aggregate(Matrix4x4.Identity, (sum, n) => sum * Local(n));
+        if (!Matrix4x4.Invert(InFile(shape), out var back)) return null;
+        var placed = back * world;       // where this copy of the file stands
+        return [.. ids.Select(id => nodes.TryGetValue(id, out var bone) && (string?)bone.Attribute("visibility") != "false"
+            ? InFile(bone) * placed : (Matrix4x4?)null)];
+    }
+
+    /// <summary>
+    /// The vertices of a mesh in map coordinates; NaN for vertices of hidden parts. False if the mesh is merged in a
+    /// way that cannot be read.
+    /// </summary>
+    private static bool Place(Mesh mesh, Job job, Vector3[] world)
+    {
+        if (mesh.Skinned && (mesh.Bones is null || job.Parts is null)) return false;
+        for (int v = 0; v < world.Length; v++)
+        {
+            var at = new Vector3(mesh.Positions[v * 3], mesh.Positions[v * 3 + 1], mesh.Positions[v * 3 + 2]);
+            var matrix = job.World;
+            if (mesh.Skinned)
+            {
+                int part = mesh.Bones![v];
+                if (part >= job.Parts!.Length || job.Parts[part] is not { } own) { world[v] = new Vector3(float.NaN); continue; }
+                matrix = own;
+            }
+            world[v] = Vector3.Transform(at, matrix);
+        }
+        return true;
     }
 
     /// <summary>Field definitions are sometimes hidden in the editor; they must still be read.</summary>
@@ -276,20 +322,30 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         foreach (var job in wanted)
         {
             if (meshes[(job.Shapes, job.ShapeId)] is not { } mesh) continue;
-            if (mesh.Skinned) { skinned++; continue; }   // bound meshes may use bone-local coordinates
+            var placed = new Vector3[mesh.Positions.Length / 3];
+            if (!Place(mesh, job, placed)) { skinned++; continue; }
             for (int s = 0; s < mesh.Subsets.Length; s++)
             {
                 int m = Math.Min(s, job.Materials.Length - 1);
                 var kind = job.Kinds[m];
                 if (kind == SurfaceKind.None) continue;
                 var (first, count) = mesh.Subsets[s];
-                var triangles = new Vector3[count];
-                for (int k = 0; k < count; k++)
+                var corners = new List<Vector3>(count);
+                var uvs = mesh.Uv is null ? null : new List<Vector2>(count);
+                for (int k = first; k + 2 < first + count; k += 3)
                 {
-                    int v = mesh.Indices[first + k] * 3;
-                    triangles[k] = Vector3.Transform(new Vector3(mesh.Positions[v], mesh.Positions[v + 1], mesh.Positions[v + 2]), job.World);
+                    var (a, b, c) = (placed[mesh.Indices[k]], placed[mesh.Indices[k + 1]], placed[mesh.Indices[k + 2]]);
+                    if (float.IsNaN(a.X) || float.IsNaN(b.X) || float.IsNaN(c.X)) continue;
+                    corners.AddRange([a, b, c]);
+                    if (uvs is null) continue;
+                    for (int n = 0; n < 3; n++) uvs.Add(new Vector2(mesh.Uv![mesh.Indices[k + n] * 2], mesh.Uv[mesh.Indices[k + n] * 2 + 1]));
                 }
-                var surface = new Surface(job.Materials[m].Label, $"{job.SourceName}: {job.NodeName}", triangles);
+                var triangles = corners.ToArray();
+                var texture = kind == SurfaceKind.Water || uvs is null ? null : TextureOf(job.Materials[m].TexturePath);
+                var surface = new Surface(job.Materials[m].Label, $"{job.SourceName}: {job.NodeName}", triangles)
+                {
+                    Texture = texture, Uv = texture is null ? null : uvs!.ToArray(),
+                };
                 var (list, stats) = kind switch
                 {
                     SurfaceKind.Road => (_model.Roads, _model.Report.RoadMaterials),
@@ -304,6 +360,25 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         _model.Report.Facts["Geometrie entschlüsselt in"] = $"{watch.Elapsed.TotalSeconds:0.0} s ({keys.Length} Modelle)";
 
         CollectUnclassified();
+    }
+
+    /// <summary>Reads a texture once for drawing; returns the key it is kept under, or null if it cannot be read.</summary>
+    private string? TextureOf(string? path)
+    {
+        if (path is null) return null;
+        if (_model.Textures.ContainsKey(path)) return path;
+        // i3d files name the .png; the game and most mods ship the compiled .dds
+        var dds = Path.ChangeExtension(path, ".dds").Replace('\\', '/');
+        var file = source.Exists(dds) ? dds : source.Exists(path) ? path : null;
+        if (file is null) return null;
+        try
+        {
+            if (Swatch.Load(source.Read(file), 128) is not { } swatch) return null;
+            var (width, height, rgba) = swatch.Picture();
+            _model.Textures[path] = new Texture(width, height, rgba);
+            return path;
+        }
+        catch (Exception) { return null; }      // drawn in the colour of the style then
     }
 
     /// <summary>Samples large flat meshes that no rule matched, so that the user can assign them.</summary>
@@ -371,6 +446,8 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         var paint = new GroundPaint { Size = paintSize, Tracks = new byte[paintSize * paintSize], Yards = new byte[paintSize * paintSize], Asphalt = new byte[paintSize * paintSize], Cobble = new byte[paintSize * paintSize] };
         var layers = terrain.Element("Layers")?.Elements("Layer") ?? [];
         var work = new List<(string Name, string Path, byte[]? Target)>();
+        var looks = new Dictionary<string, GroundTexture>();
+        var best = new Dictionary<byte[], (long Covered, GroundTexture Look)>();
         foreach (var layer in layers)
         {
             var name = ((string?)layer.Attribute("name") ?? "").ToLowerInvariant();
@@ -380,6 +457,8 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
                 : YardLayers.Any(name.Contains) ? paint.Yards
                 : TrackLayers.Any(name.StartsWith) ? paint.Tracks : null;
             var path = File((string?)layer.Attribute("weightMapId"));
+            if (File((string?)layer.Attribute("detailMapId")) is { } detail)
+                looks[name] = new GroundTexture(detail, Math.Max(0.5f, Number((string?)layer.Attribute("unitSize"), 2)));
             if (!source.Exists(path) && demPath is not null)
                 path = source.Resolve(MapSource.DirectoryOf(demPath), name + "_weight.png");
             if (source.Exists(path)) work.Add((name, path!, target));
@@ -413,10 +492,18 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
                     _model.Report.PaintLayers[item.Name] = MathF.Round(covered * 100f / small.Length, 2);
                     for (int i = 0; i < small.Length; i++)
                         item.Target[i] = (byte)Math.Min(255, item.Target[i] + small[i]);
+                    // equal coverage: the name decides, so that the same map always looks the same
+                    if (looks.TryGetValue(item.Name, out var look) && (!best.TryGetValue(item.Target, out var known) ||
+                        covered > known.Covered || covered == known.Covered && string.CompareOrdinal(look.Path, known.Look.Path) < 0))
+                        best[item.Target] = (covered, look);
                 }
             }
             catch (Exception e) { _model.Report.Warn($"Bodenebene {item.Name} nicht lesbar: {e.Message}"); }
         });
+        GroundTexture? Look(byte[] kind) =>
+            best.TryGetValue(kind, out var found) && TextureOf(found.Look.Path) is not null ? found.Look : null;
+        (paint.TrackTexture, paint.YardTexture, paint.AsphaltTexture, paint.CobbleTexture) =
+            (Look(paint.Tracks), Look(paint.Yards), Look(paint.Asphalt), Look(paint.Cobble));
         _model.Paint = paint;
     }
 

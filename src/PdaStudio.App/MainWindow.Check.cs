@@ -131,7 +131,21 @@ public partial class MainWindow
             _colorPopup.IsOpen = false;
             Side.ScrollToEnd();
             await Picture("editor_unten.png");
+            var sample = Path.Combine(folder, "textur.png");
+            using (var bitmap = new SkiaSharp.SKBitmap(64, 64))
+            {
+                bitmap.Erase(new SkiaSharp.SKColor(200, 60, 40));
+                using var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+                File.WriteAllBytes(sample, data.ToArray());
+            }
+            var mine = OwnTexture.FromFile(sample);
+            await Apply(x => (x.RoadTexture, x.TrackTexture) = (mine, mine));
+            ColorSection.IsExpanded = SizeSection.IsExpanded = false;
+            TextureSection.IsExpanded = true;
             Side.ScrollToTop();
+            await Picture("eigene_textur.png");
+            await Apply(x => (x.RoadTexture, x.TrackTexture) = (null, null));
+            TextureSection.IsExpanded = false;
             SegLayers.IsChecked = true;
             await Picture("editor_ebenen.png");
             _ = OpenMapMenu(new Point(0.5, 0.5));
@@ -144,10 +158,12 @@ public partial class MainWindow
             await Picture("dialog.png");
             Answer(false);
             Busy.Visibility = Visibility.Visible;
+            StartBars();
             BusyText.Text = "Map wird gelesen (etwa 10 bis 20 Sekunden) …";
             await Task.Delay(900);
             await Picture("laden.png");
             Busy.Visibility = Visibility.Collapsed;
+            _clock.Stop();
             Styles.IsDropDownOpen = true;
             await Task.Delay(800);
             if (Styles.Template.FindName("PART_Popup", Styles) is Popup { Child: FrameworkElement list }) await Picture("auswahlliste.png", list);
@@ -175,6 +191,20 @@ public partial class MainWindow
 
             Tabs.SelectedItem = PageExport;
             await Picture("export.png");
+            var p3d = _session.Project;
+            Check("3D-Assets sind zuerst aus", !p3d.Assets3D && AssetSettings.Visibility == Visibility.Collapsed);
+            Assets3D.IsChecked = true;
+            OnAssetOption(Assets3D, new RoutedEventArgs());
+            p3d.AssetFolder = Path.Combine(folder, "assets");
+            _session.Save();
+            ShowAssets();
+            await Picture("export_3d.png");
+            OnAssetExport(this, new RoutedEventArgs());
+            await Idle();
+            Check("Teststücke exportiert", _session.AssetsThere().Count == 2);
+            if (_session.AssetNetwork() is null) Check("Ohne eigene Straßen kein Netz-Export", !AssetNet.IsEnabled);
+            Assets3D.IsChecked = false;
+            OnAssetOption(Assets3D, new RoutedEventArgs());
             Tabs.SelectedItem = PageVersions;
             VersionName.Text = "Vor dem Test";
             OnCreateVersion(this, new RoutedEventArgs());

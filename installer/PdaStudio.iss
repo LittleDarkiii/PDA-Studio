@@ -1,6 +1,6 @@
 ; Installer for PDA Studio. Built with installer\build.ps1 (Inno Setup).
 #define App "PDA Studio"
-#define Version "1.0.0"
+#define Version "1.0.6"
 #ifndef Source
   #error Build with installer\build.ps1
 #endif
@@ -41,5 +41,5 @@ Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{group}\{#App}"; Filename: "{app}\PdaStudio.exe"
 Name: "{autodesktop}\{#App}"; Filename: "{app}\PdaStudio.exe"; Tasks: desktopicon
 
-[Run]
-Filename: "{app}\PdaStudio.exe"; Description: "{cm:LaunchProgram,{#App}}"; Flags: nowait postinstall skipifsilent
+; No "start now" after the setup: a program started by the setup may not follow folder links
+; (RedirectionGuard), and a game folder that is only a link would be invisible to it.

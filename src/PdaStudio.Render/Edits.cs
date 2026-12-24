@@ -1,6 +1,7 @@
 using System.Numerics;
 using PdaStudio.Core;
 using PdaStudio.Generator;
+using SkiaSharp;
 
 namespace PdaStudio.Render;
 
@@ -40,6 +41,34 @@ public sealed class FieldEdit
 }
 
 /// <summary>
+/// A texture of the user's own for roads or ways. It is repeated over the ground, so it should be seamless.
+/// A small copy is kept in the project; <see cref="File"/> remembers where it came from.
+/// </summary>
+public sealed record OwnTexture
+{
+    public const int Pixels = 256;      // longest side of the stored copy
+
+    public string Name { get; init; } = "";
+    public string File { get; init; } = "";
+    public byte[] Png { get; init; } = [];
+    /// <summary>Width of one repeat on the ground.</summary>
+    public float Metres { get; set; } = 8;
+
+    public static OwnTexture FromFile(string path, float metres = 8)
+    {
+        var swatch = Swatch.Load(System.IO.File.ReadAllBytes(path), Pixels)
+                     ?? throw new InvalidDataException("Diese Textur kann nicht gelesen werden. Möglich sind PNG, JPG, BMP, WEBP und DDS (BC1, BC3, BC7).");
+        var (width, height, rgba) = swatch.Picture();
+        for (int i = 3; i < rgba.Length; i += 4) rgba[i] = 255;        // a ground texture is solid
+        using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        System.Runtime.InteropServices.Marshal.Copy(rgba, 0, bitmap.GetPixels(), rgba.Length);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+        return new OwnTexture { Name = System.IO.Path.GetFileName(path), File = path, Png = png.ToArray(), Metres = metres };
+    }
+}
+
+/// <summary>
 /// Everything the user corrected by hand. It is kept apart from the analysis, which is read again from the map
 /// each time; a correction whose object no longer exists is simply without effect.
 /// </summary>
@@ -51,6 +80,11 @@ public sealed class MapEdits
     public float SymbolSize { get; set; } = 1;
     /// <summary>Factors on the style's road and field edge widths; font name replaces the style's.</summary>
     public float RoadLine { get; set; } = 1;
+    /// <summary>Roads, ways and yards with the textures of the map instead of the colours of the style.</summary>
+    public bool Textures { get; set; } = true;
+    /// <summary>The user's own textures for tarmac roads and for field ways; they go before the map's.</summary>
+    public OwnTexture? RoadTexture { get; set; }
+    public OwnTexture? TrackTexture { get; set; }
     public float FieldLine { get; set; } = 1;
     public string? Font { get; set; }
     public float NumberSize { get; set; } = 1;

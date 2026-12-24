@@ -118,7 +118,11 @@ public partial class MainWindow
         Status.Text = "Karte erzeugt. Mit „Karte merken“ bleibt sie erhalten.";
     });
 
-    /// <summary>The loading sign lists what the generator has done already.</summary>
+    /// <summary>The steps of a new map and how long each takes for a map of 2 km, in seconds.</summary>
+    private static readonly (string Name, double Seconds)[] GenSteps =
+        [("Gelände", 0.25), ("Gewässer", 0.55), ("Höhenmodell", 0.8), ("Dörfer und Straßen", 1.1), ("Felder und Wälder", 3.1), ("Karte zeichnen", 3.0)];
+
+    /// <summary>The loading sign lists what the generator has done already and shows how far it is.</summary>
     private void Step(string step)
     {
         var done = (BusySteps.ItemsSource as List<string>)?.ToList() ?? [];
@@ -126,6 +130,14 @@ public partial class MainWindow
         _step = step;
         BusySteps.ItemsSource = done;
         BusyText.Text = $"{char.ToUpper(step[0])}{step[1..]} …";
+
+        int at = Array.FindIndex(GenSteps, s => s.Name == step);
+        if (at < 0) return;
+        double all = GenSteps.Sum(s => s.Seconds), before = GenSteps.Take(at).Sum(s => s.Seconds);
+        double scale = Math.Pow(Value<int>(GenSize) / 2048.0, 2);      // larger maps take longer
+        BusyStage.Text = $"Schritt {at + 1} von {GenSteps.Length}";
+        foreach (var bar in new[] { BusyBar, Progress })
+            bar.Advance(before / all, (before + GenSteps[at].Seconds) / all, Math.Max(0.3, GenSteps[at].Seconds * scale));
     }
 
     private string? _step;
@@ -336,6 +348,8 @@ public partial class MainWindow
             GenSeed.BringIntoView();
             var running = Generate();
             await Picture("erzeugen.png");
+            await Task.Delay(2500);
+            await Picture("erzeugen_spaeter.png");
             await running;
             Check("Karte erzeugt: " + GenFigures.Text, _generated is not null);
             await Picture("erzeugt.png");
@@ -388,6 +402,44 @@ public partial class MainWindow
                 Check("Fundstelle auf der Karte", Marker.Visibility == Visibility.Visible);
             }
             await CheckRoads(Check, Picture);
+            // a road that leads nowhere is found, shown with a suggestion, and the suggestion mends it
+            var spot = Enumerable.Range(-4, 9).SelectMany(x => Enumerable.Range(-4, 9).Select(z => new System.Numerics.Vector2(x, z) * 180))
+                .FirstOrDefault(at => TryRoad(at));
+            var way = _session.CheckWays().FirstOrDefault(f => f.Fix is not null);
+            Check($"Wegenetz-Fund mit Vorschlag: {way?.Title}", way is not null);
+            if (way is not null)
+            {
+                await Redraw();
+                Tabs.SelectedItem = PageQuality;
+                await Task.Delay(400);
+                while (_busy) await Task.Delay(200);
+                await Picture("projekt_wegenetz.png");
+                int before = _session.CheckWays().Count;
+                _session.MendWay(way);
+                Check("Vorschlag übernommen", _session.CheckWays().Count < before);
+                await Redraw();
+            }
+
+            bool TryRoad(System.Numerics.Vector2 at)
+            {
+                try
+                {
+                    _session.SetRoad(new() { Kind = Generator.RoadKind.Track, Points = [[at.X, at.Y], [at.X + 70, at.Y + 20]] });
+                    if (_session.CheckWays().Any(f => f.Fix is not null)) return true;
+                    _session.Undo();
+                }
+                catch (InvalidOperationException) { }      // ground that does not take a road: the next spot
+                return false;
+            }
+            Tabs.SelectedItem = PageExport;
+            _session.Project.Assets3D = true;
+            _session.Project.AssetFolder = Path.Combine(folder, "projekt-assets");
+            ShowAssets();
+            Check(AssetNetworkHint.Text, AssetNet.IsEnabled);
+            OnAssetExport(AssetNet, new RoutedEventArgs());
+            await Task.Delay(300);
+            while (_busy) await Task.Delay(200);
+            Check("Straßennetz exportiert", _session.AssetsThere(network: true).Count == 2);
             await Export(_session.BlueprintTarget, _session.ExportBlueprint);
             Check(Status.Text, Status.Text.EndsWith(".blueprint.json"));
             Tabs.SelectedItem = PageAnalysis;

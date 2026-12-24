@@ -245,17 +245,17 @@ public sealed partial class MapAnalyzer
             for (int g = 0; g < batch.Length; g++)
             {
                 if (meshes[g] is not { } mesh) continue;
-                if (mesh.Skinned) { skinned += batch[g].Count(); continue; }
                 var world = new Vector3[mesh.Positions.Length / 3];
                 foreach (var job in batch[g])
                 {
+                    if (!Place(mesh, job, world)) { skinned++; continue; }
                     var min = new Vector3(float.MaxValue);
                     var max = new Vector3(float.MinValue);
-                    for (int v = 0; v < world.Length; v++)
+                    foreach (var point in world)
                     {
-                        world[v] = Vector3.Transform(new Vector3(mesh.Positions[v * 3], mesh.Positions[v * 3 + 1], mesh.Positions[v * 3 + 2]), job.World);
-                        min = Vector3.Min(min, world[v]);
-                        max = Vector3.Max(max, world[v]);
+                        if (float.IsNaN(point.X)) continue;
+                        min = Vector3.Min(min, point);
+                        max = Vector3.Max(max, point);
                     }
                     if (max.X - min.X > 600 || max.Z - min.Z > 600) continue;     // backdrop of the map, not an object
 
@@ -270,6 +270,7 @@ public sealed partial class MapAnalyzer
                         for (int k = first; k + 2 < first + count; k += 3)
                         {
                             var (a, b, c) = (mesh.Indices[k], mesh.Indices[k + 1], mesh.Indices[k + 2]);
+                            if (float.IsNaN(world[a].X) || float.IsNaN(world[b].X) || float.IsNaN(world[c].X)) continue;
                             raster.Add(world[a], world[b], world[c], terrain, bridge, surface.Of(Uv(a), Uv(b), Uv(c)));
                         }
                     }

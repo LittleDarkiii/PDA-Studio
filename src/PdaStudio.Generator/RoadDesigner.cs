@@ -157,6 +157,7 @@ public static class RoadDesigner
                 changed.AddRange(Cut(items, edit, road, heights, out float level, Drop));
                 road.Heights = [.. Enumerable.Repeat(level, line.Length)];
                 Grading.Shape(heights, planner, [.. items.Select(i => i.Road), road], bridges, side, only: [road, .. changed]);
+                Grading.Soften(heights, planner, [.. items.Select(i => i.Road), road], bridges, only: [road, .. changed]);
             }
             else
             {
@@ -171,6 +172,7 @@ public static class RoadDesigner
                         throw new InvalidOperationException($"Hier müsste das Gelände um mehr als {MaxDig:0} m abgetragen oder aufgeschüttet werden. Bitte die Straße anders legen.");
                 }
                 bridges.AddRange(built);
+                Grading.Soften(heights, planner, [.. others, road], bridges, only: [road]);
             }
             items.Insert(at >= 0 && at <= items.Count ? at : items.Count,
                 new Item(edit.Id, road, edit.Radius, edit.Radius > 0 ? [V(edit.Points[0])] : [.. edit.Points.Select(V)]));

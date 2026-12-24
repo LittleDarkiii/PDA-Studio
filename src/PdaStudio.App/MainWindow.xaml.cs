@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -70,6 +71,10 @@ public partial class MainWindow : Window
         await Task.Run(_session.Analyze);
         ShowModel(_session.Model);
         await Draw();
+        if (!_session.Project.Generated && !_session.GameReadable)
+            _ = ShowError("Der Spielordner ist nicht lesbar. Deshalb fehlen auf der Karte Gebäude und Orte aus dem Grundspiel.\n\n" +
+                          "Wähle auf der Startseite den Installationsordner von Farming Simulator 25 und lies die Map neu ein. " +
+                          "Ist dein Spielordner nur eine Verknüpfung, wähle den echten Ordner.");
     }
 
     private async Task Draw()
@@ -94,6 +99,7 @@ public partial class MainWindow : Window
         _busy = true;
         // while only the picture is redrawn, the editor stays usable
         if (blockAll) Tabs.IsEnabled = false;
+        StartBars();
         Progress.Visibility = Visibility.Visible;
         Status.Text = BusyText.Text = status;
         BusySteps.ItemsSource = null;
@@ -113,10 +119,33 @@ public partial class MainWindow : Window
         finally
         {
             _busy = false;
+            _clock.Stop();
             Tabs.IsEnabled = true;
             Progress.Visibility = Visibility.Collapsed;
             Busy.Visibility = Drawing.Visibility = Visibility.Collapsed;
         }
+    }
+
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private readonly Stopwatch _since = new();
+
+    /// <summary>Both loading bars start anew; the loading sign counts the seconds.</summary>
+    private void StartBars()
+    {
+        Progress.Unknown();
+        BusyBar.Unknown();
+        BusyStage.Text = BusyTime.Text = "";
+        _since.Restart();
+        if (!_clockWired) { _clock.Tick += (_, _) => ShowTime(); _clockWired = true; }
+        _clock.Start();
+    }
+
+    private bool _clockWired;
+
+    private void ShowTime()
+    {
+        string share = BusyBar.Share > 0 ? $"{BusyBar.Share:P0} · " : "";
+        BusyTime.Text = _since.Elapsed.TotalSeconds < 1 ? share.TrimEnd(' ', '·') : $"{share}{(int)_since.Elapsed.TotalSeconds} s";
     }
 
     // ---------------------------------------------------------------- showing
@@ -161,6 +190,7 @@ public partial class MainWindow : Window
         ExportSymbols.IsChecked = p.ExportSymbols;
         FillEditor();
         Target.Text = p.ExportFolder ?? "Noch keiner gewählt.";
+        ShowAssets();
 
         if (_session.Preview is { } png) ShowPicture(png);
         else { Map.Source = ExportPreview.Source = null; NoMap.Visibility = Visibility.Visible; }
@@ -191,6 +221,7 @@ public partial class MainWindow : Window
         image.EndInit();
         image.Freeze();
         Map.Source = ExportPreview.Source = image;
+        ShowAssets();           // drawn roads change what can be exported
         NoMap.Visibility = Visibility.Collapsed;
     }
 
@@ -249,6 +280,62 @@ public partial class MainWindow : Window
         _session.Project.ExportFolder = dialog.FolderName;
         _session.Save();
         Fill();
+    }
+
+    private void OnAssetOption(object sender, RoutedEventArgs e)
+    {
+        if (_filling || _session.ProjectPath is null) return;
+        var p = _session.Project;
+        (p.Assets3D, p.AssetRoad, p.AssetTrack) = (Assets3D.IsChecked == true, AssetRoad.IsChecked == true, AssetTrack.IsChecked == true);
+        _session.Save();
+        ShowAssets();
+    }
+
+    private void ShowAssets()
+    {
+        var p = _session.Project;
+        (Assets3D.IsChecked, AssetRoad.IsChecked, AssetTrack.IsChecked) = (p.Assets3D, p.AssetRoad, p.AssetTrack);
+        AssetSettings.Visibility = p.Assets3D ? Visibility.Visible : Visibility.Collapsed;
+        AssetTarget.Text = p.AssetFolder ?? "Noch kein Ordner gewählt.";
+        bool ready = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack);
+        var network = _session.AssetNetwork();
+        AssetExport.IsEnabled = ready;
+        AssetNet.IsEnabled = ready && network is not null;
+        AssetNetworkHint.Text = network is null
+            ? p.Generated ? "Diese Karte ist noch nicht geladen." : "Auf vorhandenen Maps entstehen Modelle nur für selbst eingezeichnete Straßen. Noch ist keine eingezeichnet."
+            : p.Generated ? $"{network.Roads.Count} Straßen und Wege der erzeugten Karte." : $"{network.Roads.Count} von dir eingezeichnete Straßen und Wege.";
+    }
+
+    private void OnAssetFolder(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Title = "Ordner für die 3D-Assets" };
+        if (_session.ProjectPath is null || dialog.ShowDialog(this) != true) return;
+        _session.Project.AssetFolder = dialog.FolderName;
+        _session.Save();
+        ShowAssets();
+    }
+
+    private async void OnAssetExport(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _session.ProjectPath is null) return;
+        bool net = (string?)((FrameworkElement)sender).Tag == "net";
+        try
+        {
+            var there = _session.AssetsThere(net);
+            if (there.Count > 0 && !await Ask("Dateien ersetzen?", "Diese Dateien gibt es schon:\n" + string.Join("\n", there), "Ersetzen", warning: true))
+            {
+                Status.Text = "Nicht exportiert.";
+                return;
+            }
+            List<string>? notes = null;
+            await Run("3D-Assets werden geschrieben …", async () => notes = await Task.Run(() => _session.ExportAssets(overwrite: true, net)));
+            if (notes is null) return;          // failed: Run has said why
+            Status.Text = $"Gespeichert in {_session.Project.AssetFolder}" + (notes.Count > 0 ? " · " + string.Join(" · ", notes) : "");
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            await ShowError(error.Message);
+        }
     }
 
     private void OnShowFolder(object sender, RoutedEventArgs e)

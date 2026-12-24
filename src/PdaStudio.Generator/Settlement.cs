@@ -11,6 +11,8 @@ public sealed record Road(RoadKind Kind, Vector2[] Points)
     /// <summary>A width the user chose; null for the usual one of its kind.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public float? CustomWidth { get; init; }
+    /// <summary>The short way from a road onto a yard; the yard's level goes before it.</summary>
+    public bool Drive { get; init; }
     /// <summary>Steepest lengthwise slope the road may have.</summary>
     public float MaxSlope => Kind switch { RoadKind.Main => 0.08f, RoadKind.Street => 0.10f, _ => 0.12f };
     /// <summary>Height of the carriageway at every point.</summary>

@@ -24,6 +24,13 @@ public sealed record ProjectData
     public bool ExportFieldNumbers { get; set; }
     public bool ExportSymbols { get; set; }
     public string? ExportFolder { get; set; }
+    // 3D assets are optional: off unless the user switches them on
+    public bool Assets3D { get; set; }
+    public bool AssetRoad { get; set; } = true;
+    public bool AssetTrack { get; set; } = true;
+    public string? AssetFolder { get; set; }
+    /// <summary>Faults of the road net whose suggestion the user turned down; they are not shown again.</summary>
+    public List<string> IgnoredWays { get; set; } = [];
     public MapEdits Edits { get; set; } = new();
     /// <summary>Figures of the last analysis, for the dashboard.</summary>
     public ProjectStats? Stats { get; set; }

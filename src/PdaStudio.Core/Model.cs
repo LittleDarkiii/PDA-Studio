@@ -7,8 +7,18 @@ namespace PdaStudio.Core;
 public sealed record Field(int Number, Vector2[] Outline, Vector2 LabelPosition, string NodeName);
 
 /// <summary>Triangles as a flat list (3 points each). Y is the height in the world.</summary>
+/// <summary>A texture of the map, small: enough for what can be seen from above.</summary>
+public sealed record Texture(int Width, int Height, byte[] Rgba);
+
+/// <summary>The texture of a painted ground layer and how many metres one repeat covers in the game.</summary>
+public sealed record GroundTexture(string Path, float Metres);
+
 public sealed record Surface(string Material, string Source, Vector3[] Triangles)
 {
+    /// <summary>Texture coordinates, one per triangle corner, and the texture they belong to (see MapModel.Textures).</summary>
+    public System.Numerics.Vector2[]? Uv { get; init; }
+    public string? Texture { get; init; }
+
     public float GroundArea()
     {
         float sum = 0;
@@ -53,6 +63,9 @@ public sealed class GroundPaint
     public required byte[] Yards;     // concrete, paving
     public required byte[] Asphalt;   // painted tarmac
     public required byte[] Cobble;    // streets laid with stones
+
+    // the texture of the layer that covers most of each kind, if it can be read
+    public GroundTexture? TrackTexture, YardTexture, AsphaltTexture, CobbleTexture;
 }
 
 public sealed class MapModel
@@ -61,6 +74,8 @@ public sealed class MapModel
     public required float Size;
     public Terrain? Terrain;
     public GroundPaint? Paint;
+    /// <summary>The textures of ways, roads and yards by their path.</summary>
+    public Dictionary<string, Texture> Textures = new(StringComparer.OrdinalIgnoreCase);
     public Raster8? Farmlands;
     public List<Field> Fields = [];
     public List<Surface> Roads = [];

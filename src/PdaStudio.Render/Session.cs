@@ -373,6 +373,10 @@ public sealed class Session
         File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new Settings(Recent, GameFolder), ProjectFile.Json));
     }
 
+    /// <summary>False if the game's files cannot be read: buildings and parts from the game are missing then.</summary>
+    public bool GameReadable =>
+        (Project.GameFolder ?? GameFolder) is { } folder && Directory.Exists(Path.Combine(folder, "data", "placeables"));
+
     private MapSource OpenSource()
     {
         if (!File.Exists(Project.MapPath) && !Directory.Exists(Project.MapPath))
@@ -446,6 +450,30 @@ public sealed class Session
         });
     }
 
+    /// <summary>
+    /// The faults of the road net of a generated map, without those turned down. An existing map has none: its roads
+    /// are part of its models and are not judged.
+    /// </summary>
+    public List<WayFinding> CheckWays() => Plan is { } plan && Project.Generated
+        ? [.. WayChecks.Run(plan, Roads()).Where(f => !Project.IgnoredWays.Contains(KeyOf(f)))]
+        : [];
+
+    public static string KeyOf(WayFinding finding) => FormattableString.Invariant($"{finding.Problem} {finding.At.X:0} {finding.At.Y:0}");
+
+    /// <summary>Takes over the suggested change; it can be undone like any road edit.</summary>
+    public void MendWay(WayFinding finding)
+    {
+        if (finding.Fix is not { } fix) return;
+        if (fix.Removed) RemoveRoad(fix.Id);
+        else SetRoad(fix);
+    }
+
+    public void IgnoreWay(WayFinding finding)
+    {
+        Project.IgnoredWays.Add(KeyOf(finding));
+        Save();
+    }
+
     public string TerrainTarget(TerrainMode mode)
     {
         var (model, folder) = ForExport();
@@ -460,6 +488,44 @@ public sealed class Session
         File.WriteAllBytes(target, png);
         return target;
     }
+
+    private List<AssetKind> AssetKinds()
+    {
+        var kinds = new List<AssetKind>();
+        if (Project.AssetRoad) kinds.Add(AssetKind.Road);
+        if (Project.AssetTrack) kinds.Add(AssetKind.Track);
+        return kinds;
+    }
+
+    private string AssetFolderChecked()
+    {
+        if (!Project.Assets3D) throw new InvalidOperationException("Die 3D-Assets sind in diesem Projekt ausgeschaltet.");
+        if (string.IsNullOrWhiteSpace(Project.AssetFolder)) throw new InvalidOperationException("Bitte zuerst einen Ordner für die 3D-Assets wählen.");
+        return Project.Generated ? Path.GetFullPath(Project.AssetFolder) : PdaExporter.CheckTarget(Project.MapPath, Project.AssetFolder);
+    }
+
+    /// <summary>
+    /// The roads models can be made of: all of a generated map; of an existing map only those the user drew,
+    /// its own roads are models already. Null if there are none.
+    /// </summary>
+    public I3dAssets.Network? AssetNetwork()
+    {
+        if (ProjectPath is null || Model?.Terrain is not { } terrain) return null;
+        if (Project.Generated)
+            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) : null;
+        var drawn = Roads().Select(r => new Road(r.Kind, r.Line) { CustomWidth = r.Width }).ToList();
+        return drawn.Count > 0 ? new I3dAssets.Network(drawn, [], terrain) : null;
+    }
+
+    private I3dAssets.Network? NetworkFor(bool network) =>
+        !network ? null : AssetNetwork() ?? throw new InvalidOperationException("Es gibt keine Straßen, aus denen Modelle entstehen können.");
+
+    /// <summary>The files an asset export would replace.</summary>
+    public List<string> AssetsThere(bool network = false) =>
+        I3dAssets.Targets(AssetFolderChecked(), AssetKinds(), Project.Edits, network).Where(File.Exists).ToList();
+
+    public List<string> ExportAssets(bool overwrite, bool network = false) =>
+        I3dAssets.Export(AssetFolderChecked(), AssetKinds(), Project.GameFolder ?? GameFolder, Project.Edits, overwrite, NetworkFor(network));
 
     public string BlueprintTarget()
     {

@@ -483,6 +483,7 @@
                                         <CheckBox x:Name="Symbols" Content="Symbole der Orte" Click="OnOption"/>
                                         <CheckBox x:Name="Numbers" Content="Feldnummern" Click="OnOption"/>
                                         <CheckBox x:Name="Borders" Content="Grundstücksgrenzen" Click="OnOption"/>
+                                        <CheckBox x:Name="Textures" Content="Echte Texturen (Straßen, Wege, Höfe)" Click="OnTextures"/>
                                         <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0" Text="Ebenen und Beschriftungen gelten auch im Export. Symbole und Feldnummern nur, wenn du sie dort einschaltest."/>
                                     </StackPanel>
                                     <StackPanel x:Name="StylePage" Margin="0,8,0,16" Visibility="Collapsed">
@@ -495,6 +496,25 @@
                                                 <Button Content="Neu laden" Style="{StaticResource Ghost}" Click="OnReload"/>
                                             </WrapPanel>
                                         </StackPanel>
+                                        <Expander Header="Eigene Texturen" x:Name="TextureSection" IsExpanded="False">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,10" Text="Am besten eine nahtlos kachelbare Textur. Die Atlas-Texturen des Spiels mit Markierungen eignen sich nicht."/>
+                                                <TextBlock Text="Straßen" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock x:Name="RoadTextureName" TextTrimming="CharacterEllipsis" Margin="0,2,0,6"/>
+                                                <WrapPanel Margin="0,0,-8,0">
+                                                    <Button Content="Datei wählen" Tag="road" Click="OnTextureFile"/>
+                                                    <Button x:Name="RoadTextureClear" Content="Entfernen" Tag="road" Style="{StaticResource Ghost}" Click="OnTextureClear"/>
+                                                </WrapPanel>
+                                                <Slider x:Name="RoadTextureMetres" Minimum="2" Maximum="40" ValueChanged="OnSlider" AutomationProperties.Name="Kachelgröße Straßen" Margin="0,0,0,12"/>
+                                                <TextBlock Text="Feldwege" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock x:Name="TrackTextureName" TextTrimming="CharacterEllipsis" Margin="0,2,0,6"/>
+                                                <WrapPanel Margin="0,0,-8,0">
+                                                    <Button Content="Datei wählen" Tag="track" Click="OnTextureFile"/>
+                                                    <Button x:Name="TrackTextureClear" Content="Entfernen" Tag="track" Style="{StaticResource Ghost}" Click="OnTextureClear"/>
+                                                </WrapPanel>
+                                                <Slider x:Name="TrackTextureMetres" Minimum="2" Maximum="40" ValueChanged="OnSlider" AutomationProperties.Name="Kachelgröße Feldwege"/>
+                                            </StackPanel>
+                                        </Expander>
                                         <Expander Header="Farben" x:Name="ColorSection">
                                             <StackPanel>
                                                 <StackPanel x:Name="ColorList"/>
@@ -650,6 +670,8 @@
                                     <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Auf der Karte zeigen" Click="OnShowFinding" Visibility="{Binding Show}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Ablehnen" ToolTip="Diesen Fund nicht mehr anzeigen" Click="OnIgnoreWay" Visibility="{Binding Dismissable}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <Button DockPanel.Dock="Right" Content="{Binding FixText}" ToolTip="Vorschlag übernehmen (mit Rückgängig widerrufbar)" Click="OnMendWay" Visibility="{Binding Mendable}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                                             <Ellipse Width="10" Height="10" Fill="{Binding Dot}" VerticalAlignment="Top" Margin="0,5,14,0"/>
                                             <StackPanel>
                                                 <TextBlock TextWrapping="Wrap"><Run Text="{Binding Kind, Mode=OneWay}" Foreground="{Binding Dot}"/><Run Text=" · " Foreground="{StaticResource Faint}"/><Run Text="{Binding Title, Mode=OneWay}"/></TextBlock>
@@ -889,6 +911,26 @@
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
+                                        <TextBlock Style="{StaticResource Heading}" Text="3D-Assets (optional)"/>
+                                        <CheckBox x:Name="Assets3D" Content="3D-Assets generieren (GIANTS I3D)" Click="OnAssetOption"/>
+                                        <StackPanel x:Name="AssetSettings" Visibility="Collapsed">
+                                            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,8" Text="Das Straßennetz liegt als flache Modelle (Terrain-Decals, ohne Kollision) auf dem Höhenmodell, in Kacheln von 256 m. Brücken sind noch nicht dabei. Teststücke sind 4 m breit und liegen auf Höhe 0."/>
+                                            <TextBlock x:Name="AssetNetworkHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,8"/>
+                                            <CheckBox x:Name="AssetRoad" Content="Asphaltstraße" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetTrack" Content="Feldweg" Click="OnAssetOption"/>
+                                            <Border Background="{StaticResource Bg0}" CornerRadius="8" Padding="12,9" Margin="0,8,0,12">
+                                                <TextBlock x:Name="AssetTarget" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource Muted}"/>
+                                            </Border>
+                                            <WrapPanel Margin="0,0,0,-8">
+                                                <Button Content="Ordner wählen" Click="OnAssetFolder"/>
+                                                <Button x:Name="AssetNet" Content="Straßennetz exportieren" Tag="net" Click="OnAssetExport"/>
+                                                <Button x:Name="AssetExport" Content="Teststücke exportieren" Style="{StaticResource Ghost}" Click="OnAssetExport"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
                                         <TextBlock Style="{StaticResource Heading}" Text="Zielordner"/>
                                         <Border Background="{StaticResource Bg0}" CornerRadius="8" Padding="12,9" Margin="0,0,0,12">
                                             <TextBlock x:Name="Target" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource Muted}"/>
@@ -1123,30 +1165,23 @@
         <!-- status bar -->
         <Border Grid.Row="2">
             <DockPanel Margin="16,0,16,0">
-                <Border x:Name="Progress" DockPanel.Dock="Right" Width="180" Height="4" CornerRadius="2" Background="{StaticResource Surface2}"
-                        ClipToBounds="True" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Border x:Name="Runner" Width="60" CornerRadius="2" Background="{StaticResource Accent}" HorizontalAlignment="Left">
-                        <Border.RenderTransform><TranslateTransform X="-60"/></Border.RenderTransform>
-                        <Border.Triggers>
-                            <EventTrigger RoutedEvent="Loaded">
-                                <BeginStoryboard><Storyboard RepeatBehavior="Forever">
-                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="-60" To="180" Duration="0:0:1.1"/>
-                                </Storyboard></BeginStoryboard>
-                            </EventTrigger>
-                        </Border.Triggers>
-                    </Border>
-                </Border>
+                <app:LoadingBar x:Name="Progress" DockPanel.Dock="Right" Width="180" Height="6" VerticalAlignment="Center" Visibility="Collapsed"/>
                 <TextBlock x:Name="Status" Text="Bereit." VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
 
         <!-- loading, questions and short messages lie above everything below the title bar -->
         <Grid x:Name="Busy" Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource Veil}" Visibility="Collapsed">
-            <Border Background="{StaticResource Surface1}" CornerRadius="16" Padding="36,28" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="300">
+            <Border Background="{StaticResource Surface1}" CornerRadius="16" Padding="36,28" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="420">
                 <StackPanel>
                     <app:Spinner Width="64" Height="64" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="BusyText" HorizontalAlignment="Center" Margin="0,18,0,0" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="340" FontFamily="{StaticResource UiSemi}"/>
-                    <ItemsControl x:Name="BusySteps" HorizontalAlignment="Center" Margin="0,6,0,0">
+                    <app:LoadingBar x:Name="BusyBar" Width="348" Height="10" Margin="0,18,0,8"/>
+                    <Grid Width="348">
+                        <TextBlock x:Name="BusyStage" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="BusyTime" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <ItemsControl x:Name="BusySteps" HorizontalAlignment="Center" Margin="0,10,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0">

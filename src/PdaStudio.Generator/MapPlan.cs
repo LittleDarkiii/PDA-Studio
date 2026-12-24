@@ -62,15 +62,23 @@ public static class MapGenerator
         network.Tracks();
         network.Civic();
         network.PlaceSites();
+        network.Driveways();
         network.Build();
         progress?.Invoke("Felder und Wälder");
         var land = new LandStage(settings, planner, fine);
         land.Directions(network.Roads);
         land.Run(network);
         network.Roads.AddRange(land.Access);
+        WayTidy.Run(new WorldPlan
+        {
+            Settings = settings, Heights = fine, Rivers = water.Rivers, Lakes = water.Lakes, LakeOf = lakes.Of, LakeGrid = lakes.N,
+            Villages = network.Villages, Roads = network.Roads, Houses = network.Houses, Sites = network.Sites,
+            Fields = land.Fields, Woods = land.Woods,
+        });
         var bridges = Grading.Roads(fine, planner, network.Roads, water.Rivers, gentle);
         Grading.Sites(fine, planner, network.Sites, network.Roads, gentle);
         fine.LimitSlope(0.68f);     // no walls, whatever happened before
+        Grading.Soften(fine, planner, network.Roads, bridges);
         land.DropSteep();
         for (int i = 0; i < fine.H.Length; i++) fine.H[i] = Math.Clamp(fine.H[i], 1, 254);
         return new WorldPlan

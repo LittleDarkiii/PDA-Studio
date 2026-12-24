@@ -16,6 +16,10 @@ public partial class MainWindow
 
     private sealed record FindingRow(string Title, string Why, string Kind, Brush Dot, System.Numerics.Vector2? At)
     {
+        public PdaStudio.Generator.WayFinding? Way { get; init; }
+        public string? FixText => Way?.FixText;
+        public Visibility Mendable => Way?.Fix is null ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility Dismissable => Way is null ? Visibility.Collapsed : Visibility.Visible;
         public Visibility Show => At is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -41,16 +45,36 @@ public partial class MainWindow
         await Run("Karte wird geprüft …", async () =>
         {
             var found = await Task.Run(_session.Check);
+            var ways = await Task.Run(_session.CheckWays);
             int errors = found.Count(f => f.Severity == Severity.Error), warnings = found.Count(f => f.Severity == Severity.Warning);
             int notes = found.Count - errors - warnings;
-            CheckSummary.Text = found.Count == 0 ? "Nichts gefunden."
+            warnings += ways.Count;
+            CheckSummary.Text = found.Count + ways.Count == 0 ? "Nichts gefunden."
                 : $"{errors} Fehler · {warnings} {(warnings == 1 ? "Warnung" : "Warnungen")} · {notes} {(notes == 1 ? "Hinweis" : "Hinweise")}"
-                  + (found.Count > FindingsShown ? $" (gezeigt werden die ersten {FindingsShown})" : "");
-            Findings.ItemsSource = found.Take(FindingsShown).Select(f => new FindingRow(f.Title, f.Why,
+                  + (found.Count + ways.Count > FindingsShown ? $" (gezeigt werden die ersten {FindingsShown})" : "");
+            var sand = (Brush)FindResource("Sand");
+            Findings.ItemsSource = ways.Select(w => new FindingRow(w.Title, w.Why, "Wegenetz", sand, w.At) { Way = w }).Concat(found.Select(f => new FindingRow(f.Title, f.Why,
                 f.Severity switch { Severity.Error => "Fehler", Severity.Warning => "Warnung", _ => "Hinweis" },
                 f.Severity switch { Severity.Error => new SolidColorBrush(Color.FromRgb(0xE5, 0x6B, 0x5C)), Severity.Warning => (Brush)FindResource("Sand"), _ => (Brush)FindResource("Faint") },
-                f.At)).ToList();
+                f.At))).Take(FindingsShown).ToList();
         });
+    }
+
+    private async void OnMendWay(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not FindingRow { Way: { } way }) return;
+        if (!Ready) return;
+        try { _session.MendWay(way); }
+        catch (Exception problem) { _ = ShowError(problem.Message); return; }
+        await Redraw();
+        await ShowFindings();
+    }
+
+    private async void OnIgnoreWay(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not FindingRow { Way: { } way }) return;
+        _session.IgnoreWay(way);
+        await ShowFindings();
     }
 
     private async void OnCheckAgain(object sender, RoutedEventArgs e) => await ShowFindings();

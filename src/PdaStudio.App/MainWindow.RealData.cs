@@ -117,30 +117,41 @@ public partial class MainWindow
         RealLayerCard.Visibility = Visibility.Visible;
         RealModeBox.Visibility = Visibility.Visible;
         RealModeLook.IsChecked = true;
-        RealMap.Inspect = true;
+        RealMap.Mode = ClickMode.Look;
     }
 
     private void OnRealMode(object sender, RoutedEventArgs e)
     {
-        RealMap.Inspect = RealModeLook.IsChecked == true;
-        if (RealMap.Inspect) return;
+        RealMap.Mode = RealModeLook.IsChecked == true ? ClickMode.Look : RealModeProfile.IsChecked == true ? ClickMode.Profile : ClickMode.Move;
+        if (RealMap.Mode == ClickMode.Look) return;
         RealMap.Selected = null;
         RealObject.Visibility = Visibility.Collapsed;
     }
 
     private void ShowObject(GeoPoint point, double reach)
     {
-        if (RealMap.Data is not { } data) return;
-        var (x, z) = new LocalFrame(data.Area.Centre).ToLocal(point);
-        var found = data.At(x, z, reach, RealMap.IsVisible);
+        LocalFeature? found = null;
+        if (RealMap.Data is { } data)
+        {
+            var (x, z) = new LocalFrame(data.Area.Centre).ToLocal(point);
+            found = data.At(x, z, reach, RealMap.IsVisible);
+        }
         RealMap.Selected = found;
-        RealObject.Visibility = found is null ? Visibility.Collapsed : Visibility.Visible;
-        if (found is null) return;
+        var height = HeightAt(point);
+        RealObject.Visibility = found is null && height is null ? Visibility.Collapsed : Visibility.Visible;
+        if (found is null)
+        {
+            if (height is null) return;
+            RealObjectName.Text = "Höhenpunkt";
+            RealObjectFacts.Text = $"Höhe       {height:0.0} m\nOrt        {point}";
+            return;
+        }
         var german = CultureInfo.GetCultureInfo("de-DE");
         var f = found.Source;
         RealObjectName.Text = f.Name.Length > 0 ? f.Name : found.Layer.Name();
         var lines = new List<string> { $"Ebene      {found.Layer.Name()}" };
         lines.Add(found.Layer.IsArea() ? $"Fläche     {found.Area().ToString("N0", german)} m²" : $"Länge      {found.Length().ToString("N0", german)} m");
+        if (height is not null) lines.Add($"Höhe hier  {height.Value.ToString("0.0", german)} m");
         lines.AddRange(f.Tags.Where(t => t.Key != "name").OrderBy(t => t.Key, StringComparer.Ordinal).Take(20).Select(t => $"{t.Key} = {t.Value}"));
         lines.Add($"OSM        {f.Id}");
         RealObjectFacts.Text = string.Join("\n", lines);

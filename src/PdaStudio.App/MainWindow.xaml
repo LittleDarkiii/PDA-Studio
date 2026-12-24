@@ -1186,6 +1186,29 @@
                                     <TextBlock x:Name="RealProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                                 </StackPanel>
                             </Border>
+                            <Border x:Name="RealHeightCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Heading}" Text="Höhenmodell"/>
+                                    <TextBlock x:Name="RealHeightInfo" Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Weltweit frei: Copernicus DEM, 30 m. Es ist ein Oberflächenmodell: Wälder und Häuser zeigen sich als Buckel."/>
+                                    <TextBlock x:Name="RealHeightStale" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#E0A63A" Margin="0,0,0,10" Text="Der Ausschnitt ist geändert. Die gezeigten Höhen gehören zum alten."/>
+                                    <Button x:Name="RealHeightLoad" Content="Höhen laden" Click="OnRealHeights" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0"/>
+                                    <Button x:Name="RealHeightCancel" Content="Abbrechen" Click="OnRealHeightCancel" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0"/>
+                                    <TextBlock x:Name="RealHeightProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                                    <StackPanel x:Name="RealHeightView" Visibility="Collapsed">
+                                        <TextBlock x:Name="RealHeightFacts" FontFamily="{StaticResource Mono}" FontSize="11.5" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,12"/>
+                                        <CheckBox x:Name="RealRelief" Content="Geländebild zeigen" IsChecked="True" Click="OnRealRelief"/>
+                                        <ComboBox x:Name="RealReliefMode" SelectedIndex="0" SelectionChanged="OnRealReliefChanged" Margin="0,0,0,10" AutomationProperties.Name="Art des Geländebilds">
+                                            <ComboBoxItem Content="Höhen"/>
+                                            <ComboBoxItem Content="Steigungen"/>
+                                            <ComboBoxItem Content="Täler und Kuppen"/>
+                                        </ComboBox>
+                                        <CheckBox x:Name="RealContours" Content="Höhenlinien" IsChecked="True" Click="OnRealRelief"/>
+                                        <CheckBox x:Name="RealShade" Content="Schattierung" IsChecked="True" Click="OnRealRelief"/>
+                                        <StackPanel x:Name="RealLegend" Margin="0,0,0,10"/>
+                                        <Button Content="dem.png speichern …" Click="OnRealDem" HorizontalAlignment="Left" Margin="0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                             <Border x:Name="RealLayerCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource Heading}" Text="Ebenen"/>
@@ -1209,7 +1232,17 @@
                             <Border x:Name="RealModeBox" Visibility="Collapsed" Background="{StaticResource Bg0}" CornerRadius="8" Padding="12,8,12,2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12">
                                 <StackPanel>
                                     <RadioButton x:Name="RealModeLook" Content="Klick zeigt Objekte" GroupName="RealMode" Checked="OnRealMode" Foreground="{StaticResource Text}" Margin="0,0,0,6"/>
+                                    <RadioButton x:Name="RealModeProfile" Content="Klick zeichnet ein Höhenprofil" GroupName="RealMode" Checked="OnRealMode" IsEnabled="False" Foreground="{StaticResource Text}" Margin="0,0,0,6"/>
                                     <RadioButton x:Name="RealModeMove" Content="Klick setzt den Ausschnitt" GroupName="RealMode" Checked="OnRealMode" Foreground="{StaticResource Text}" Margin="0,0,0,6"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="RealProfile" Visibility="Collapsed" Background="{StaticResource Bg0}" CornerRadius="8" Padding="14,10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,12,12,28">
+                                <StackPanel Width="520">
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Content="Profil löschen" Click="OnRealProfileClear" Margin="10,0,0,0"/>
+                                        <TextBlock x:Name="RealProfileFacts" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <Canvas x:Name="RealProfileChart" Width="520" Height="110" ClipToBounds="True"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealObject" Visibility="Collapsed" Background="{StaticResource Bg0}" CornerRadius="8" Padding="14,10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" MaxWidth="360">

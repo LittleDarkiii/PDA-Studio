@@ -9,6 +9,8 @@ using PdaStudio.Geo;
 
 namespace PdaStudio.App;
 
+public enum ClickMode { Move, Look, Profile }
+
 /// <summary>A web map to drag and zoom, with the frame of the chosen area on it. A click puts the frame there.</summary>
 public sealed class MapView : FrameworkElement
 {
@@ -66,8 +68,57 @@ public sealed class MapView : FrameworkElement
 
     public bool IsVisible(GeoLayer layer) => !_hidden.Contains(layer);
 
-    /// <summary>A click looks at the objects instead of moving the area.</summary>
-    public bool Inspect { get; set; }
+    /// <summary>What a click does once something is loaded.</summary>
+    public ClickMode Mode { get; set; }
+
+    private ImageSource? _relief;
+    private GeoPoint[] _reliefCorners = [];
+    private (GeoPoint Point, string Text)[] _marks = [];
+    private IReadOnlyList<GeoPoint> _profile = [];
+
+    /// <summary>A picture of the ground, laid over the square with these corners (NW, NE, SE, SW).</summary>
+    public void SetRelief(ImageSource? picture, GeoPoint[] corners, (GeoPoint, string)[] marks)
+    {
+        (_relief, _reliefCorners, _marks) = (picture, corners, marks);
+        InvalidateVisual();
+    }
+
+    public IReadOnlyList<GeoPoint> Profile
+    {
+        get => _profile;
+        set { _profile = value; InvalidateVisual(); }
+    }
+
+    private void DrawRelief(DrawingContext dc)
+    {
+        if (_relief is null) return;
+        Point nw = ScreenOf(_reliefCorners[0]), ne = ScreenOf(_reliefCorners[1]), sw = ScreenOf(_reliefCorners[3]);
+        dc.PushTransform(new MatrixTransform(ne.X - nw.X, ne.Y - nw.Y, sw.X - nw.X, sw.Y - nw.Y, nw.X, nw.Y));
+        dc.PushOpacity(0.72);
+        dc.DrawImage(_relief, new Rect(0, 0, 1, 1));
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private void DrawMarks(DrawingContext dc)
+    {
+        var white = new Pen(Brushes.White, 6) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        var dark = new Pen(new SolidColorBrush(Color.FromRgb(0x11, 0x18, 0x27)), 3) { LineJoin = PenLineJoin.Round };
+        var spots = _profile.Select(ScreenOf).ToArray();
+        for (int i = 1; i < spots.Length; i++) dc.DrawLine(white, spots[i - 1], spots[i]);
+        for (int i = 1; i < spots.Length; i++) dc.DrawLine(dark, spots[i - 1], spots[i]);
+        foreach (var spot in spots) dc.DrawEllipse(Brushes.White, dark, spot, 4, 4);
+        if (_relief is null) return;
+        foreach (var (point, text) in _marks)
+        {
+            var at = ScreenOf(point);
+            var label = new FormattedText(text, CultureInfo.GetCultureInfo("de-DE"), FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12, Brushes.White,
+                VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(0xE0, 0x10, 0x15, 0x14)), null, new Rect(at.X + 7, at.Y - 10, label.Width + 10, label.Height + 4), 4, 4);
+            dc.DrawText(label, new Point(at.X + 12, at.Y - 8));
+            dc.DrawEllipse(Brushes.White, dark, at, 4, 4);
+        }
+    }
 
     /// <summary>A click while inspecting: the spot and how far a way may be from it, in metres.</summary>
     public event Action<GeoPoint, double>? Looked;
@@ -210,7 +261,9 @@ public sealed class MapView : FrameworkElement
         _visible = visible;          // before anything is loaded: a tile asks whether it is still wanted
         foreach (var key in missing) _ = Load(key);
 
+        DrawRelief(dc);
         DrawData(dc);
+        DrawMarks(dc);
         if (Area is not { } area) return;
         void Frame(int size, Pen pen, Brush? fill)
         {
@@ -297,7 +350,7 @@ public sealed class MapView : FrameworkElement
         _down = _last = null;
         ReleaseMouseCapture();
         if (!click || PointAt(e.GetPosition(this)) is not { Valid: true } p) return;
-        if (Inspect && _data is not null) Looked?.Invoke(p, 7 * 156543.03 * Math.Cos(p.Lat * Math.PI / 180) / Math.Pow(2, Zoom));
+        if (Mode != ClickMode.Move) Looked?.Invoke(p, 7 * 156543.03 * Math.Cos(p.Lat * Math.PI / 180) / Math.Pow(2, Zoom));
         else Picked?.Invoke(p);
     }
 }

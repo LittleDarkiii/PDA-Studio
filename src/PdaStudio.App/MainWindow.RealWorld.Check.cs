@@ -54,9 +54,13 @@ public partial class MainWindow
             Check("Karte ohne Störung: " + RealTrouble.Text, RealTroubleBox.Visibility == Visibility.Collapsed);
             Check("Auswahl gemerkt", PdaStudio.Geo.MapArea.Load(AreaFile) is { Size: 3500 });
 
-            // a village, with its data
-            RealQuery.Text = "48.4689, 9.8931";
+            // the test town, with its data
+            RealQuery.Text = "Kröpelin";
             OnRealSearch(this, new RoutedEventArgs());
+            await Task.Delay(500);
+            while (_realBusy) await Task.Delay(200);
+            Check("Teststadt gefunden: " + RealMessage.Text, RealResults.Items.Count > 0);
+            RealResults.SelectedIndex = 0;
             RealSize2.IsChecked = true;
             RealMap.FitArea();
             var loadClock = System.Diagnostics.Stopwatch.StartNew();
@@ -77,6 +81,29 @@ public partial class MainWindow
                 RealMap.Data = null;
                 await LoadData(fresh: false);
                 Check($"Wieder geöffnet aus dem Speicher ({loadClock.Elapsed.TotalSeconds:0.0} s)", RealMap.Data is not null);
+            }
+
+            var heightClock = System.Diagnostics.Stopwatch.StartNew();
+            await LoadHeights();
+            log.Add($"      Höhen: {heightClock.Elapsed.TotalSeconds:0.0} s. {RealHeightProgress.Text}");
+            Check("Höhen geladen", _heights is not null && RealLegend.Children.Count > 2);
+            if (_heights is { } model)
+            {
+                log.Add("      " + RealHeightFacts.Text.Replace("\n", " | "));
+                RealMap.FitArea();
+                var frame = new PdaStudio.Geo.LocalFrame(model.Area.Centre);
+                RealModeProfile.IsChecked = true;
+                AddProfilePoint(frame.FromLocal(-900, 800));
+                AddProfilePoint(frame.FromLocal(0, -100));
+                AddProfilePoint(frame.FromLocal(850, -850));
+                Check("Profil: " + RealProfileFacts.Text, RealProfile.Visibility == Visibility.Visible && RealProfileChart.Children.Count == 1);
+                await Picture("real_hoehen.png");
+                RealHeightView.BringIntoView();
+                await Picture("real_hoehen_werte.png");
+                var saved = await SaveDem(Path.Combine(folder, "dem"));
+                Check("dem.png gespeichert", saved is not null && new FileInfo(Path.Combine(saved, "dem.png")).Length > 10000);
+                var again = await SaveDem(Path.Combine(folder, "dem"));
+                Check("Nichts überschrieben", again is not null && again != saved);
             }
         }
         catch (Exception error)

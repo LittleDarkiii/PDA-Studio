@@ -28,7 +28,9 @@ public partial class MainWindow
         _download = new OsmDownload(Path.Combine(_home, "Geodaten"),
             typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1");
         RealMap.Picked += point => UseArea(point, null);
-        RealMap.Looked += ShowObject;
+        RealMap.Looked += OnRealLooked;
+        _dem = new CopernicusDem(Path.Combine(_home, "Geodaten"),
+            typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1");
         RealMap.Trouble += text =>
         {
             RealTrouble.Text = text;
@@ -48,6 +50,7 @@ public partial class MainWindow
         Dispatcher.BeginInvoke(RealMap.FitArea, System.Windows.Threading.DispatcherPriority.Loaded);
         // what was loaded before is shown again without asking any server
         if (_download.Has(kept)) _ = LoadData(fresh: false);
+        if (_dem.Has(kept)) _ = LoadHeights();
     }
 
     private int? ChosenSize()
@@ -77,7 +80,8 @@ public partial class MainWindow
     {
         RealMap.SetArea(_area);
         RealInfo.Visibility = RealDataCard.Visibility = _area is null ? Visibility.Collapsed : Visibility.Visible;
-        if (_area is not null) ShowDataState();
+        RealHeightCard.Visibility = RealInfo.Visibility;
+        if (_area is not null) { ShowDataState(); ShowHeightState(); }
         if (_area is not { } a) return;
         var german = CultureInfo.GetCultureInfo("de-DE");
         string Km(int metres) => (metres / 1000.0).ToString("0.###", german);

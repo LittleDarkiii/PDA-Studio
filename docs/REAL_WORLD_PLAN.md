@@ -76,3 +76,7 @@ Prüfung mit echten Diensten: `PdaStudio.exe --realworld <Ordner>`.
 ## Version 1.2.0: R2 gebaut
 
 Daten über Overpass in drei Abfragen (Verkehr, Gebäude, Natur), gespeichert in `Geodaten/OSM/<Mitte_Größe>/`. Bei Auslastung zwei neue Versuche. Eine unvollständige Antwort wird nicht behalten. Alternativ `.osm`-Datei (XML, kein `.pbf`). Ebenen ein/aus, Klick zeigt Name, Maße und OSM-Merkmale. Waldweg = Feldweg, dessen Mitte in einem Wald liegt. Geprüft an 2 × 2 km bei Tomerdingen (243 Objekte); 8 × 8 km ist noch nicht geprüft.
+
+## Version 1.3.0: R3 gebaut
+
+Copernicus GLO-30 kachelweise per HTTP-Bereich (kein Konto, keine neue Bibliothek), gespeichert in `Geodaten/Hoehen/`. Raster 1025 x 1025 über dem Ausschnitt, dazwischen kubisch geglättet. Geländebild wie auf der Seite "Gelände", Höhenlinien, höchste und tiefste Stelle, Höhenprofil, Export `dem.png` + `hinweise.txt` (Versatz; heightScale 255, größer nur wenn nötig, im GIANTS Editor noch nicht geprüft). Teststadt: Kröpelin (Mecklenburg-Vorpommern) - damit ist auch das Land für das DGM1 in R4 klar.

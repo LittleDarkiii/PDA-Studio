@@ -12,7 +12,7 @@ public static class HeightModel
     public const float Scale = 255;
 
     /// <summary>A height model as LS25 maps carry it (data/dem.png): 16 bit grey, size + 1 pixels, value = metres / 255 × 65535.</summary>
-    public static byte[] Png(Grid heights)
+    public static byte[] Png(Grid heights, float scale = Scale)
     {
         int n = heights.N;
         using var raw = new MemoryStream();
@@ -22,7 +22,7 @@ public static class HeightModel
             for (int z = 0; z < n; z++)
             {
                 for (int x = 0; x < n; x++)
-                    BinaryPrimitives.WriteUInt16BigEndian(row.AsSpan(1 + x * 2), (ushort)Math.Clamp(MathF.Round(heights[x, z] / Scale * 65535), 0, 65535));
+                    BinaryPrimitives.WriteUInt16BigEndian(row.AsSpan(1 + x * 2), (ushort)Math.Clamp(MathF.Round(heights[x, z] / scale * 65535), 0, 65535));
                 zlib.Write(row);
             }
         }

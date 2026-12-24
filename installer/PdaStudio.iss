@@ -1,6 +1,6 @@
 ; Installer for PDA Studio. Built with installer\build.ps1 (Inno Setup).
 #define App "PDA Studio"
-#define Version "1.2.0"
+#define Version "1.3.0"
 #ifndef Source
   #error Build with installer\build.ps1
 #endif

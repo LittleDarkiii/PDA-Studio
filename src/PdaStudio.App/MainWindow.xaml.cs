@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         BuildEditor();
         BuildGenerator();
         DrawHero();
+        FillThemes();
         Fill();
     }
 

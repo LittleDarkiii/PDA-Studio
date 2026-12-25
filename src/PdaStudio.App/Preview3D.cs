@@ -31,8 +31,8 @@ public sealed class Preview3D : Window
         Title = $"3D-Ansicht: {name}";
         Width = 1100;
         Height = 760;
-        Background = new SolidColorBrush(Color.FromRgb(0x12, 0x16, 0x14));
-        Foreground = Brushes.White;
+        Background = (Brush)FindResource("Bg1");
+        Foreground = (Brush)FindResource("Text");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         _size = plan.Settings.Size;
 

@@ -21,6 +21,7 @@
     <SolidColorBrush x:Key="Shine" Color="#2EFFFFFF"/>
     <SolidColorBrush x:Key="Overlay" Color="#F0171C1A"/>
     <SolidColorBrush x:Key="Veil" Color="#D9080A09"/>
+    <SolidColorBrush x:Key="Hover" Color="#3A3A3A"/>
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="UiSemi">Segoe UI Variable Text Semibold, Segoe UI Semibold</FontFamily>

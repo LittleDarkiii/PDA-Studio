@@ -186,7 +186,7 @@ public partial class MainWindow
                 {
                     Points = [corner[x, y], corner[x + 1, y], corner[x + 1, y + 1], corner[x, y + 1]],
                     Fill = new SolidColorBrush(colour) { Opacity = 0.05 + random.NextDouble() * 0.2 },
-                    Stroke = new SolidColorBrush(Color.FromRgb(0x17, 0x1C, 0x1A)), StrokeThickness = 4, StrokeLineJoin = PenLineJoin.Round,
+                    Stroke = (Brush)FindResource("Surface1"), StrokeThickness = 4, StrokeLineJoin = PenLineJoin.Round,
                 };
                 Contours.Children.Add(parcel);
                 if (_ui.Animations && random.Next(6) == 0)
@@ -200,7 +200,7 @@ public partial class MainWindow
             Data = Geometry.Parse(data), Stroke = new SolidColorBrush(colour), StrokeThickness = width, StrokeEndLineCap = PenLineCap.Round,
         };
         Contours.Children.Add(Line("M90,250 C170,190 220,200 290,140 S420,90 470,40 S540,0 600,-10", Color.FromRgb(0x3A, 0x86, 0xA6), 9));
-        Contours.Children.Add(Line("M60,60 C160,80 240,50 320,96 S460,190 600,170", Color.FromRgb(0xC9, 0xD3, 0xCE), 2.5));
+        Contours.Children.Add(Line("M60,60 C160,80 240,50 320,96 S460,190 600,170", Themes.Current["Muted"], 2.5));
         foreach (var (x, y) in new[] { (318.0, 95.0), (470.0, 180.0), (200.0, 70.0) })
         {
             var pin = new Ellipse { Width = 11, Height = 11, Fill = (Brush)FindResource("Accent"), Stroke = (Brush)FindResource("Text"), StrokeThickness = 2 };

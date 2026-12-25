@@ -20,6 +20,7 @@ public partial class App : Application
             ? own : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PDA Studio");
         // "--bild <folder> <map>": opens the map, saves a picture of every tab and closes (used to check the window)
         var args = e.Args;
+        Themes.Apply(UiSettings.Load(home).Theme);          // before the window takes the colours
         var window = new MainWindow(home);
         window.Show();
         if (args.Length == 3 && args[0] == "--bild") _ = window.TakePictures(args[2], args[1]);

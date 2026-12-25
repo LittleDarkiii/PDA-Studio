@@ -243,7 +243,7 @@ public sealed class MapView : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x1B, 0x22, 0x20)), null, new Rect(RenderSize));
+        dc.DrawRectangle((Brush)FindResource("Surface2"), null, new Rect(RenderSize));
         var (cx, cy) = WebMercator.Pixel(Centre, Zoom);
         double left = Math.Round(cx - ActualWidth / 2), top = Math.Round(cy - ActualHeight / 2);
         int count = 1 << Zoom;

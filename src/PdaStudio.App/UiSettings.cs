@@ -8,6 +8,7 @@ public sealed class UiSettings
 {
     public bool CompactSidebar { get; set; }
     public bool Animations { get; set; } = true;
+    public string Theme { get; set; } = "flurkarte";
 
     private static string File_(string home) => Path.Combine(home, "oberflaeche.json");
 

@@ -105,6 +105,31 @@ public partial class MainWindow
                 var again = await SaveDem(Path.Combine(folder, "dem"));
                 Check("Nichts überschrieben", again is not null && again != saved);
             }
+
+            heightClock.Restart();
+            await LoadDgm();
+            log.Add($"      DGM1: {heightClock.Elapsed.TotalSeconds:0.0} s. {RealHeightProgress.Text}");
+            Check("DGM1 geladen", _heights is { Resolution: 1 });
+            if (_heights is { Resolution: 1 } fine)
+            {
+                log.Add("      " + RealHeightFacts.Text.Replace("\n", " | "));
+                RealMap.FitArea();
+                var frame = new PdaStudio.Geo.LocalFrame(fine.Area.Centre);
+                RealModeProfile.IsChecked = true;
+                AddProfilePoint(frame.FromLocal(-900, 800));
+                AddProfilePoint(frame.FromLocal(0, -100));
+                AddProfilePoint(frame.FromLocal(850, -850));
+                log.Add("      " + RealProfileFacts.Text);
+                RealHeightView.BringIntoView();
+                await Picture("real_dgm.png");
+                var saved = await SaveDem(Path.Combine(folder, "dgm"));
+                Check("dem.png aus DGM1", saved is not null);
+                heightClock.Restart();
+                var area = _area!;
+                _heights = null;
+                await ReopenHeights(area);
+                Check($"DGM1 öffnet wieder ({heightClock.Elapsed.TotalSeconds:0.0} s)", _heights is { Resolution: 1 });
+            }
         }
         catch (Exception error)
         {

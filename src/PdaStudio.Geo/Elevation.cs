@@ -6,12 +6,11 @@ using System.Text.Json;
 namespace PdaStudio.Geo;
 
 /// <summary>
-/// Real heights in metres above sea level over the square of the height model: <see cref="Points"/> per side,
+/// Real heights in metres above sea level over the square of the height model: <see cref="Side"/> points per side,
 /// edges included, row by row from north to south.
 /// </summary>
 public sealed class ElevationModel
 {
-    public const int Points = 1025;
     public required MapArea Area { get; init; }
     public required float[] Heights { get; init; }
     public required string Source { get; init; }
@@ -19,8 +18,43 @@ public sealed class ElevationModel
     public required double Resolution { get; init; }
     public required string Recorded { get; init; }
     public required DateTime Loaded { get; init; }
+    /// <summary>The line that names the source, for whoever publishes a map.</summary>
+    public string Credit { get; init; } = "";
 
-    public double Spacing => Area.TerrainSize / (double)(Points - 1);
+    public int Side => (int)Math.Round(Math.Sqrt(Heights.Length));
+    public double Spacing => Area.TerrainSize / (double)(Side - 1);
+
+    /// <summary>A detailed model is kept as it was calculated, so it opens again without its files.</summary>
+    public void Save(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using (var to = new BinaryWriter(File.Create(path + ".teil")))
+        {
+            to.Write(Source); to.Write(Recorded); to.Write(Credit); to.Write(Resolution); to.Write(Loaded.Ticks); to.Write(Heights.Length);
+            var bytes = new byte[Heights.Length * 4];
+            Buffer.BlockCopy(Heights, 0, bytes, 0, bytes.Length);
+            to.Write(bytes);
+        }
+        File.Move(path + ".teil", path, overwrite: true);
+    }
+
+    public static ElevationModel Open(string path, MapArea area)
+    {
+        using var from = new BinaryReader(File.OpenRead(path));
+        string source = from.ReadString(), recorded = from.ReadString(), credit = from.ReadString();
+        double resolution = from.ReadDouble();
+        var loaded = new DateTime(from.ReadInt64());
+        int count = from.ReadInt32();
+        if (count is < 4 or > 4097 * 4097) throw new InvalidDataException("Die gespeicherten Höhen sind beschädigt.");
+        var bytes = from.ReadBytes(count * 4);
+        if (bytes.Length != count * 4) throw new InvalidDataException("Die gespeicherten Höhen sind unvollständig.");
+        var heights = new float[count];
+        Buffer.BlockCopy(bytes, 0, heights, 0, bytes.Length);
+        return new ElevationModel
+        {
+            Area = area, Heights = heights, Source = source, Recorded = recorded, Credit = credit, Resolution = resolution, Loaded = loaded,
+        };
+    }
     public float Lowest => Heights.Min();
     public float Highest => Heights.Max();
     public double Mean => Heights.Average(h => (double)h);
@@ -28,11 +62,13 @@ public sealed class ElevationModel
     /// <summary>Height at a place in metres from the centre (X east, Z south).</summary>
     public float At(double x, double z)
     {
-        double fx = Math.Clamp((x + Area.TerrainSize / 2.0) / Spacing, 0, Points - 1), fz = Math.Clamp((z + Area.TerrainSize / 2.0) / Spacing, 0, Points - 1);
-        int x0 = Math.Min((int)fx, Points - 2), z0 = Math.Min((int)fz, Points - 2);
+        int n = Side;
+        double spacing = Area.TerrainSize / (double)(n - 1);
+        double fx = Math.Clamp((x + Area.TerrainSize / 2.0) / spacing, 0, n - 1), fz = Math.Clamp((z + Area.TerrainSize / 2.0) / spacing, 0, n - 1);
+        int x0 = Math.Min((int)fx, n - 2), z0 = Math.Min((int)fz, n - 2);
         float tx = (float)(fx - x0), tz = (float)(fz - z0);
-        float top = Heights[z0 * Points + x0] * (1 - tx) + Heights[z0 * Points + x0 + 1] * tx;
-        float bottom = Heights[(z0 + 1) * Points + x0] * (1 - tx) + Heights[(z0 + 1) * Points + x0 + 1] * tx;
+        float top = Heights[z0 * n + x0] * (1 - tx) + Heights[z0 * n + x0 + 1] * tx;
+        float bottom = Heights[(z0 + 1) * n + x0] * (1 - tx) + Heights[(z0 + 1) * n + x0 + 1] * tx;
         return top * (1 - tz) + bottom * tz;
     }
 
@@ -50,6 +86,7 @@ public sealed class ElevationModel
 /// <summary>Copernicus DEM GLO-30 from the open data store at AWS; only the parts around the map are fetched.</summary>
 public sealed class CopernicusDem : IDisposable
 {
+    public const int Points = 1025;
     public const string SourceName = "Copernicus DEM GLO-30 (ESA), Oberflächenmodell";
     public const string Credit = "Höhen: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 und © Airbus Defence and Space GmbH 2014-2018, "
                                  + "bereitgestellt im Rahmen von COPERNICUS durch die Europäische Union und die ESA.";
@@ -81,10 +118,10 @@ public sealed class CopernicusDem : IDisposable
     public async Task<ElevationModel> Load(MapArea area, IProgress<string>? progress = null, CancellationToken cancel = default)
     {
         var kept = Kept(area);
-        if (File.Exists(kept) && new FileInfo(kept).Length == ElevationModel.Points * ElevationModel.Points * 4)
+        if (File.Exists(kept) && new FileInfo(kept).Length == Points * Points * 4)
         {
             var bytes = await File.ReadAllBytesAsync(kept, cancel);
-            var values = new float[ElevationModel.Points * ElevationModel.Points];
+            var values = new float[Points * Points];
             Buffer.BlockCopy(bytes, 0, values, 0, bytes.Length);
             return Model(area, values, File.GetLastWriteTime(kept));
         }
@@ -110,7 +147,7 @@ public sealed class CopernicusDem : IDisposable
 
     private static ElevationModel Model(MapArea area, float[] heights, DateTime loaded) => new()
     {
-        Area = area, Heights = heights, Source = SourceName, Resolution = 30, Recorded = "Radaraufnahmen 2011–2015", Loaded = loaded,
+        Area = area, Heights = heights, Source = SourceName, Resolution = 30, Recorded = "Radaraufnahmen 2011–2015", Loaded = loaded, Credit = Credit,
     };
 
     private sealed record Part(GeoTiff File, Dictionary<(int, int), float[]> Tiles)
@@ -163,7 +200,7 @@ public sealed class CopernicusDem : IDisposable
     /// <summary>Smooth values between the samples of the source (Catmull-Rom in both directions).</summary>
     private static float[] Sample(MapArea area, Dictionary<(int Lat, int Lon), Part> parts)
     {
-        const int n = ElevationModel.Points;
+        const int n = Points;
         var frame = new LocalFrame(area.Centre);
         var heights = new float[n * n];
         double half = area.TerrainSize / 2.0, spacing = area.TerrainSize / (double)(n - 1);

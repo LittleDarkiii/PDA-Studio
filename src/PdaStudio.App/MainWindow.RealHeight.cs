@@ -19,6 +19,7 @@ namespace PdaStudio.App;
 public partial class MainWindow
 {
     private CopernicusDem? _dem;
+    private Dgm1? _dgm;
     private ElevationModel? _heights;
     private CancellationTokenSource? _loadingHeights;
     private readonly List<GeoPoint> _profile = [];
@@ -31,23 +32,73 @@ public partial class MainWindow
     private void ShowHeightState()
     {
         RealHeightStale.Visibility = _heights is not null && !SameGround(_area) ? Visibility.Visible : Visibility.Collapsed;
-        RealHeightLoad.IsEnabled = !SameGround(_area);
+        RealHeightLoad.IsEnabled = !SameGround(_area) || _heights!.Resolution < 30;
+        if (_area is null || _dgm is null) return;
+        int missing = _dgm.Missing(_area);
+        RealDgmLoad.Visibility = Dgm1.Offered(_area) ? Visibility.Visible : Visibility.Collapsed;
+        RealDgmLoad.IsEnabled = !SameGround(_area) || _heights!.Resolution >= 30;
+        RealDgmLoad.Content = missing == 0 ? "DGM1 laden" : $"DGM1 laden ({(missing * Dgm1.MegabytesPerTile).ToString("N0", German)} MB)";
     }
 
     private async void OnRealHeights(object sender, RoutedEventArgs e) => await LoadHeights();
     private void OnRealHeightCancel(object sender, RoutedEventArgs e) => _loadingHeights?.Cancel();
 
-    private async Task LoadHeights()
+    private async void OnRealDgm(object sender, RoutedEventArgs e) => await LoadDgm();
+
+    private string KeptDetail(MapArea area) => System.IO.Path.Combine(_home, "Geodaten", "Hoehen", "Karten",
+        string.Create(CultureInfo.InvariantCulture, $"{area.Centre.Lat:0.00000}_{area.Centre.Lon:0.00000}_{area.TerrainSize}.dgm"));
+
+    /// <summary>What was used last for this area: the detailed model if there is one.</summary>
+    private Task ReopenHeights(MapArea area)
     {
-        if (_area is not { } area || _dem is null || _loadingHeights is not null) return;
+        if (File.Exists(KeptDetail(area)))
+            return Heights((_, cancel) => Task.Run(() => ElevationModel.Open(KeptDetail(area), area), cancel), keep: false);
+        return _dem!.Has(area) ? LoadHeights() : Task.CompletedTask;
+    }
+
+    private Task LoadHeights()
+    {
+        if (_area is not { } area || _dem is null) return Task.CompletedTask;
+        return Heights(async (progress, cancel) =>
+        {
+            var model = await _dem.Load(area, progress, cancel);
+            // asked for on purpose: from now on this one opens again
+            File.Delete(KeptDetail(area));
+            return model;
+        }, keep: false);
+    }
+
+    private Task LoadDgm()
+    {
+        if (_area is not { } area || _dgm is null) return Task.CompletedTask;
+        return Heights((progress, cancel) => _dgm.Load(area, progress, cancel), keep: true);
+    }
+
+    private async void OnRealDgmFiles(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "DGM1-Dateien (alle Kacheln des Ausschnitts)", Filter = "GeoTIFF (*.tif;*.tiff)|*.tif;*.tiff", Multiselect = true };
+        if (dialog.ShowDialog(this) == true) await OpenDgmFiles(dialog.FileNames);
+    }
+
+    private Task OpenDgmFiles(string[] files)
+    {
+        if (_area is not { } area) return Task.CompletedTask;
+        return Heights((progress, cancel) => Dgm1.Build(area, files, "DGM1 aus eigenen Dateien", $"{files.Length} Datei(en)",
+            "Höhen: Quellenangabe der Stelle, von der deine DGM1-Dateien stammen (siehe deren Lizenz).", progress, cancel), keep: true);
+    }
+
+    private async Task Heights(Func<IProgress<string>, CancellationToken, Task<ElevationModel>> load, bool keep)
+    {
+        if (_area is not { } area || _loadingHeights is not null) return;
         using var cancel = _loadingHeights = new CancellationTokenSource();
-        RealHeightLoad.Visibility = Visibility.Collapsed;
+        RealHeightButtons.Visibility = Visibility.Collapsed;
         RealHeightCancel.Visibility = Visibility.Visible;
         bool done = false;
         var progress = new Progress<string>(text => { if (!done) RealHeightProgress.Text = text; });
         try
         {
-            var model = await _dem.Load(area, progress, cancel.Token);
+            var model = await load(progress, cancel.Token);
+            if (keep) await Task.Run(() => model.Save(KeptDetail(area)));
             done = true;
             RealHeightProgress.Text = "";
             await ShowHeights(model);
@@ -57,7 +108,8 @@ public partial class MainWindow
             done = true;
             RealHeightProgress.Text = cancel.IsCancellationRequested ? "Abgebrochen." : "Der Server hat zu lange nicht geantwortet.";
         }
-        catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException
+                                      or ArgumentException or OverflowException or KeyNotFoundException or OutOfMemoryException)
         {
             done = true;
             RealHeightProgress.Text = "Nicht geladen: " + (error is HttpRequestException { StatusCode: null }
@@ -66,7 +118,7 @@ public partial class MainWindow
         finally
         {
             _loadingHeights = null;
-            RealHeightLoad.Visibility = Visibility.Visible;
+            RealHeightButtons.Visibility = Visibility.Visible;
             RealHeightCancel.Visibility = Visibility.Collapsed;
             ShowHeightState();
         }
@@ -77,7 +129,7 @@ public partial class MainWindow
         _heights = model;
         OnRealProfileClear(this, new RoutedEventArgs());
         var (offset, scale) = model.ForGame();
-        RealHeightFacts.Text = $"Quelle       {model.Source}\nRaster       {model.Resolution:0} m (dazwischen berechnet)\nStand        {model.Recorded}\n"
+        RealHeightFacts.Text = $"Quelle       {model.Source}\nRaster       {model.Resolution:0.#} m, gerechnet alle {model.Spacing.ToString("0.#", German)} m\nStand        {model.Recorded}\n"
             + $"Geladen      {model.Loaded:dd.MM.yyyy}\nTiefste      {model.Lowest.ToString("N1", German)} m\nHöchste      {model.Highest.ToString("N1", German)} m\n"
             + $"Mittel       {model.Mean.ToString("N1", German)} m\nUnterschied  {(model.Highest - model.Lowest).ToString("N1", German)} m\n"
             + $"Für die Map  heightScale {scale:0}, Höhe − {offset:0} m";
@@ -89,7 +141,7 @@ public partial class MainWindow
     }
 
     private static Terrain AsTerrain(ElevationModel m) =>
-        new() { Width = ElevationModel.Points, Height = ElevationModel.Points, Heights = m.Heights, Size = m.Area.TerrainSize };
+        new() { Width = m.Side, Height = m.Side, Heights = m.Heights, Size = m.Area.TerrainSize };
 
     private async void OnRealRelief(object sender, RoutedEventArgs e) => await DrawRelief();
     private async void OnRealReliefChanged(object sender, SelectionChangedEventArgs e) => await DrawRelief();
@@ -114,8 +166,8 @@ public partial class MainWindow
         var frame = new LocalFrame(model.Area.Centre);
         (GeoPoint, string) Mark(int index, string sign)
         {
-            double x = index % ElevationModel.Points * model.Spacing - model.Area.TerrainSize / 2.0;
-            double z = index / ElevationModel.Points * model.Spacing - model.Area.TerrainSize / 2.0;
+            double x = index % model.Side * model.Spacing - model.Area.TerrainSize / 2.0;
+            double z = index / model.Side * model.Spacing - model.Area.TerrainSize / 2.0;
             return (frame.FromLocal(x, z), $"{sign} {model.Heights[index].ToString("N0", German)} m");
         }
         RealMap.SetRelief(Load(view.Png), corners,
@@ -246,7 +298,7 @@ public partial class MainWindow
                     2. Beim Terrain heightScale auf {scale:0} stellen.
 
                     Wer die Map weitergibt, nennt die Quelle:
-                    {CopernicusDem.Credit}
+                    {model.Credit}
                     """);
             });
             RealHeightProgress.Text = "Gespeichert in " + folder;

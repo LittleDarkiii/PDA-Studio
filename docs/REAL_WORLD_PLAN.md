@@ -80,3 +80,7 @@ Daten über Overpass in drei Abfragen (Verkehr, Gebäude, Natur), gespeichert in
 ## Version 1.3.0: R3 gebaut
 
 Copernicus GLO-30 kachelweise per HTTP-Bereich (kein Konto, keine neue Bibliothek), gespeichert in `Geodaten/Hoehen/`. Raster 1025 x 1025 über dem Ausschnitt, dazwischen kubisch geglättet. Geländebild wie auf der Seite "Gelände", Höhenlinien, höchste und tiefste Stelle, Höhenprofil, Export `dem.png` + `hinweise.txt` (Versatz; heightScale 255, größer nur wenn nötig, im GIANTS Editor noch nicht geprüft). Teststadt: Kröpelin (Mecklenburg-Vorpommern) - damit ist auch das Land für das DGM1 in R4 klar.
+
+## Version 1.4.0: R4 gebaut
+
+DGM1 Mecklenburg-Vorpommern automatisch: 2-km-GeoTIFF-Kacheln (`dgm1_33_<Ost>_<Nord>_2_gtiff.tif`, 16 MB, UTM33, 32 Bit, unkomprimiert) vom Downloaddienst der Landesvermessung (ATOM_MV_DGM), Lizenz CC BY 4.0, Nennung "© GeoBasis-DE/M-V (Jahr)". Andere Länder: eigene GeoTIFF-Dateien (UTM) öffnen; XYZ wird noch nicht gelesen. Geländemodell mit 1 m bis 4 km Kantenlänge, darüber gröber. Kacheln in `Geodaten/Hoehen/DGM1`, berechnetes Modell in `Geodaten/Hoehen/Karten/*.dgm`. Geprüft: Kröpelin 2 x 2 km (4 Kacheln, 33-92 m).

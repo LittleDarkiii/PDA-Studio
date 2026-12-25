@@ -31,6 +31,8 @@ public partial class MainWindow
         RealMap.Looked += OnRealLooked;
         _dem = new CopernicusDem(Path.Combine(_home, "Geodaten"),
             typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1");
+        _dgm = new Dgm1(Path.Combine(_home, "Geodaten"),
+            typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1");
         RealMap.Trouble += text =>
         {
             RealTrouble.Text = text;
@@ -50,7 +52,7 @@ public partial class MainWindow
         Dispatcher.BeginInvoke(RealMap.FitArea, System.Windows.Threading.DispatcherPriority.Loaded);
         // what was loaded before is shown again without asking any server
         if (_download.Has(kept)) _ = LoadData(fresh: false);
-        if (_dem.Has(kept)) _ = LoadHeights();
+        _ = ReopenHeights(kept);
     }
 
     private int? ChosenSize()

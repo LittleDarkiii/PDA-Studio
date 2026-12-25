@@ -1189,9 +1189,13 @@
                             <Border x:Name="RealHeightCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource Heading}" Text="Höhenmodell"/>
-                                    <TextBlock x:Name="RealHeightInfo" Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Weltweit frei: Copernicus DEM, 30 m. Es ist ein Oberflächenmodell: Wälder und Häuser zeigen sich als Buckel."/>
+                                    <TextBlock x:Name="RealHeightInfo" Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Weltweit frei: Copernicus DEM, 30 m, mit Wäldern und Häusern als Buckel. Genau und glatt ist das DGM1 (1 m): automatisch für Mecklenburg-Vorpommern, sonst aus Dateien deiner Landesvermessung."/>
                                     <TextBlock x:Name="RealHeightStale" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#E0A63A" Margin="0,0,0,10" Text="Der Ausschnitt ist geändert. Die gezeigten Höhen gehören zum alten."/>
-                                    <Button x:Name="RealHeightLoad" Content="Höhen laden" Click="OnRealHeights" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0"/>
+                                    <WrapPanel x:Name="RealHeightButtons">
+                                        <Button x:Name="RealHeightLoad" Content="Höhen laden (30 m)" Click="OnRealHeights" Style="{StaticResource Primary}"/>
+                                        <Button x:Name="RealDgmLoad" Content="DGM1 laden" Click="OnRealDgm" Visibility="Collapsed"/>
+                                        <Button x:Name="RealDgmFiles" Content="DGM1-Dateien öffnen" Click="OnRealDgmFiles"/>
+                                    </WrapPanel>
                                     <Button x:Name="RealHeightCancel" Content="Abbrechen" Click="OnRealHeightCancel" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0"/>
                                     <TextBlock x:Name="RealHeightProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                                     <StackPanel x:Name="RealHeightView" Visibility="Collapsed">

@@ -132,3 +132,112 @@ public class ElevationTests
         Assert.Equal("Copernicus_DSM_COG_10_S34_00_W059_00_DEM", CopernicusDem.TileName(-34, -59));
     }
 }
+
+public class Dgm1Tests
+{
+    // a plane in UTM metres
+    private static float Plane(double east, double north) => (float)(50 + (east - 288000) * 0.01 + (north - 5996000) * 0.02);
+
+    /// <summary>A file of the same build as the ones of Mecklenburg-Vorpommern: strips, uncompressed, 1 m.</summary>
+    private static byte[] Tile(int eastKm, int northKm)
+    {
+        const int size = 2000;
+        double west = eastKm * 1000, north = northKm * 1000 + size;
+        var file = new MemoryStream();
+        var w = new BinaryWriter(file);
+        w.Write("II"u8); w.Write((ushort)42); w.Write(8);
+        var entries = new List<(int Tag, int Type, int Count, long Value)>
+        {
+            (256, 4, 1, size), (257, 4, 1, size), (258, 3, 1, 32), (259, 3, 1, 1), (273, 4, size, 0), (277, 3, 1, 1),
+            (278, 4, 1, 1), (279, 4, size, 0), (339, 3, 1, 3), (33550, 12, 3, 0), (33922, 12, 6, 0), (34735, 3, 8, 0),
+        };
+        long data = 8 + 2 + entries.Count * 12 + 4;
+        long offsets = data, lengths = offsets + size * 4, scale = lengths + size * 4, tie = scale + 24, keys = tie + 48, pixels = keys + 16;
+        w.Write((ushort)entries.Count);
+        foreach (var (tag, type, count, value) in entries)
+        {
+            w.Write((ushort)tag); w.Write((ushort)type); w.Write(count);
+            w.Write((uint)(tag switch { 273 => offsets, 279 => lengths, 33550 => scale, 33922 => tie, 34735 => keys, _ => value }));
+        }
+        w.Write(0);
+        for (int y = 0; y < size; y++) w.Write((uint)(pixels + y * size * 4));
+        for (int y = 0; y < size; y++) w.Write((uint)(size * 4));
+        foreach (var v in new double[] { 1, 1, 0, 0, 0, 0, west, north, 0 }) w.Write(v);
+        foreach (var v in new ushort[] { 1, 1, 0, 1, 3072, 0, 1, 25833 }) w.Write(v);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++) w.Write(Plane(west + x + 0.5, north - y - 0.5));
+        return file.ToArray();
+    }
+
+    private sealed class Server(Func<string, byte[]?> file) : HttpMessageHandler
+    {
+        public int Tiles;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        {
+            var url = request.RequestUri!.ToString();
+            if (url.Contains("dgm_atom")) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<updated>2025-02-01</updated>") });
+            Tiles++;
+            var data = file(url[(url.LastIndexOf('=') + 1)..]);
+            return Task.FromResult(data is null ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(data) });
+        }
+    }
+
+    [Fact]
+    public void Utm_is_the_coordinate_system_of_the_german_surveys()
+    {
+        // on the central meridian the easting is the false easting
+        Assert.Equal(500000, Utm.From(new GeoPoint(54, 15), 33).East, 0.001);
+        var (east, north) = Utm.From(new GeoPoint(54.072012, 11.793609), 33);
+        Assert.InRange(east, 290000, 291000);
+        Assert.InRange(north, 5_996_000, 5_998_000);
+        var back = Utm.To(east, north, 33);
+        Assert.Equal(54.072012, back.Lat, 6);
+        Assert.Equal(11.793609, back.Lon, 6);
+    }
+
+    [Fact]
+    public async Task Tiles_are_fetched_once_put_together_and_kept()
+    {
+        var folder = Directory.CreateTempSubdirectory("pdadgm").FullName;
+        try
+        {
+            var area = new MapArea(new GeoPoint(54.072012, 11.793609), 2048);
+            var server = new Server(n =>
+            {
+                var parts = n.Split('_');
+                return Tile(int.Parse(parts[2]), int.Parse(parts[3]));
+            });
+            using var dgm = new Dgm1(folder, "1.0", server);
+            int tiles = Dgm1.Tiles(area).Count;
+            Assert.InRange(tiles, 2, 9);
+            Assert.Equal(tiles, dgm.Missing(area));
+            var model = await dgm.Load(area);
+            Assert.Equal(2049, model.Side);
+            var frame = new LocalFrame(area.Centre);
+            foreach (var (x, z) in new[] { (0.0, 0.0), (-1020.0, -1020.0), (1020.0, 1000.0), (333.3, -71.7) })
+            {
+                var (east, north) = Utm.From(frame.FromLocal(x, z), 33);
+                Assert.Equal(Plane(east, north), model.At(x, z), 0.05f);
+            }
+            Assert.Contains("GeoBasis-DE/M-V (2025)", model.Credit);
+            Assert.Equal(0, dgm.Missing(area));
+            await dgm.Load(area);
+            Assert.Equal(tiles, server.Tiles);
+
+            var kept = Path.Combine(folder, "model.dgm");
+            model.Save(kept);
+            var again = ElevationModel.Open(kept, area);
+            Assert.Equal(model.Heights, again.Heights);
+            Assert.Equal(model.Credit, again.Credit);
+
+            var error = await Assert.ThrowsAsync<InvalidDataException>(() =>
+                new Dgm1(folder, "1.0", new Server(_ => null)).Load(new MapArea(new GeoPoint(53.2, 11.0), 2048)));
+            Assert.Contains("nicht ganz in Mecklenburg", error.Message);
+            var half = await Assert.ThrowsAsync<InvalidDataException>(() =>
+                Dgm1.Build(area, [Path.Combine(folder, "Hoehen", "DGM1", Dgm1.Tiles(area)[0])], "", "", ""));
+            Assert.Contains("decken", half.Message);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+}

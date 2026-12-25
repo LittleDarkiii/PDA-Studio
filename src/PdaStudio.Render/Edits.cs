@@ -94,6 +94,8 @@ public sealed class MapEdits
     public Dictionary<string, FieldEdit> Fields { get; set; } = [];
     /// <summary>Roads drawn, changed or removed: applied to a generated map, only a planning layer on an existing one.</summary>
     public List<RoadEdit> Roads { get; set; } = [];
+    /// <summary>Buildings, water and woods of a generated map that the user moved, changed or removed.</summary>
+    public Dictionary<string, AreaEdit> Areas { get; set; } = [];
     /// <summary>The user's own symbols this project uses, so that it needs no library to be drawn.</summary>
     public Dictionary<string, CustomIcon> Icons { get; set; } = [];
     /// <summary>Kind of place (its name) to the id of the symbol all of them get.</summary>

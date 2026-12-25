@@ -55,7 +55,14 @@ public static class HeightModel
         to.Write(word);
     }
 
-    public static string Note(WorldPlan plan) =>
+    public static string Note(WorldPlan plan) => (plan.Settings.Credit is not { } credit ? "" : $"""
+        Echter Ort: {plan.Settings.RealPlace}
+        Wer die Map weitergibt, nennt die Quellen:
+        {credit}
+        Die Umgebung in hintergrund.i3d ist frei erfunden, ebenso der Standort der einzelnen Bäume in den Wäldern.
+
+
+        """) +
         $"""
         Höhenmodell für den GIANTS Editor
 
@@ -64,14 +71,15 @@ public static class HeightModel
         unitsPerPixel:  1
         heightScale:    {Scale:0}
         Höhen:          {plan.Heights.H.Min():0.0} bis {plan.Heights.H.Max():0.0} m
-        Seed:           {plan.Settings.Seed}  ({plan.Settings.Landscape}, {plan.Settings.Waters}, Landwirtschaft {plan.Settings.Agriculture})
+        {(plan.Settings.Credit is null ? $"Seed:           {plan.Settings.Seed}  ({plan.Settings.Landscape}, {plan.Settings.Waters}, Landwirtschaft {plan.Settings.Agriculture})" : "Herkunft:       echte Höhen, siehe oben")}
 
         Ausprobieren:
         1. Eine KOPIE einer Map oder Map-Vorlage mit {plan.Settings.Size} m Kantenlänge anlegen.
         2. In der Kopie die Datei data/dem.png durch diese dem.png ersetzen.
         3. Die Kopie im GIANTS Editor öffnen.
         Objekte, Texturen und Wasser der Vorlage passen nicht zum neuen Gelände. Wasserflächen, Straßen, Häuser, Felder und Wälder
-        sind noch nicht als Objekte enthalten; das Gelände ist für sie aber schon vorbereitet.
+        sind hier nicht als Objekte enthalten; das Gelände ist für sie aber schon vorbereitet. Straßen, Feldwege, Brücken, Bäume,
+        Laternen und Bildstöcke gibt es als eigene I3D-Dateien: in PDA Studio unter Export > 3D-Assets > Straßennetz exportieren.
 
         Umgebung rund um die Karte (hintergrund.i3d):
         1. hintergrund.i3d und hintergrund.png zusammen in einen Ordner der Map kopieren, z. B. maps/background.

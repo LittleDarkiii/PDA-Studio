@@ -332,5 +332,6 @@ public partial class MainWindow
             if (_draft.Count > 1) Line(RoadDesigner.Line(EditOf("", RoadKind.Street, null, 0, _draft)));
             foreach (var p in _draft) Dot(p);
         }
+        DrawArea();
     }
 }

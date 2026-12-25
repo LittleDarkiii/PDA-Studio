@@ -402,6 +402,7 @@ public partial class MainWindow
                 Check("Fundstelle auf der Karte", Marker.Visibility == Visibility.Visible);
             }
             await CheckRoads(Check, Picture);
+            await CheckAreas(Check, Picture);
             // a road that leads nowhere is found, shown with a suggestion, and the suggestion mends it
             var spot = Enumerable.Range(-4, 9).SelectMany(x => Enumerable.Range(-4, 9).Select(z => new System.Numerics.Vector2(x, z) * 180))
                 .FirstOrDefault(at => TryRoad(at));

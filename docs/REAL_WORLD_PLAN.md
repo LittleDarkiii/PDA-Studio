@@ -84,3 +84,29 @@ Copernicus GLO-30 kachelweise per HTTP-Bereich (kein Konto, keine neue Bibliothe
 ## Version 1.4.0: R4 gebaut
 
 DGM1 Mecklenburg-Vorpommern automatisch: 2-km-GeoTIFF-Kacheln (`dgm1_33_<Ost>_<Nord>_2_gtiff.tif`, 16 MB, UTM33, 32 Bit, unkomprimiert) vom Downloaddienst der Landesvermessung (ATOM_MV_DGM), Lizenz CC BY 4.0, Nennung "© GeoBasis-DE/M-V (Jahr)". Andere Länder: eigene GeoTIFF-Dateien (UTM) öffnen; XYZ wird noch nicht gelesen. Geländemodell mit 1 m bis 4 km Kantenlänge, darüber gröber. Kacheln in `Geodaten/Hoehen/DGM1`, berechnetes Modell in `Geodaten/Hoehen/Karten/*.dgm`. Geprüft: Kröpelin 2 x 2 km (4 Kacheln, 33-92 m).
+
+## Version 1.5.0: R5 gebaut
+
+`RealWorldImport` (Generator) macht aus OSM-Daten und Höhenmodell denselben Plan wie der Map Creator; "Als Projekt übernehmen" öffnet ihn im Editor. Wählbar: Straßen, Feld-/Waldwege, Fußwege, Gebäude, Gewässer, Äcker, Wiesen, Wälder. Höhen = 5 m + Höhe über der tiefsten Stelle, ab 244 m Unterschied gestaucht. Grenze 250 Felder und Wälder. Gebäude als Rechtecke; Löcher in Feldern werden nicht ausgespart; keine Höfe/Verkaufsstellen. Geprüft: Kröpelin (301 Wegstücke, 1803 Gebäude, 14 Felder, 2 Wälder, 12 Seen; 3D-Export läuft). Offen: GIANTS Editor; die Wegenetz-Prüfung meldet echte Sackgassen als Warnung.
+
+**Test im GIANTS Editor 10.0.14 (25.12.2026, Kröpelin, Kopie einer 2-km-Map):** `dem.png` mit heightScale 255 an 10 Punkten ohne messbare Abweichung. Bäume, Bildstöcke und die 861 Laternen stehen auf dem Gelände. Die Straßen liegen wie festgelegt flach auf Höhe 0 und damit unter dem Gelände; ihr Verlauf passt von oben zur Karte (Sichtprüfung). Brücken nur rechnerisch geprüft. Nicht im Spiel gefahren.
+
+## Version 1.6.0: R6 gebaut
+
+Neues Werkzeug im PDA-Editor (nur erzeugte Karten): Gebäude verschieben, Länge, Breite, Höhe und Drehung ändern, löschen; Seen und Teiche verschieben, vergrößern, verkleinern, löschen (Bett wird aufgefüllt bzw. neu ausgehoben); Wasserläufe verschieben, Breite, löschen; Wälder verschieben, Größe, löschen (die Bäume darin gehen mit). Die Änderungen stehen im Projekt (`MapEdits.Areas`), die Kartendatei bleibt unverändert (`AreaDesigner`). Grenzen: nichts Neues hinzufügen, keine Umrisse einzelner Punkte ziehen; das alte Bett eines verschobenen Wasserlaufs bleibt im Gelände erzeugter Karten.
+
+Außerdem behoben (seit R5): Bei echten Orten standen Laternen nur 120 m um die Ortsmitte. Jetzt stehen sie dort, wo Häuser höchstens 40 m entfernt sind (Kröpelin: 696 statt 24).
+
+## Version 1.7.0: R7 gebaut
+
+**Importprüfung** (Seite Real World, nach dem Laden): unbrauchbare Objekte, doppelte Gebäude und Wege, Lücken bis 4 m im Straßennetz, Gebäude mit der Mitte auf der Straße (Korrektur aus, weil es Durchfahrten gibt) und Objekte außerhalb des Ausschnitts. „Zeigen“ springt von Fall zu Fall. Korrekturen wirken beim Übernehmen auf eine Kopie, die geladenen Daten bleiben (`ImportCheck`).
+
+**Aktualisieren**: Ist ein Projekt desselben Ausschnitts offen, lassen sich Straßen, Gebäude, Gewässer (mit Gelände), Felder und Wälder einzeln durch neu geladene Daten ersetzen. Es entsteht immer eine Kopie „… aktualisiert“. Änderungen wandern zu dem Objekt, das an derselben Stelle steht; was nicht mehr passt, wird vorher genannt. Geänderte Straßen ohne Gegenstück bleiben als eigene Straßen (`PlanUpdate`). Grenzen: Neue Höhen kommen nur zusammen mit „Gewässer (mit Gelände)“; die Versionen des alten Projekts bleiben beim alten Projekt.
+
+## Version 1.8.0: R8 gebaut
+
+**3D-Ansicht** (Export und Gelände, nur erzeugte Karten und echte Orte): Gelände aus dem Höhenmodell mit dem Kartenbild, Häuser als Blöcke mit Satteldach, Bäume als Kegel; drehen, verschieben, zoomen, Höhen bis 5-fach überzeichnen (`Preview3D`, ohne neue Bibliothek). Reine Ansicht.
+
+**Quellentext:** bei echten Orten auf der Export-Seite (mit "Text kopieren") und als `PDAStudio_quellen.txt` neben PNG, DDS, Blueprint, Kartendaten und 3D-Assets. `hinweise.txt` nennt jetzt den Weg zu den 3D-Assets.
+
+**Export für den GIANTS Editor:** unverändert `dem.png`, Hintergrund, Plan und I3D-Dateien. Kröpelin: 696 Laternen, 424 Bäume und 6 Bildstöcke rechnerisch gegen die exportierte `dem.png` geprüft (höchstens 2 mm Abweichung). Nach R8 nicht erneut im GIANTS Editor geöffnet. Häuser werden nicht als 3D-Objekte exportiert.

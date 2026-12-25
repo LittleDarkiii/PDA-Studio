@@ -296,6 +296,9 @@ public partial class MainWindow : Window
     private void ShowAssets()
     {
         var p = _session.Project;
+        View3DButton.Visibility = View3DTerrain.Visibility = p.Generated && _session.Plan is not null ? Visibility.Visible : Visibility.Collapsed;
+        SourcesText.Text = _session.Sources ?? "";
+        SourcesCard.Visibility = _session.Sources is null ? Visibility.Collapsed : Visibility.Visible;
         (Assets3D.IsChecked, AssetRoad.IsChecked, AssetTrack.IsChecked) = (p.Assets3D, p.AssetRoad, p.AssetTrack);
         AssetBridge.IsChecked = p.AssetBridge;
         (AssetTrees.IsChecked, AssetLamps.IsChecked, AssetShrines.IsChecked) = (p.AssetTrees, p.AssetLamps, p.AssetShrines);
@@ -342,6 +345,7 @@ public partial class MainWindow : Window
             int? kept = null;
             await Run("3D-Assets werden geschrieben …", async () => kept = await Task.Run(prepared.Write));
             if (kept is null) return;
+            _session.WriteSources(_session.AssetTargetFolder!);
             var notes = prepared.Notes.ToList();
             if (kept > 0) notes.Add(kept == 1 ? "1 Datei war unverändert" : $"{kept} Dateien waren unverändert");
             Status.Text = $"Gespeichert in {_session.AssetTargetFolder}" + (notes.Count > 0 ? " · " + string.Join(" · ", notes) : "");
@@ -394,13 +398,43 @@ public partial class MainWindow : Window
             Busy.Visibility = Visibility.Visible;
         }
         var written = await Task.Run(write);
+        _session.WriteSources(Path.GetDirectoryName(written)!);
         Status.Text = $"Exportiert: {written}";
         Say($"Fertig exportiert: {System.IO.Path.GetFileName(written)}");
     });
 
+    private void OnCopySources(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(SourcesText.Text);
+            Status.Text = "Quellenangabe kopiert.";
+        }
+        catch (System.Runtime.InteropServices.ExternalException) { Status.Text = "Die Zwischenablage ist gerade belegt. Bitte noch einmal."; }
+    }
+
+    private async void On3DView(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _session.Plan is not { } plan) return;
+        Preview3D? view = await Build3D(plan);
+        view?.Show();
+    }
+
+    private async Task<Preview3D?> Build3D(PdaStudio.Generator.WorldPlan plan)
+    {
+        Preview3D? view = null;
+        await Run("3D-Ansicht wird gebaut …", async () =>
+        {
+            var picture = Load(await Task.Run(() => _session.RenderExport(4096)));
+            view = new Preview3D(plan, picture, System.IO.Path.GetFileNameWithoutExtension(_session.ProjectPath!)) { Owner = this };
+        });
+        return view;
+    }
+
     private async void OnMapData(object sender, RoutedEventArgs e) => await Run("Daten für den GIANTS Editor werden geschrieben …", async () =>
     {
         var folder = await Task.Run(_session.ExportMapData);
+        _session.WriteSources(folder);
         Status.Text = $"Exportiert: {folder}";
         Say($"Fertig exportiert: {Path.GetFileName(folder)}");
     });

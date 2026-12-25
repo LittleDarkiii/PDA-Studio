@@ -33,6 +33,12 @@ public sealed record GeneratorSettings
     public int Places { get; init; }
     /// <summary>Number of farms; 0 follows the map size.</summary>
     public int Farms { get; init; }
+    /// <summary>The name of the real place a map was made from; such a map cannot be generated again from its seed.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RealPlace { get; init; }
+    /// <summary>The sources of a real map, which whoever publishes it has to name.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Credit { get; init; }
 
     public void Check()
     {

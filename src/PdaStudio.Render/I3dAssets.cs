@@ -31,6 +31,8 @@ public static class I3dAssets
         public IReadOnlyList<Vector2> Trees { get; init; } = [];
         public IReadOnlyList<Village> Villages { get; init; } = [];
         public IReadOnlyList<House> Houses { get; init; } = [];
+        /// <summary>Lamps wherever houses stand beside a street, instead of inside the village areas.</summary>
+        public bool LampsAtHouses { get; init; }
     }
 
     public static string FileName(AssetKind kind, bool network = false) => (kind, network) switch

@@ -26,6 +26,7 @@ public partial class MainWindow
         RealStale.Visibility = data is not null && !same ? Visibility.Visible : Visibility.Collapsed;
         RealFresh.Visibility = _download.Has(_area) ? Visibility.Visible : Visibility.Collapsed;
         RealLoad.IsEnabled = !same;
+        ShowTakeState();
     }
 
     private async void OnRealLoad(object sender, RoutedEventArgs e) => await LoadData(fresh: false);
@@ -96,6 +97,8 @@ public partial class MainWindow
     private void ShowData(GeoData data)
     {
         RealMap.Data = data;
+        ShowFindings(data);
+        ShowTakeState();
         RealObject.Visibility = Visibility.Collapsed;
         var german = CultureInfo.GetCultureInfo("de-DE");
         var counts = data.Features.GroupBy(f => f.Layer).ToDictionary(g => g.Key, g => g.Count());

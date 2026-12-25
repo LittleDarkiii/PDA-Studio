@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\PdaStudio.Core\PdaStudio.Core.csproj" />
+    <ProjectReference Include="..\PdaStudio.Geo\PdaStudio.Geo.csproj" />
   </ItemGroup>
 </Project>

@@ -130,6 +130,96 @@ public partial class MainWindow
                 await ReopenHeights(area);
                 Check($"DGM1 öffnet wieder ({heightClock.Elapsed.TotalSeconds:0.0} s)", _heights is { Resolution: 1 });
             }
+
+            RealTakeCard.BringIntoView();
+            await Picture("real_uebernahme.png");
+            Check("Übernahme möglich", CanTake);
+            if (CanTake)
+            {
+                heightClock.Restart();
+                await TakeReal();
+                while (_busy) await Task.Delay(200);
+                log.Add($"      Übernahme: {heightClock.Elapsed.TotalSeconds:0.0} s. {RealTakeProgress.Text.Replace("\n", " | ")}");
+                Check("Projekt im Editor geöffnet: " + Status.Text, _session.Project.Generated && _session.Model is not null && Tabs.SelectedItem == PageEditor);
+                await Picture("real_projekt.png");
+                await CheckAreas(Check, Picture);
+                heightClock.Restart();
+                var view = await Build3D(_session.Plan!);
+                Check($"3D-Ansicht gebaut ({heightClock.Elapsed.TotalSeconds:0.0} s, {view?.Triangles:N0} Dreiecke)", view is { Triangles: > 100_000 });
+                if (view is not null)
+                {
+                    view.Show();
+                    async Task Shot(string file)
+                    {
+                        await Task.Delay(1500);
+                        var content = (FrameworkElement)view.Content;
+                        var shot = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                        shot.Render(content);
+                        var png = new PngBitmapEncoder();
+                        png.Frames.Add(BitmapFrame.Create(shot));
+                        using var stream = File.Create(Path.Combine(folder, file));
+                        png.Save(stream);
+                    }
+                    await Shot("real_3d.png");
+                    view.Zoom(0.2);
+                    view.Orbit(35, -12);
+                    await Shot("real_3d_nah.png");
+                    view.Close();
+                }
+                Tabs.SelectedItem = PageExport;
+                await Task.Delay(400);
+                Check("Quellenangabe gezeigt", SourcesCard.Visibility == Visibility.Visible && SourcesText.Text.Contains("OpenStreetMap"));
+                await Picture("real_export.png");
+                Tabs.SelectedItem = PageEditor;
+
+                // import check and update: a changed building survives new data
+                var projects = _session.ProjectPath;
+                var key = _session.Areas().First(a => a.Kind == PdaStudio.Generator.AreaItemKind.House).Key;
+                _session.ChangeArea(key, a => a.Height = 14);
+                Tabs.SelectedItem = PageRealWorld;
+                await Task.Delay(300);
+                Check($"Importprüfung zeigt {RealFindings.Children.Count} Punkte, {_fixes.Count} korrigierbar", RealCheckCard.Visibility == Visibility.Visible);
+                RealCheckCard.BringIntoView();
+                await Picture("real_pruefung.png");
+                foreach (var finding in PdaStudio.Generator.ImportCheck.Run(RealMap.Data!))
+                    log.Add($"      {finding.Title}: {finding.Cases.Count}");
+                if (RealFindings.Children.Count > 0)
+                {
+                    var found = PdaStudio.Generator.ImportCheck.Run(RealMap.Data!)[0];
+                    ShowCase(RealMap.Data!, found.Cases[0]);
+                    await Picture("real_fund.png");
+                }
+                Check("Aktualisieren wird angeboten", RealUpdateCard.Visibility == Visibility.Visible && RealUpdate.IsEnabled);
+                RealUpdateCard.BringIntoView();
+                await Picture("real_update.png");
+                heightClock.Restart();
+                await UpdateProject(ask: false);
+                while (_busy) await Task.Delay(200);
+                Check($"Aktualisierte Kopie geöffnet ({heightClock.Elapsed.TotalSeconds:0.0} s): {Path.GetFileName(_session.ProjectPath)}",
+                    _session.ProjectPath != projects && _session.ProjectPath!.Contains("aktualisiert") && File.Exists(projects));
+                Check("Geändertes Gebäude ist mitgekommen", _session.Project.Edits.Areas.Values.Any(a => a.Height == 14));
+                await Export(_session.BlueprintTarget, _session.ExportBlueprint);
+                Check(Status.Text, Status.Text.EndsWith(".blueprint.json"));
+                Check("Quellen neben dem Export", File.Exists(Path.Combine(_session.Project.ExportFolder!, PdaStudio.Render.Session.SourcesFile)));
+                _session.Project.Assets3D = true;
+                _session.Project.AssetFolder = Path.Combine(folder, "assets");
+                Tabs.SelectedItem = PageExport;
+                ShowAssets();
+                heightClock.Restart();
+                OnAssetExport(AssetNet, new RoutedEventArgs());
+                await Task.Delay(300);
+                while (_busy) await Task.Delay(200);
+                Check($"3D-Straßennetz ({heightClock.Elapsed.TotalSeconds:0.0} s): {Status.Text}", _session.AssetsThere(network: true).Count >= 3);
+                Tabs.SelectedItem = PageQuality;
+                await Task.Delay(400);
+                while (_busy) await Task.Delay(200);
+                Check($"Qualitätsprüfung: {CheckSummary.Text}", CheckSummary.Text.Length > 0);
+                await Picture("real_qualitaet.png");
+                var target = Path.Combine(folder, "karte");
+                Directory.CreateDirectory(target);
+                PdaStudio.Render.GeneratedMap.Write(_session.Plan!, target, PdaStudio.Render.GeneratedMap.Picture(_session.Plan!, "agrar"));
+                Check("Kartendateien geschrieben", File.Exists(Path.Combine(target, "dem.png")) && File.ReadAllText(Path.Combine(target, "hinweise.txt")).Contains("OpenStreetMap"));
+            }
         }
         catch (Exception error)
         {

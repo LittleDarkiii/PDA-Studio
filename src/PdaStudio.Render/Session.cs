@@ -419,7 +419,7 @@ public sealed class Session
     {
         var model = MapGenerator.ToModel(plan);
         model.Name = name;
-        model.Report.Facts["Herkunft"] = $"erzeugt, Seed {plan.Settings.Seed}";
+        model.Report.Facts["Herkunft"] = plan.Settings.RealPlace is { } realPlace ? $"echte Daten: {realPlace} (OpenStreetMap und Höhenmodell)" : $"erzeugt, Seed {plan.Settings.Seed}";
         model.Report.Facts["Mapgröße"] = $"{model.Size:0} m";
         model.Report.Facts["Felder"] = model.Fields.Count.ToString();
         model.Report.Facts["Straßen-Modelle"] = model.Roads.Count.ToString();
@@ -522,7 +522,7 @@ public sealed class Session
     {
         if (ProjectPath is null || Model?.Terrain is not { } terrain) return null;
         if (Project.Generated)
-            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) { Trees = plan.Trees, Villages = plan.Villages, Houses = plan.Houses } : null;
+            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) { Trees = plan.Trees, Villages = plan.Villages, Houses = plan.Houses, LampsAtHouses = plan.Settings.RealPlace is not null } : null;
         var drawn = Roads().Select(r => new Road(r.Kind, r.Line) { CustomWidth = r.Width }).ToList();
         return drawn.Count > 0 ? new I3dAssets.Network(drawn, [], terrain) : null;
     }
@@ -560,20 +560,80 @@ public sealed class Session
 
     // ---------------------------------------------------------------- roads
 
-    private sealed record BuiltRoads(WorldPlan Stored, string Edits, WorldPlan Plan, List<RoadLineInfo> Roads);
+    private sealed record BuiltRoads(WorldPlan Stored, string Edits, WorldPlan Plan, List<RoadLineInfo> Roads, List<AreaInfo> Areas);
     private WorldPlan? _stored;             // the generated map as it is in its file, without the user's roads
     private BuiltRoads? _built, _tried;
 
     private static string Text(List<RoadEdit> edits) => JsonSerializer.Serialize(edits, ProjectFile.Json);
 
-    private BuiltRoads Built(WorldPlan stored, List<RoadEdit> edits)
+    private BuiltRoads Built(WorldPlan stored, List<RoadEdit> edits, Dictionary<string, AreaEdit>? areas = null)
     {
-        var text = Text(edits);
+        areas ??= Project.Edits.Areas;
+        var text = Text(edits) + JsonSerializer.Serialize(areas, ProjectFile.Json);
         foreach (var known in new[] { _built, _tried })
             if (known is not null && ReferenceEquals(known.Stored, stored) && known.Edits == text) return known;
-        var (plan, roads) = RoadDesigner.Build(stored, edits);
-        return new BuiltRoads(stored, text, plan, roads);
+        // buildings, water and woods first: a road then goes by what stands there now
+        var (changed, items) = AreaDesigner.Build(stored, areas);
+        var (plan, roads) = RoadDesigner.Build(changed, edits);
+        // what a drawn road has swept away cannot be picked
+        var houses = plan.Houses.ToHashSet();
+        return new BuiltRoads(stored, text, plan, roads, [.. items.Where(i => i.House is null || houses.Contains(i.House))]);
     }
+
+    // ---------------------------------------------------------------- new data for a real place
+
+    /// <summary>Whether the open project is a map of the same ground as this freshly made one.</summary>
+    public bool SamePlace(WorldPlan fresh) => ProjectPath is not null && Project.Generated && _stored is { } stored
+        && stored.Settings.RealPlace is not null && stored.Settings.Seed == fresh.Settings.Seed && stored.Settings.Size == fresh.Settings.Size;
+
+    /// <summary>What the project would be with the chosen parts new. Nothing is changed yet.</summary>
+    public PlanUpdate PrepareUpdate(WorldPlan fresh, UpdateParts parts)
+    {
+        if (!SamePlace(fresh)) throw new InvalidOperationException("Das offene Projekt gehört nicht zu diesem Ausschnitt.");
+        var update = PlanUpdate.Merge(_stored!, fresh, Project.Edits, parts);
+        // the user's roads and changes have to fit onto the new ground
+        var (changed, _) = AreaDesigner.Build(update.Plan, update.Edits.Areas);
+        RoadDesigner.Build(changed, update.Edits.Roads);
+        return update;
+    }
+
+    /// <summary>The update as a project of its own; the old one stays as it is.</summary>
+    public void CreateUpdated(PlanUpdate update)
+    {
+        var old = Project;
+        var name = Path.GetFileNameWithoutExtension(ProjectPath!);
+        CreateGenerated(update.Plan, old.Style, name.EndsWith(" aktualisiert") ? name : name + " aktualisiert");
+        (Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols) = (old.FieldNumbers, old.FarmlandBorders, old.Symbols);
+        (Project.ExportFieldNumbers, Project.ExportSymbols) = (old.ExportFieldNumbers, old.ExportSymbols);
+        Project.Edits = update.Edits;
+        Save();
+        Watch();
+    }
+
+    // ---------------------------------------------------------------- buildings, water, woods
+
+    /// <summary>What can be picked on a generated map; empty for an existing one.</summary>
+    public IReadOnlyList<AreaInfo> Areas() => ProjectPath is not null && Model is not null && Project.Generated ? _built?.Areas ?? [] : [];
+
+    /// <summary>Changes one building, water or wood. Where it cannot be, an error says why and nothing changes.</summary>
+    public void ChangeArea(string key, Action<AreaEdit> change)
+    {
+        var stored = _stored ?? throw new InvalidOperationException("Gebäude, Gewässer und Wälder lassen sich nur auf erzeugten Karten ändern.");
+        var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
+        var edit = next.TryGetValue(key, out var old) ? old : next[key] = new AreaEdit();
+        change(edit);
+        if (!edit.Changes) next.Remove(key);
+        _tried = Built(stored, Project.Edits.Roads, next);       // fails here, before anything is taken over
+        Edit(x => x.Areas = next);
+        Rebuild();
+    }
+
+    /// <summary>Back to how it is in the generated map.</summary>
+    public void ResetArea(string key) => ChangeArea(key, e =>
+    {
+        (e.Removed, e.Dx, e.Dz, e.Turn, e.Scale) = (false, 0, 0, 0, 1);
+        (e.Length, e.Depth, e.Height, e.Width) = (null, null, null, null);
+    });
 
     /// <summary>The roads that can be picked: all of a generated map, the planned ones of an existing map.</summary>
     public IReadOnlyList<RoadLineInfo> Roads()
@@ -766,6 +826,21 @@ public sealed class Session
         using var image = MapRenderer.Render(ForExport().Model, ExportOptions());
         GeneratedMap.Write(plan, target, Png(image));
         return target;
+    }
+
+    // ---------------------------------------------------------------- sources of a real place
+
+    public const string SourcesFile = "PDAStudio_quellen.txt";
+
+    /// <summary>Whom to name when a map of a real place is passed on; null for every other map.</summary>
+    public string? Sources => Plan?.Settings is { Credit: { } credit } settings
+        ? $"Echter Ort: {settings.RealPlace}\nWer die Map oder ihre Bilder weitergibt, nennt diese Quellen:\n{credit}"
+        : null;
+
+    /// <summary>Puts the sources beside exported files; does nothing where there are none to name.</summary>
+    public void WriteSources(string folder)
+    {
+        if (Sources is { } text) File.WriteAllText(Path.Combine(folder, SourcesFile), text.ReplaceLineEndings("\r\n"));
     }
 
     public string ExportPng(int pixels)

@@ -389,6 +389,7 @@
                             <RadioButton x:Name="ToolField" Style="{StaticResource Tool}" ToolTip="Feld bearbeiten" AutomationProperties.Name="Feld bearbeiten" Checked="OnTool"><app:Icon Data="{StaticResource I.Field}"/></RadioButton>
                             <RadioButton x:Name="ToolRoad" Style="{StaticResource Tool}" ToolTip="Straße zeichnen" AutomationProperties.Name="Straße zeichnen" Checked="OnTool"><app:Icon Data="{StaticResource I.Road}"/></RadioButton>
                             <RadioButton x:Name="ToolRound" Style="{StaticResource Tool}" ToolTip="Kreisverkehr setzen" AutomationProperties.Name="Kreisverkehr setzen" Checked="OnTool"><app:Icon Data="{StaticResource I.Roundabout}"/></RadioButton>
+                            <RadioButton x:Name="ToolArea" Style="{StaticResource Tool}" ToolTip="Gebäude, Gewässer und Wälder bearbeiten (nur erzeugte Karten)" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Gebäude, Gewässer und Wälder bearbeiten" Checked="OnTool"><app:Icon Data="{StaticResource I.Home}"/></RadioButton>
                             <Border Height="1" Background="{StaticResource Surface3}" Margin="7,5"/>
                             <Button x:Name="UndoButton" Style="{StaticResource IconButton}" ToolTip="Rückgängig (Strg+Z)" AutomationProperties.Name="Rückgängig (Strg+Z)" Click="OnUndo"><app:Icon Data="{StaticResource I.Undo}"/></Button>
                         </StackPanel>
@@ -470,6 +471,31 @@
                                             <TextBlock x:Name="RoadHelp" Style="{StaticResource Hint}" FontSize="12" Margin="0,14,0,0"/>
                                             <TextBlock x:Name="RoadNote" Style="{StaticResource Hint}" FontSize="12" Foreground="{StaticResource Faint}" Margin="0,10,0,0"/>
                                         </StackPanel>
+                                        <StackPanel x:Name="AreaPanel" Visibility="Collapsed">
+                                            <TextBlock x:Name="AreaTitle" FontFamily="{StaticResource Display}" FontSize="16" Margin="0,0,0,12"/>
+                                            <TextBlock x:Name="AreaFigure" Foreground="{StaticResource Muted}" Margin="0,0,0,12"/>
+                                            <StackPanel x:Name="AreaHouse">
+                                                <TextBlock x:Name="AreaLengthText" Foreground="{StaticResource Muted}"/>
+                                                <Slider x:Name="AreaLength" Minimum="2" Maximum="120" ValueChanged="OnAreaSlider" Margin="0,0,0,14"/>
+                                                <TextBlock x:Name="AreaDepthText" Foreground="{StaticResource Muted}"/>
+                                                <Slider x:Name="AreaDepth" Minimum="2" Maximum="60" ValueChanged="OnAreaSlider" Margin="0,0,0,14"/>
+                                                <TextBlock x:Name="AreaHeightText" Foreground="{StaticResource Muted}"/>
+                                                <Slider x:Name="AreaHeight" Minimum="2" Maximum="40" ValueChanged="OnAreaSlider" Margin="0,0,0,14"/>
+                                                <TextBlock x:Name="AreaTurnText" Foreground="{StaticResource Muted}"/>
+                                                <Slider x:Name="AreaTurn" Minimum="-180" Maximum="180" ValueChanged="OnAreaSlider" Margin="0,0,0,14"/>
+                                            </StackPanel>
+                                            <StackPanel x:Name="AreaSize">
+                                                <TextBlock x:Name="AreaScaleText" Foreground="{StaticResource Muted}"/>
+                                                <Slider x:Name="AreaScale" Minimum="20" Maximum="300" ValueChanged="OnAreaSlider" Margin="0,0,0,14"/>
+                                            </StackPanel>
+                                            <StackPanel x:Name="AreaWater">
+                                                <TextBlock x:Name="AreaRiverText" Foreground="{StaticResource Muted}"/>
+                                                <Slider x:Name="AreaRiver" Minimum="1" Maximum="40" ValueChanged="OnAreaSlider" Margin="0,0,0,14"/>
+                                            </StackPanel>
+                                            <Button x:Name="AreaReset" Content="Original wiederherstellen" Style="{StaticResource Ghost}" Click="OnAreaReset"/>
+                                            <Button x:Name="AreaDelete" Content="Löschen" Style="{StaticResource Ghost}" Click="OnAreaDelete"/>
+                                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,14,0,0" Text="Ziehen verschiebt, Entf löscht, Strg+Z nimmt zurück. Die Datei der erzeugten Karte bleibt unverändert."/>
+                                        </StackPanel>
                                         <StackPanel x:Name="FieldPanel" Visibility="Collapsed">
                                             <TextBlock x:Name="FieldTitle" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,0,0,12"/>
                                             <TextBlock Text="Angezeigte Nummer (Enter übernimmt)" Foreground="{StaticResource Muted}" Margin="0,0,0,6"/>
@@ -549,6 +575,7 @@
                             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                                 <TextBlock Style="{StaticResource PageTitle}" Text="Gelände"/>
                                 <TextBlock Style="{StaticResource Lead}" Text="Alles hier stammt aus dem Höhenmodell. Zieh eine Linie auf der Karte für ein Höhenprofil."/>
+                                <Button x:Name="View3DTerrain" Content="3D-Ansicht öffnen" Click="On3DView" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                             </StackPanel>
                             <TextBlock x:Name="TerrainReadout" DockPanel.Dock="Bottom" Margin="0,10,0,0" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}" Text="Zeig auf die Karte, um Höhe und Steigung zu lesen."/>
                             <Grid>
@@ -888,6 +915,7 @@
                                             <Button x:Name="TestModButton" Click="OnTestMod" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Game}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Test-Mod bauen" VerticalAlignment="Center"/></StackPanel></Button>
                                             <Button Click="OnDds"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock x:Name="DdsText" Text="Nur die PDA-Datei (DDS)" VerticalAlignment="Center"/></StackPanel></Button>
                                             <Button x:Name="MapDataButton" Click="OnMapData" Visibility="Collapsed"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Export}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Höhenmodell, Hintergrund und Plan" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button x:Name="View3DButton" Content="3D-Ansicht" Click="On3DView" Visibility="Collapsed"/>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
@@ -898,6 +926,14 @@
                                             <Button Click="OnPng4096"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="PNG 4096 × 4096" VerticalAlignment="Center"/></StackPanel></Button>
                                             <Button x:Name="Png2048" Click="OnPng2048"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="PNG 2048 × 2048" VerticalAlignment="Center"/></StackPanel></Button>
                                         </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="SourcesCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Heading}" Text="Quellenangabe (echter Ort)"/>
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Text="Gehört in die Beschreibung deiner Map, wenn du sie weitergibst. Beim Export liegt sie zusätzlich als PDAStudio_quellen.txt neben den Dateien."/>
+                                        <TextBox x:Name="SourcesText" IsReadOnly="True" TextWrapping="Wrap" Height="132" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10"/>
+                                        <Button Content="Text kopieren" Click="OnCopySources" HorizontalAlignment="Left" Margin="0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">
@@ -1211,6 +1247,42 @@
                                         <StackPanel x:Name="RealLegend" Margin="0,0,0,10"/>
                                         <Button Content="dem.png speichern …" Click="OnRealDem" HorizontalAlignment="Left" Margin="0"/>
                                     </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="RealCheckCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Heading}" Text="Importprüfung"/>
+                                    <TextBlock x:Name="RealCheckHint" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                                    <StackPanel x:Name="RealFindings"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="RealTakeCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Heading}" Text="In den Map Creator"/>
+                                    <TextBlock x:Name="RealTakeHint" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                                    <CheckBox x:Name="TakeRoads" Content="Straßen und Zufahrten" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeTracks" Content="Feld- und Waldwege" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeFootways" Content="Fußwege (als schmale Wege)"/>
+                                    <CheckBox x:Name="TakeBuildings" Content="Gebäude" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeWater" Content="Gewässer" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeFields" Content="Äcker als Felder" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeMeadows" Content="Wiesen als Felder"/>
+                                    <CheckBox x:Name="TakeForests" Content="Wälder mit Bäumen" IsChecked="True"/>
+                                    <Button x:Name="RealTake" Content="Als Projekt übernehmen" Click="OnRealTake" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                                    <TextBlock x:Name="RealTakeProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="RealUpdateCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Heading}" Text="Offenes Projekt aktualisieren"/>
+                                    <TextBlock x:Name="RealUpdateHint" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                                    <CheckBox x:Name="UpdateRoads" Content="Straßen und Wege" IsChecked="True"/>
+                                    <CheckBox x:Name="UpdateBuildings" Content="Gebäude" IsChecked="True"/>
+                                    <CheckBox x:Name="UpdateWater" Content="Gewässer (mit Gelände)" IsChecked="True"/>
+                                    <CheckBox x:Name="UpdateFields" Content="Felder" IsChecked="True"/>
+                                    <CheckBox x:Name="UpdateWoods" Content="Wälder" IsChecked="True"/>
+                                    <Button x:Name="RealUpdate" Content="Als aktualisierte Kopie anlegen" Click="OnRealUpdate" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                                    <TextBlock x:Name="RealUpdateProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealLayerCard" Style="{StaticResource Card}" Visibility="Collapsed">

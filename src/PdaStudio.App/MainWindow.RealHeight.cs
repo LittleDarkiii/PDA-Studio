@@ -32,6 +32,7 @@ public partial class MainWindow
     private void ShowHeightState()
     {
         RealHeightStale.Visibility = _heights is not null && !SameGround(_area) ? Visibility.Visible : Visibility.Collapsed;
+        ShowTakeState();
         RealHeightLoad.IsEnabled = !SameGround(_area) || _heights!.Resolution < 30;
         if (_area is null || _dgm is null) return;
         int missing = _dgm.Missing(_area);

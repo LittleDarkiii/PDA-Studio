@@ -16,7 +16,7 @@ public static class Scenery
     private const string Trees = "data/maps/trees/";
     public const string Lamp = "data/placeables/mapEU/brandless/lightsResidential/lightPole02/lightPole02.i3d";
     public const string Shrine = "data/maps/mapEU/textures/buildings/crossroadsShrine/crossroadsShrine.i3d";
-    private const float LampSpacing = 30, ShrineSpacing = 450;
+    private const float LampSpacing = 30, LampReach = 40, ShrineSpacing = 450;
 
     // as often as they appear here
     private static readonly string[] Woodland =
@@ -59,7 +59,9 @@ public static class Scenery
                 {
                     var p = a + way * next + new Vector2(way.Y, -way.X) * side * (road.Width / 2 + 0.8f);
                     side = -side;
-                    if (!network.Villages.Any(v => Vector2.Distance(v.Centre, p) < v.Radius)) continue;
+                    // a real town has no round village area: there the houses say where it is
+                    if (network.LampsAtHouses ? !network.Houses.Any(h => Vector2.Distance(h.Centre, p) < LampReach)
+                        : !network.Villages.Any(v => Vector2.Distance(v.Centre, p) < v.Radius)) continue;
                     if (network.Roads.Any(r => Distance(p, r) < r.Width / 2 + 0.5f)) continue;       // at a junction
                     if (network.Houses.Any(h => Vector2.Distance(h.Centre, p) < MathF.Min(h.Length, h.Depth) / 2)) continue;
                     if (placed.Any(o => Vector2.Distance(new Vector2(o.Position.X, o.Position.Z), p) < LampSpacing / 2)) continue;

@@ -116,6 +116,8 @@ public partial class MainWindow
         Fonts.SelectedItem = edits.Font is { } font && Fonts.Items.Contains(font) ? font : "Wie im Stil";
 
         UndoButton.IsEnabled = _session.CanUndo;
+        ToolArea.IsEnabled = p.Generated;
+        if (!p.Generated && AreaTool) ToolSelect.IsChecked = true;
         bool hidden = (!p.ExportSymbols && (edits.Places.Count > 0 || edits.AddedPlaces.Count > 0))
                       || (!p.ExportFieldNumbers && edits.Fields.Values.Any(f => f.Number is not null));
         EditHint.Text = "Du hast Symbole oder Feldnummern bearbeitet. Im Bild erscheinen sie nur, wenn du den Schalter oben einschaltest.";
@@ -394,6 +396,8 @@ public partial class MainWindow
         _selected = hit;
         _field = null;
         _road = null;
+        _item = null;
+        _areaDrag = null;
         RefreshSelection();
     }
 
@@ -418,6 +422,7 @@ public partial class MainWindow
         SelectHint.Text = ToolLabel.IsChecked == true ? "Klicke auf die Karte, um eine Beschriftung zu setzen."
             : ToolSymbol.IsChecked == true ? "Klicke auf die Karte, um ein Symbol zu setzen."
             : ToolField.IsChecked == true ? "Klicke auf ein Feld, um seine Nummer zu ändern oder es auszublenden."
+            : AreaTool ? "Klicke auf ein Gebäude, Gewässer oder einen Wald. Ziehen verschiebt, Entf löscht."
             : "Klicke auf ein Symbol oder eine Beschriftung. Ziehen verschiebt, Entf löscht. Mausrad vergrößert.";
         SelectHint.Visibility = _selected is null && _field is null ? Visibility.Visible : Visibility.Collapsed;
 
@@ -447,7 +452,8 @@ public partial class MainWindow
         _filling = filling;
         // what was clicked is shown, also if another page of the panel was open
         RefreshRoadPanel();
-        if (_selected is not null || _field is not null || _road is not null) SegSelect.IsChecked = true;
+        RefreshAreaPanel();
+        if (_selected is not null || _field is not null || _road is not null || _item is not null || AreaTool) SegSelect.IsChecked = true;
         PlaceMarker();
     }
 
@@ -550,6 +556,7 @@ public partial class MainWindow
         }
         if (Tabs.SelectedItem != PageEditor || Keyboard.FocusedElement is TextBox) return;
         if (await RoadKey(e)) return;
+        if (e.Key == Key.Delete && _item is not null) { e.Handled = true; await DeleteArea(); return; }
         if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; await Undo(); }
         else if (e.Key == Key.Delete && _selected is not null) { e.Handled = true; await Delete(); }
     }
@@ -591,6 +598,7 @@ public partial class MainWindow
         var model = _session.Model!;
 
         if (await RoadDown(view, at, inside, clicks)) return;
+        if (AreaDown(view, at, inside)) return;
         if (inside && ToolLabel.IsChecked == true)
         {
             var label = new LabelEdit { Text = "Neue Beschriftung", X = _session.WorldOf(at.X), Z = _session.WorldOf(at.Y) };
@@ -632,7 +640,7 @@ public partial class MainWindow
 
     private void Moved(Point view)
     {
-        if (RoadMoved(view)) return;
+        if (RoadMoved(view) || AreaMoved(view)) return;
         if (_move is { } move)
         {
             _move = (move.Hit, move.Start, OnMap(view));
@@ -650,7 +658,7 @@ public partial class MainWindow
     private async Task Up(Point view)
     {
         _pan = null;
-        if (await RoadUp()) return;
+        if (await RoadUp() || await AreaUp()) return;
         if (_move is not { } move || _session.Model is not { } model) return;
         _move = null;
         var now = OnMap(view);

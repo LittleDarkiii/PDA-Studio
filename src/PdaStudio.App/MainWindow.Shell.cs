@@ -100,7 +100,7 @@ public partial class MainWindow
         if (Tabs.SelectedItem == PageLibrary) ShowLibrary();
         if (Tabs.SelectedItem == PageStatistics) _ = ShowStatistics();
         if (Tabs.SelectedItem == PageQuality) _ = ShowFindings();
-        if (Tabs.SelectedItem == PageRealWorld) ShowRealWorld();
+        if (Tabs.SelectedItem == PageRealWorld) { ShowRealWorld(); ShowTakeState(); }
         if (_ui.Animations && Tabs.SelectedContent is FrameworkElement page)
         {
             var time = TimeSpan.FromMilliseconds(240);

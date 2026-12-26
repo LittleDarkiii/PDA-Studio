@@ -17,6 +17,83 @@ public partial class MainWindow
 
     private bool AreaTool => ToolArea.IsChecked == true;
 
+    private AreaItemKind? _drawing;                                     // what is being drawn anew
+    private List<Vector2> _shape = [];
+
+    private async void OnDrawKind(object sender, RoutedEventArgs e)
+    {
+        var button = (System.Windows.Controls.Primitives.ToggleButton)sender;
+        _drawing = button.IsChecked == true ? Enum.Parse<AreaItemKind>((string)button.Tag) : null;
+        _shape = [];
+        _item = null;
+        RefreshSelection();
+        DrawRoads();
+        await Task.CompletedTask;
+    }
+
+    /// <summary>True if the click added to what is being drawn.</summary>
+    private async Task<bool> ShapeDown(Point at, bool inside, int clicks)
+    {
+        if (!AreaTool || _drawing is not { } kind) return false;
+        if (!inside || _busy) return false;
+        var spot = World(at);
+        if (kind == AreaItemKind.House) { await AddArea(kind, [spot]); return true; }
+        // the second click of a double click lands on the point the first has set
+        if (clicks >= 2) { await FinishShape(); return true; }
+        _shape.Add(spot);
+        RefreshSelection();
+        DrawRoads();
+        return true;
+    }
+
+    private async Task AddArea(AreaItemKind kind, IReadOnlyList<Vector2> points)
+    {
+        await Run("Karte wird angepasst …", async () =>
+        {
+            await Task.Run(() => _session.AddArea(kind, points));
+            ShowModel(_session.Model);
+            await Draw();
+        });
+        UndoButton.IsEnabled = _session.CanUndo;
+        RefreshSelection();
+        DrawRoads();
+    }
+
+    private async Task FinishShape()
+    {
+        if (_drawing is not { } kind || kind == AreaItemKind.House || _busy) return;
+        if (_shape.Count < (kind == AreaItemKind.River ? 2 : 3)) return;
+        var points = _shape;
+        _shape = [];
+        await AddArea(kind, points);
+    }
+
+    private async Task<bool> ShapeKey(System.Windows.Input.KeyEventArgs e)
+    {
+        if (!AreaTool || _drawing is null) return false;
+        if (e.Key == System.Windows.Input.Key.Enter) { e.Handled = true; await FinishShape(); return true; }
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            e.Handled = true;
+            if (_shape.Count == 0) _drawing = null;
+            _shape = [];
+        }
+        else if (e.Key == System.Windows.Input.Key.Back && _shape.Count > 0) { e.Handled = true; _shape.RemoveAt(_shape.Count - 1); }
+        else return false;
+        RefreshSelection();
+        DrawRoads();
+        return true;
+    }
+
+    private async void OnShapeFinish(object sender, RoutedEventArgs e) => await FinishShape();
+
+    private void OnShapeCancel(object sender, RoutedEventArgs e)
+    {
+        (_drawing, _shape) = (null, []);
+        RefreshSelection();
+        DrawRoads();
+    }
+
     /// <summary>What lies under a spot in metres: buildings before water before woods.</summary>
     private AreaInfo? AreaAt(Vector2 at, float reach)
     {
@@ -25,7 +102,7 @@ public partial class MainWindow
             ? Enumerable.Range(0, a.Line.Length - 1).Any(i => Nearest(new Point(at.X, at.Y), new Point(a.Line[i].X, a.Line[i].Y),
                   new Point(a.Line[i + 1].X, a.Line[i + 1].Y)).Distance <= Math.Max(reach, a.Size / 2))
             : AreaDesigner.Contains(a.Line, at);
-        foreach (var kind in new[] { AreaItemKind.House, AreaItemKind.Lake, AreaItemKind.River, AreaItemKind.Wood })
+        foreach (var kind in new[] { AreaItemKind.House, AreaItemKind.Lake, AreaItemKind.River, AreaItemKind.Wood, AreaItemKind.Field })
             if (all.LastOrDefault(a => a.Kind == kind && On(a)) is { } found) return found;
         return null;
     }
@@ -140,14 +217,27 @@ public partial class MainWindow
     {
         if (_item is { } old) _item = _session.Areas().FirstOrDefault(a => a.Key == old.Key);
         AreaPanel.Visibility = _item is null ? Visibility.Collapsed : Visibility.Visible;
+        AreaNew.Visibility = AreaTool ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var button in new[] { NewHouse, NewField, NewWood, NewLake, NewRiver })
+            button.IsChecked = _drawing?.ToString() == (string)button.Tag;
+        bool lines = _drawing is not null and not AreaItemKind.House;
+        ShapeFinish.Visibility = ShapeCancel.Visibility = lines ? Visibility.Visible : Visibility.Collapsed;
+        ShapeFinish.IsEnabled = _shape.Count >= (_drawing == AreaItemKind.River ? 2 : 3);
+        ShapeHelp.Text = _drawing switch
+        {
+            null => "Wähle eine Art und klicke auf die Karte.",
+            AreaItemKind.House => "Jeder Klick setzt ein Haus, ausgerichtet zur nächsten Straße. Danach lassen sich Größe und Drehung ändern.",
+            AreaItemKind.River => "Klicke den Verlauf Punkt für Punkt. Doppelklick oder Enter baut, Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab.",
+            _ => "Klicke die Ecken rundherum. Doppelklick oder Enter baut, Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab.",
+        };
         if (_item is not { } area) return;
 
         var edit = _session.Project.Edits.Areas.GetValueOrDefault(area.Key);
         bool filling = _filling;
         _filling = true;
-        AreaTitle.Text = area.Kind switch { AreaItemKind.House => "Gebäude", AreaItemKind.Lake => "See oder Teich", AreaItemKind.River => "Wasserlauf", _ => "Wald" };
+        AreaTitle.Text = area.Kind switch { AreaItemKind.House => "Gebäude", AreaItemKind.Lake => "See oder Teich", AreaItemKind.River => "Wasserlauf", AreaItemKind.Field => "Gezeichnetes Feld", _ => "Wald" };
         AreaHouse.Visibility = area.Kind == AreaItemKind.House ? Visibility.Visible : Visibility.Collapsed;
-        AreaSize.Visibility = area.Kind is AreaItemKind.Lake or AreaItemKind.Wood ? Visibility.Visible : Visibility.Collapsed;
+        AreaSize.Visibility = area.Kind is AreaItemKind.Lake or AreaItemKind.Wood or AreaItemKind.Field ? Visibility.Visible : Visibility.Collapsed;
         AreaWater.Visibility = area.Kind == AreaItemKind.River ? Visibility.Visible : Visibility.Collapsed;
         AreaFigure.Visibility = AreaSize.Visibility;
         AreaFigure.Text = $"{area.Size / 10000:0.00} ha";
@@ -169,6 +259,19 @@ public partial class MainWindow
     /// <summary>The outline of the picked element, where it is being dragged to.</summary>
     private void DrawArea()
     {
+        if (_shape.Count > 0)
+        {
+            var corners = new PointCollection(_shape.Select(ScreenOf));
+            var line = (Brush)FindResource("AccentHover");
+            RoadOverlay.Children.Add(new Polyline { Points = corners, Stroke = line, StrokeThickness = 3, StrokeLineJoin = PenLineJoin.Round });
+            foreach (var corner in corners)
+            {
+                var dot = new Ellipse { Width = 9, Height = 9, Fill = Brushes.White, Stroke = Brushes.Black, StrokeThickness = 1.5 };
+                System.Windows.Controls.Canvas.SetLeft(dot, corner.X - 4.5);
+                System.Windows.Controls.Canvas.SetTop(dot, corner.Y - 4.5);
+                RoadOverlay.Children.Add(dot);
+            }
+        }
         if (_item is not { } area) return;
         var by = _areaDrag is { Moved: true } drag ? ScreenOf(World(OnMap(drag.Now))) - ScreenOf(World(OnMap(drag.Start))) : default;
         var points = new PointCollection(area.Line.Select(p => ScreenOf(p) + by));

@@ -88,8 +88,11 @@ public partial class MainWindow
             Seed = seed, Size = Value<int>(GenSize), Landscape = Value<Landscape>(GenLandscape),
             Waters = Value<Waters>(GenWaters), Agriculture = Value<Agriculture>(GenFarming),
             Settlements = Value<Settlements>(GenPlaces), Places = Value<int>(GenPlaceCount), Roads = Value<RoadNet>(GenRoads), Farms = Value<int>(GenFarms), Woodland = Value<Woodland>(GenWood), Yards = Value<Yards>(GenYards),
+            Blank = GenBlank.IsChecked == true,
         };
     }
+
+    private void OnBlank(object sender, RoutedEventArgs e) => GenContent.Visibility = GenBlank.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
 
     private async void OnGenerate(object sender, RoutedEventArgs e) => await Generate();
 
@@ -110,7 +113,8 @@ public partial class MainWindow
             var report = TerrainChecks.Run(plan);
             var figures = $"{plan.Villages.Count} Orte · {plan.Fields.Count} Felder · {plan.Woods.Count} Wälder · {plan.Sites.Count(t => !t.Civic)} Höfe und Betriebe · " +
                           $"Höhen {report.Lowest:0}–{report.Highest:0} m" + (report.Problems.Count == 0 ? "" : "\nBitte prüfen: " + string.Join(" ", report.Problems));
-            if (Assistant.Shortfalls(plan) is { Count: > 0 } missing) figures += "\nAnders als gewünscht: " + string.Join(" ", missing);
+            if (settings.Blank) figures = $"Leere Vorlage · Höhen {report.Lowest:0}–{report.Highest:0} m\nZum Zeichnen auf „Im Editor bearbeiten“ klicken.";
+            else if (Assistant.Shortfalls(plan) is { Count: > 0 } missing) figures += "\nAnders als gewünscht: " + string.Join(" ", missing);
             Dispatcher.BeginInvoke(() => Step("Karte zeichnen"));
             return new Generated(plan, style, GeneratedMap.Picture(plan, style), figures);
         });
@@ -471,6 +475,8 @@ public partial class MainWindow
             Tabs.SelectedItem = PageCreator;
             (Width, Height) = (MinWidth, MinHeight);
             await Picture("klein.png");
+            (Width, Height) = (1500, 950);
+            await CheckTemplate(Check, Picture, folder);
         }
         catch (Exception e) { Check(e.ToString(), false); }
         Close();

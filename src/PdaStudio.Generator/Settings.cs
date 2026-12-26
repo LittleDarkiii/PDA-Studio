@@ -40,6 +40,10 @@ public sealed record GeneratorSettings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Credit { get; init; }
 
+    /// <summary>A template: only the ground, everything on it is the user's to draw.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Blank { get; init; }
+
     public void Check()
     {
         if (Size is < 512 or > 8192) throw new ArgumentException("Die Kartengröße muss zwischen 512 und 8192 Metern liegen.");

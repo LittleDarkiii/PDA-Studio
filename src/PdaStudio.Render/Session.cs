@@ -444,7 +444,7 @@ public sealed class Session
             Warnings = Plan is null ? [.. report.Warnings] : [],
             MissingObjects = report.MissingObjects,
             UnclassifiedMaterials = report.UnclassifiedMaterials,
-            TerrainProblems = Plan is null ? [] : TerrainChecks.Run(Plan).Problems,
+            TerrainProblems = Plan is null || Plan.Settings.Blank ? [] : TerrainChecks.Run(Plan).Problems,
             HasPdaImage = Plan is not null || model.PdaImagePath is not null,
             ExportsNumbers = Project.ExportFieldNumbers, ExportsSymbols = Project.ExportSymbols,
         });
@@ -574,10 +574,15 @@ public sealed class Session
             if (known is not null && ReferenceEquals(known.Stored, stored) && known.Edits == text) return known;
         // buildings, water and woods first: a road then goes by what stands there now
         var (changed, items) = AreaDesigner.Build(stored, areas);
-        var (plan, roads) = RoadDesigner.Build(changed, edits);
-        // what a drawn road has swept away cannot be picked
-        var houses = plan.Houses.ToHashSet();
-        return new BuiltRoads(stored, text, plan, roads, [.. items.Where(i => i.House is null || houses.Contains(i.House))]);
+        var moved = new Dictionary<House, House>(ReferenceEqualityComparer.Instance);
+        var placed = new HashSet<House>(items.Where(i => i.House is not null && areas.GetValueOrDefault(i.Key)?.Add is not null).Select(i => i.House!),
+            ReferenceEqualityComparer.Instance);
+        var (plan, roads) = RoadDesigner.Build(changed, edits, moved, placed);
+        // what has gone along with a road is picked where it is now, what a road has swept away not at all
+        var houses = plan.Houses.ToHashSet(ReferenceEqualityComparer.Instance);
+        var list = items.Select(i => i.House is { } h && moved.TryGetValue(h, out var now) ? AreaDesigner.Info(i.Key, now) : i)
+            .Where(i => i.House is null || houses.Contains(i.House));
+        return new BuiltRoads(stored, text, plan, roads, [.. list]);
     }
 
     // ---------------------------------------------------------------- new data for a real place
@@ -622,10 +627,47 @@ public sealed class Session
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
         var edit = next.TryGetValue(key, out var old) ? old : next[key] = new AreaEdit();
         change(edit);
-        if (!edit.Changes) next.Remove(key);
+        // what the user drew is simply gone when removed
+        if (!edit.Changes || edit.Add is not null && edit.Removed) next.Remove(key);
         _tried = Built(stored, Project.Edits.Roads, next);       // fails here, before anything is taken over
         Edit(x => x.Areas = next);
         Rebuild();
+    }
+
+    /// <summary>A building, field, wood or water the user draws. Where it cannot be, an error says why and nothing changes.</summary>
+    /// <returns>Its key.</returns>
+    public string AddArea(AreaItemKind kind, IReadOnlyList<System.Numerics.Vector2> points)
+    {
+        var stored = _stored ?? throw new InvalidOperationException("Neu zeichnen geht nur auf erzeugten Karten.");
+        var edit = new AreaEdit { Add = kind, Points = [.. points.Select(p => new[] { p.X, p.Y })] };
+        var built = Built(stored, Project.Edits.Roads);
+        if (kind == AreaItemKind.Field)
+        {
+            edit.Number = built.Plan.Fields.Select(f => f.Number).DefaultIfEmpty(0).Max() + 1;
+            if (edit.Number > 250) throw new InvalidOperationException("Mehr als 250 Felder kann das Spiel nicht.");
+        }
+        if (kind == AreaItemKind.House)
+        {
+            // it stands along the nearest road, and not on it
+            var at = points[0];
+            float near = 40;
+            foreach (var road in built.Plan.Roads)
+                for (int i = 0; i + 1 < road.Points.Length; i++)
+                {
+                    var (a, d) = (road.Points[i], road.Points[i + 1] - road.Points[i]);
+                    float t = Math.Clamp(System.Numerics.Vector2.Dot(at - a, d) / MathF.Max(d.LengthSquared(), 1e-6f), 0, 1);
+                    float distance = System.Numerics.Vector2.Distance(at, a + d * t);
+                    if (distance < road.Width / 2 + 4.5f) throw new InvalidOperationException("Zu nah an der Straße. Bitte etwas daneben klicken.");
+                    if (distance < near) (near, edit.Turn) = (distance, MathF.Atan2(d.Y, d.X) * 180 / MathF.PI);
+                }
+        }
+        var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
+        var key = "n" + Guid.NewGuid().ToString("N")[..10];
+        next[key] = edit;
+        _tried = Built(stored, Project.Edits.Roads, next);      // fails here, before anything is taken over
+        Edit(x => x.Areas = next);
+        Rebuild();
+        return key;
     }
 
     /// <summary>Back to how it is in the generated map.</summary>

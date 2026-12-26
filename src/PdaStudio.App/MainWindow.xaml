@@ -389,7 +389,7 @@
                             <RadioButton x:Name="ToolField" Style="{StaticResource Tool}" ToolTip="Feld bearbeiten" AutomationProperties.Name="Feld bearbeiten" Checked="OnTool"><app:Icon Data="{StaticResource I.Field}"/></RadioButton>
                             <RadioButton x:Name="ToolRoad" Style="{StaticResource Tool}" ToolTip="Straße zeichnen" AutomationProperties.Name="Straße zeichnen" Checked="OnTool"><app:Icon Data="{StaticResource I.Road}"/></RadioButton>
                             <RadioButton x:Name="ToolRound" Style="{StaticResource Tool}" ToolTip="Kreisverkehr setzen" AutomationProperties.Name="Kreisverkehr setzen" Checked="OnTool"><app:Icon Data="{StaticResource I.Roundabout}"/></RadioButton>
-                            <RadioButton x:Name="ToolArea" Style="{StaticResource Tool}" ToolTip="Gebäude, Gewässer und Wälder bearbeiten (nur erzeugte Karten)" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Gebäude, Gewässer und Wälder bearbeiten" Checked="OnTool"><app:Icon Data="{StaticResource I.Home}"/></RadioButton>
+                            <RadioButton x:Name="ToolArea" Style="{StaticResource Tool}" ToolTip="Gebäude, Felder, Gewässer und Wälder zeichnen und bearbeiten (nur erzeugte Karten)" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Gebäude, Gewässer und Wälder bearbeiten" Checked="OnTool"><app:Icon Data="{StaticResource I.Home}"/></RadioButton>
                             <Border Height="1" Background="{DynamicResource Surface3}" Margin="7,5"/>
                             <Button x:Name="UndoButton" Style="{StaticResource IconButton}" ToolTip="Rückgängig (Strg+Z)" AutomationProperties.Name="Rückgängig (Strg+Z)" Click="OnUndo"><app:Icon Data="{StaticResource I.Undo}"/></Button>
                         </StackPanel>
@@ -470,6 +470,19 @@
                                             <Button x:Name="RoadDelete" Content="Löschen" Style="{StaticResource Ghost}" Click="OnRoadDelete"/>
                                             <TextBlock x:Name="RoadHelp" Style="{StaticResource Hint}" FontSize="12" Margin="0,14,0,0"/>
                                             <TextBlock x:Name="RoadNote" Style="{StaticResource Hint}" FontSize="12" Foreground="{DynamicResource Faint}" Margin="0,10,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="AreaNew" Visibility="Collapsed" Margin="0,14,0,0">
+                                            <TextBlock Style="{StaticResource Label}" Text="Neu zeichnen" Margin="0,0,0,8"/>
+                                            <WrapPanel Margin="0,0,-8,6">
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewHouse" Content="Haus" Tag="House" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewField" Content="Feld" Tag="Field" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewWood" Content="Wald" Tag="Wood" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewLake" Content="See" Tag="Lake" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewRiver" Content="Bach / Fluss" Tag="River" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                            </WrapPanel>
+                                            <Button x:Name="ShapeFinish" Content="Fertig" Click="OnShapeFinish"/>
+                                            <Button x:Name="ShapeCancel" Content="Abbrechen" Style="{StaticResource Ghost}" Click="OnShapeCancel"/>
+                                            <TextBlock x:Name="ShapeHelp" Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0"/>
                                         </StackPanel>
                                         <StackPanel x:Name="AreaPanel" Visibility="Collapsed">
                                             <TextBlock x:Name="AreaTitle" FontFamily="{StaticResource Display}" FontSize="16" Margin="0,0,0,12"/>
@@ -1051,6 +1064,8 @@
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
+                                    <CheckBox x:Name="GenBlank" Content="Leere Vorlage (nur Gelände)" Click="OnBlank" Margin="0,4,0,4"
+                                              ToolTip="Grüne Fläche mit Höhenmodell. Straßen, Häuser, Felder, Wälder und Gewässer zeichnest du selbst im Editor."/>
                                     <TextBlock Style="{StaticResource Label}" Text="Seed" Margin="0,8,0,8"/>
 <DockPanel Margin="0,0,0,8">
                                         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnRoll"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Dice}" Size="16" Margin="0,0,8,0"/><TextBlock Text="Würfeln"/></StackPanel></Button>
@@ -1060,6 +1075,7 @@
 <ListBox x:Name="GenSize" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Kartengröße"/>
                                     <TextBlock Style="{StaticResource Label}" Text="Landschaft" Margin="0,8,0,8"/>
 <ListBox x:Name="GenLandscape" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Landschaft"/>
+                                    <StackPanel x:Name="GenContent">
                                     <TextBlock Style="{StaticResource Label}" Text="Gewässer" Margin="0,8,0,8"/>
 <ListBox x:Name="GenWaters" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Gewässer"/>
                                     <TextBlock Style="{StaticResource Label}" Text="Landwirtschaft und Feldgröße" Margin="0,8,0,8"/>
@@ -1076,6 +1092,7 @@
 <ListBox x:Name="GenFarms" Style="{StaticResource Chips}" AutomationProperties.Name="Anzahl der Höfe"/>
                                     <TextBlock Style="{StaticResource Label}" Text="Wald" Margin="0,8,0,8"/>
 <ListBox x:Name="GenWood" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Wald"/>
+                                    </StackPanel>
                                     <TextBlock Style="{StaticResource Label}" Text="Aussehen der PDA-Karte" Margin="0,8,0,8"/>
 <ComboBox x:Name="GenStyle" Margin="0,0,0,12" AutomationProperties.Name="Aussehen der PDA-Karte"/>
                                 </StackPanel>

@@ -106,19 +106,23 @@ public static class RoadDesigner
         [.. plan.Roads.Select((r, i) => new Item($"g{i}", r, 0, null))];
 
     /// <summary>The map with the user's roads and its roads as they can be picked.</summary>
-    public static (WorldPlan Plan, List<RoadLineInfo> Roads) Build(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits)
+    /// <param name="moved">Filled with the houses that have gone along with a road: as they were, and as they are.</param>
+    /// <param name="own">Houses the user placed: they only go if a road really runs into them.</param>
+    public static (WorldPlan Plan, List<RoadLineInfo> Roads) Build(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits,
+        Dictionary<House, House>? moved = null, IReadOnlySet<House>? own = null)
     {
-        var (plan, items) = Run(basePlan, edits);
+        var (plan, items) = Run(basePlan, edits, moved, own);
         return (plan, [.. items.Select(i => new RoadLineInfo(i.Key, i.Road.Kind, i.Road.Width, i.Radius, i.Road.Points, i.Controls ?? Controls(i.Road.Points)))]);
     }
 
     /// <summary>
-    /// The map with the user's roads: the terrain is moved to each new road, bridges are built over water, trees and
-    /// houses in the way go. Without edits it is the map itself. The same edits always give the same map.
+    /// The map with the user's roads: the terrain is moved to each new road, bridges are built over water. Where a road
+    /// has been moved, houses, yards, trees and field edges beside it go with it; what is still in the way goes. Without edits it is the map itself. The same edits always give the same map.
     /// </summary>
     public static WorldPlan Apply(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits) => Run(basePlan, edits).Plan;
 
-    private static (WorldPlan Plan, List<Item> Roads) Run(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits)
+    private static (WorldPlan Plan, List<Item> Roads) Run(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits,
+        Dictionary<House, House>? moved = null, IReadOnlySet<House>? own = null)
     {
         var items = Start(basePlan);
         if (edits.Count == 0) return (basePlan, items);
@@ -128,6 +132,10 @@ public static class RoadDesigner
         var bridges = basePlan.Bridges.ToList();
         var houses = basePlan.Houses.ToList();
         var trees = basePlan.Trees.ToList();
+        var sites = basePlan.Sites.ToList();
+        var fields = basePlan.Fields.ToList();
+        // the house of the file behind each one that has moved
+        var origin = new Dictionary<House, House>(ReferenceEqualityComparer.Instance);
         var planner = new Planner(heights, basePlan.Rivers, basePlan.Lakes, basePlan.LakeOf, basePlan.LakeGrid);
         float side = Math.Clamp(Profile.Of(basePlan.Settings.Landscape).MaxSlope + 0.06f, 0.18f, 0.4f);
 
@@ -137,9 +145,51 @@ public static class RoadDesigner
             bridges.RemoveAll(b => On(b.From) && On(b.To));
         }
 
+        void Follow(RoadFollow follow)
+        {
+            float half = heights.Size / 2;
+            bool Dry(Vector2 p) => Math.Abs(p.X) < half && Math.Abs(p.Y) < half && !planner.Lake[planner.CellOf(p)];
+            static bool Within(Site s, Vector2 p) => Math.Abs(Vector2.Dot(p - s.Centre, s.Along)) <= s.Length / 2
+                                                     && Math.Abs(Vector2.Dot(p - s.Centre, s.Across)) <= s.Depth / 2;
+            // a yard moves as one, with its buildings
+            var yards = sites.Select(s => (Site: s, Shift: follow.At(s.Centre).Shift)).ToList();
+            sites = [.. yards.Select(y => Dry(y.Site.Centre + y.Shift) ? y.Site with { Centre = y.Site.Centre + y.Shift } : y.Site)];
+
+            var next = new List<House>(houses.Count);
+            var shifted = new List<House>();
+            foreach (var house in houses)
+            {
+                var yard = yards.FirstOrDefault(y => Within(y.Site, house.Centre));
+                var (shift, turn) = yard.Site is not null ? (yard.Shift, 0f) : follow.At(house.Centre);
+                if (shift.LengthSquared() < 0.25f || !Dry(house.Centre + shift)) { next.Add(house); continue; }
+                var (sin, cos) = MathF.SinCos(turn);
+                var there = house with
+                {
+                    Centre = house.Centre + shift,
+                    Along = new Vector2(house.Along.X * cos - house.Along.Y * sin, house.Along.X * sin + house.Along.Y * cos),
+                };
+                origin[there] = origin.GetValueOrDefault(house, house);
+                next.Add(there);
+                shifted.Add(there);
+            }
+            // inside a bend the houses get less room: of two that now stand in each other one goes
+            var gone = new HashSet<House>(ReferenceEqualityComparer.Instance);
+            bool OnRoad(Vector2 p, float extra) => items.Any(i => Enumerable.Range(0, i.Road.Points.Length - 1)
+                .Any(k => WaterStage.Nearest(p, i.Road.Points[k], i.Road.Points[k + 1]).Distance < i.Road.Width / 2 + extra));
+            foreach (var house in shifted)
+                if (OnRoad(house.Centre, (house.Length + house.Depth) / 4) || next.Any(o => !ReferenceEquals(o, house) && !gone.Contains(o)
+                        && Vector2.Distance(o.Centre, house.Centre) < (Math.Min(o.Length, o.Depth) + Math.Min(house.Length, house.Depth)) / 2 * 0.8f))
+                    gone.Add(house);
+            houses = [.. next.Where(h => !gone.Contains(h))];
+            // nor does a tree end up on a road it was beside
+            trees = [.. trees.Select(t => (Was: t, Now: follow.Move(t))).Where(t => t.Was == t.Now || !OnRoad(t.Now, 1)).Select(t => t.Now)];
+            fields = [.. fields.Select(f => follow.Move(f, half))];
+        }
+
         foreach (var edit in edits)
         {
             int at = items.FindIndex(i => i.Key == edit.Id);
+            var old = at >= 0 ? items[at].Road : null;
             if (at >= 0) { Drop(items[at].Road); items.RemoveAt(at); }
             if (edit.Removed) continue;
             var line = Line(edit);
@@ -177,18 +227,25 @@ public static class RoadDesigner
             items.Insert(at >= 0 && at <= items.Count ? at : items.Count,
                 new Item(edit.Id, road, edit.Radius, edit.Radius > 0 ? [V(edit.Points[0])] : [.. edit.Points.Select(V)]));
 
+            if (old is not null && edit.Radius <= 0 && RoadFollow.Between(old, road, [.. items.Where(i => i.Road != road).Select(i => i.Road)]) is { } follow)
+                Follow(follow);
+
             float clear = road.Width / 2 + 3;
             bool InWay(Vector2 p, float extra) => Enumerable.Range(0, road.Points.Length - 1)
                 .Any(i => WaterStage.Nearest(p, road.Points[i], road.Points[i + 1]).Distance < clear + extra);
             trees.RemoveAll(t => InWay(t, 0));
-            houses.RemoveAll(h => InWay(h.Centre, Math.Min(h.Length, h.Depth) / 2));
+            houses.RemoveAll(h => InWay(h.Centre, Math.Min(h.Length, h.Depth) / 2 - (own?.Contains(origin.GetValueOrDefault(h, h)) == true ? 3 : 0)));
         }
+
+        if (moved is not null)
+            foreach (var house in houses)
+                if (origin.TryGetValue(house, out var was)) moved[was] = house;
 
         var plan = new WorldPlan
         {
             Settings = basePlan.Settings, Heights = heights, Rivers = basePlan.Rivers, Lakes = basePlan.Lakes, LakeOf = basePlan.LakeOf,
             LakeGrid = basePlan.LakeGrid, Villages = basePlan.Villages, Roads = [.. items.Select(i => i.Road)], Bridges = bridges,
-            Houses = houses, Sites = basePlan.Sites, Fields = basePlan.Fields, Trees = trees, Woods = basePlan.Woods,
+            Houses = houses, Sites = sites, Fields = fields, Trees = trees, Woods = basePlan.Woods,
         };
         return (plan, items);
     }

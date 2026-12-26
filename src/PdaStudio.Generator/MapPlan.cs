@@ -34,7 +34,7 @@ public static class MapGenerator
         progress?.Invoke("Gelände");
         var work = TerrainStage.Build(settings, profile);
         progress?.Invoke("Gewässer");
-        var water = WaterStage.Build(settings, profile, work);
+        var water = WaterStage.Build(settings.Blank ? settings with { Waters = Waters.Keine } : settings, profile, work);
         progress?.Invoke("Höhenmodell");
         float cliff = Math.Clamp(profile.MaxSlope, 0.18f, 0.5f);
         RaiseShores(work, water);
@@ -47,6 +47,14 @@ public static class MapGenerator
         var lakes = FineLakes(fine, work, water);
         WaterStage.CarveChannels(fine, water.Rivers, 45, cliff);
         fine.LimitSlope(0.68f);     // no walls, whatever happened before
+        if (settings.Blank)
+        {
+            for (int i = 0; i < fine.H.Length; i++) fine.H[i] = Math.Clamp(fine.H[i], 1, 254);
+            return new WorldPlan
+            {
+                Settings = settings, Heights = fine, Rivers = water.Rivers, Lakes = water.Lakes, LakeOf = lakes.Of, LakeGrid = lakes.N,
+            };
+        }
         progress?.Invoke("Dörfer und Straßen");
         var planner = new Planner(fine, water.Rivers, water.Lakes, lakes.Of, lakes.N);
         var network = new NetworkStage(settings, planner, water.Rivers);

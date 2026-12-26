@@ -422,7 +422,7 @@ public partial class MainWindow
         SelectHint.Text = ToolLabel.IsChecked == true ? "Klicke auf die Karte, um eine Beschriftung zu setzen."
             : ToolSymbol.IsChecked == true ? "Klicke auf die Karte, um ein Symbol zu setzen."
             : ToolField.IsChecked == true ? "Klicke auf ein Feld, um seine Nummer zu ändern oder es auszublenden."
-            : AreaTool ? "Klicke auf ein Gebäude, Gewässer oder einen Wald. Ziehen verschiebt, Entf löscht."
+            : AreaTool ? "Klicke auf ein Gebäude, Feld, Gewässer oder einen Wald zum Ändern. Ziehen verschiebt, Entf löscht."
             : "Klicke auf ein Symbol oder eine Beschriftung. Ziehen verschiebt, Entf löscht. Mausrad vergrößert.";
         SelectHint.Visibility = _selected is null && _field is null ? Visibility.Visible : Visibility.Collapsed;
 
@@ -475,6 +475,7 @@ public partial class MainWindow
     {
         if (_session is null) return;           // raised while the window is still being built
         _draft.Clear();
+        (_drawing, _shape) = (null, []);
         Select(null);
         if (RoadTool || RoundTool) SegSelect.IsChecked = true;
         DrawRoads();
@@ -556,6 +557,7 @@ public partial class MainWindow
         }
         if (Tabs.SelectedItem != PageEditor || Keyboard.FocusedElement is TextBox) return;
         if (await RoadKey(e)) return;
+        if (await ShapeKey(e)) return;
         if (e.Key == Key.Delete && _item is not null) { e.Handled = true; await DeleteArea(); return; }
         if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; await Undo(); }
         else if (e.Key == Key.Delete && _selected is not null) { e.Handled = true; await Delete(); }
@@ -598,6 +600,7 @@ public partial class MainWindow
         var model = _session.Model!;
 
         if (await RoadDown(view, at, inside, clicks)) return;
+        if (await ShapeDown(at, inside, clicks)) return;
         if (AreaDown(view, at, inside)) return;
         if (inside && ToolLabel.IsChecked == true)
         {

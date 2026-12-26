@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using PdaStudio.Core;
 
 namespace PdaStudio.Generator;
@@ -22,12 +22,18 @@ public sealed class AreaEdit
     public float Scale { get; set; } = 1;
     /// <summary>Width of a water course.</summary>
     public float? Width { get; set; }
+    /// <summary>Set for what the user drew: its kind. <see cref="Points"/> are x, z in metres: the spot of a building,
+    /// the outline of a field, wood or lake, the course of a water course.</summary>
+    public AreaItemKind? Add { get; set; }
+    public List<float[]>? Points { get; set; }
+    /// <summary>The number of a drawn field.</summary>
+    public int Number { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool Changes => Removed || Dx != 0 || Dz != 0 || Turn != 0 || Scale != 1 || Length is not null || Depth is not null || Height is not null || Width is not null;
+    public bool Changes => Add is not null || Removed || Dx != 0 || Dz != 0 || Turn != 0 || Scale != 1 || Length is not null || Depth is not null || Height is not null || Width is not null;
 }
 
-public enum AreaItemKind { House, Lake, River, Wood }
+public enum AreaItemKind { House, Lake, River, Wood, Field }
 
 /// <summary>A building, water or wood as the user can pick it, with what it is like now.</summary>
 /// <param name="Line">Its outline, or its course for a water course.</param>
@@ -44,6 +50,14 @@ public sealed record AreaInfo(string Key, AreaItemKind Kind, Vector2[] Line, Vec
 /// </summary>
 public static class AreaDesigner
 {
+    /// <summary>A building as it can be picked.</summary>
+    public static AreaInfo Info(string key, House house)
+    {
+        Vector2 a = house.Along * house.Length / 2, b = new Vector2(-house.Along.Y, house.Along.X) * house.Depth / 2;
+        return new AreaInfo(key, AreaItemKind.House, [house.Centre - a - b, house.Centre + a - b, house.Centre + a + b, house.Centre - a + b], house.Centre)
+            { House = house, Size = house.Length * house.Depth };
+    }
+
     public static (WorldPlan Plan, List<AreaInfo> Items) Build(WorldPlan map, IReadOnlyDictionary<string, AreaEdit> edits)
     {
         float size = map.Heights.Size, half = size / 2;
@@ -79,11 +93,47 @@ public static class AreaDesigner
             items.Add(new AreaInfo(key, AreaItemKind.River, river.Points, river.Points[river.Points.Length / 2]) { Size = river.Widths.Average() });
         }
 
-        var houses = new List<House>();
-        for (int i = 0; i < map.Houses.Count; i++)
+        // what the user drew, in the order it was drawn
+        var drawn = edits.Where(e => e.Value.Add is not null && e.Value.Points is { Count: > 0 } && !e.Value.Removed).ToList();
+        IEnumerable<(string Key, AreaEdit Edit)> Drawn(AreaItemKind kind) => drawn.Where(e => e.Value.Add == kind).Select(e => (e.Key, e.Value));
+        static Vector2[] Shape(AreaEdit e) => [.. e.Points!.Select(p => new Vector2(p[0], p[1]))];
+        Vector2[] Placed(AreaEdit e)
         {
-            var house = map.Houses[i];
-            var key = $"h{i}";
+            var shape = Shape(e);
+            var middle = shape.Aggregate(Vector2.Zero, (sum, p) => sum + p) / shape.Length;
+            float scale = Math.Clamp(e.Scale, 0.2f, 3);
+            return [.. shape.Select(p => Inside(middle + new Vector2(e.Dx, e.Dz) + (p - middle) * scale))];
+        }
+
+        var own = new List<River>();
+        foreach (var (key, edit) in Drawn(AreaItemKind.River))
+        {
+            var course = NetworkStage.Resample([.. Shape(edit).Select(p => Inside(p + new Vector2(edit.Dx, edit.Dz)))], 10).ToArray();
+            if (course.Length < 2) continue;
+            // water runs from the higher end down and never up again
+            if (heights.At(course[0]) < heights.At(course[^1])) Array.Reverse(course);
+            var levels = new float[course.Length];
+            for (int i = 0; i < course.Length; i++) levels[i] = Math.Max(1.5f, Math.Min(i > 0 ? levels[i - 1] : float.MaxValue, heights.At(course[i]) - 0.3f));
+            float width = Math.Clamp(edit.Width ?? 6, 0.5f, 100);
+            var river = new River(course, levels, [.. course.Select(_ => width)], width > 8) { End = RiverEnd.Edge };
+            own.Add(river);
+            items.Add(new AreaInfo(key, AreaItemKind.River, course, course[course.Length / 2]) { Size = width });
+        }
+        if (own.Count > 0)
+        {
+            var carved = new Grid(heights.N, heights.Size);
+            heights.H.CopyTo(carved.H, 0);
+            WaterStage.CarveChannels(carved, own, 45, 0.45f);
+            heights = carved;
+            rivers.AddRange(own);
+        }
+
+        var houses = new List<House>();
+        var buildings = map.Houses.Select((h, i) => (Key: $"h{i}", House: h))
+            .Concat(Drawn(AreaItemKind.House).Select(d => (d.Key, House: new House(Shape(d.Edit)[0], Vector2.UnitX, 12, 9, 7))));
+        foreach (var (key, original) in buildings)
+        {
+            var house = original;
             if (Of(key) is { } edit)
             {
                 if (edit.Removed) continue;
@@ -97,7 +147,7 @@ public static class AreaDesigner
                     Depth = Math.Clamp(edit.Depth ?? house.Depth, 2, 100),
                     Height = Math.Clamp(edit.Height ?? house.Height, 2, 60),
                 };
-                if (edit.Dx != 0 || edit.Dz != 0)
+                if (edit.Dx != 0 || edit.Dz != 0 || edit.Add is not null)
                 {
                     if (Math.Max(Math.Abs(centre.X), Math.Abs(centre.Y)) > half - 2) throw new InvalidOperationException("Das Gebäude läge außerhalb der Karte.");
                     if (map.Roads.Any(r => Near(r.Points, centre) < r.Width / 2)) throw new InvalidOperationException("Dort läuft eine Straße.");
@@ -105,16 +155,19 @@ public static class AreaDesigner
                 }
             }
             houses.Add(house);
-            Vector2 a = house.Along * house.Length / 2, b = new Vector2(-house.Along.Y, house.Along.X) * house.Depth / 2;
-            items.Add(new AreaInfo(key, AreaItemKind.House, [house.Centre - a - b, house.Centre + a - b, house.Centre + a + b, house.Centre - a + b], house.Centre)
-                { House = house, Size = house.Length * house.Depth });
+            items.Add(Info(key, house));
         }
 
         var woods = new List<Wood>();
-        for (int i = 0; i < map.Woods.Count; i++)
+        var forests = map.Woods.Select((w, i) => (Key: $"w{i}", Wood: w)).Concat(Drawn(AreaItemKind.Wood).Select(d =>
         {
-            var wood = map.Woods[i];
-            var key = $"w{i}";
+            var ring = Shape(d.Edit);
+            var middle = ring.Aggregate(Vector2.Zero, (sum, p) => sum + p) / ring.Length;
+            return (d.Key, Wood: new Wood(middle, MapData.AreaOf(ring)) { Outline = ring });
+        }));
+        foreach (var (key, original) in forests)
+        {
+            var wood = original;
             if (wood.Outline.Length < 3) { woods.Add(wood); continue; }         // older maps kept no outline
             if (Of(key) is { } edit)
             {
@@ -132,6 +185,46 @@ public static class AreaDesigner
             items.Add(new AreaInfo(key, AreaItemKind.Wood, wood.Outline, wood.Centre) { Size = wood.Area });
         }
 
+        // drawn lakes: the cells inside the outline, with the water at the low side of the shore
+        var ownLakes = new List<string>();
+        foreach (var (key, edit) in Drawn(AreaItemKind.Lake))
+        {
+            int n = map.LakeGrid;
+            float step = size / (n - 1f);
+            var ring = Placed(edit);
+            var mask = Enumerable.Range(0, lakeOf.Length).Where(c => Contains(ring, new Vector2(c % n * step - half, c / n * step - half))).ToList();
+            if (mask.Count == 0) throw new InvalidOperationException("Das Gewässer ist zu klein. Bitte größer zeichnen.");
+            if (mask.Any(c => lakeOf[c] > 0)) throw new InvalidOperationException("Dort liegt schon ein anderes Gewässer.");
+            lakes = [.. lakes];
+            lakeOf = (int[])lakeOf.Clone();
+            int number = lakes.Count + 1;
+            foreach (var c in mask) lakeOf[c] = number;
+            if (map.Roads.Any(r => r.Points.Any(p => LakeAt(lakeOf, n, size, p) == number))) throw new InvalidOperationException("Dort läuft eine Straße.");
+            if (houses.Any(h => LakeAt(lakeOf, n, size, h.Centre) == number)) throw new InvalidOperationException("Dort steht ein Gebäude.");
+            var dug = new Grid(heights.N, size);
+            heights.H.CopyTo(dug.H, 0);
+            var around = ring.Select(p => heights.At(p)).Order().ToList();
+            float level = Math.Max(2, around[around.Count / 5]);
+            for (int z = 0; z < dug.N; z++)
+            for (int x = 0; x < dug.N; x++)
+                if (LakeAt(lakeOf, n, size, dug.WorldOf(x, z)) == number) dug[x, z] = Math.Max(1, Math.Min(dug[x, z], level - 0.8f));
+            heights = dug;
+            var centre = ring.Aggregate(Vector2.Zero, (sum, p) => sum + p) / ring.Length;
+            lakes.Add(new Lake(level, mask.Count * step * step, centre));
+            ownLakes.Add(key);
+        }
+
+        var fields = map.Fields.ToList();
+        foreach (var (key, edit) in Drawn(AreaItemKind.Field))
+        {
+            var ring = Placed(edit);
+            float area = MapData.AreaOf(ring);
+            if (area < 200) throw new InvalidOperationException("Das Feld ist zu klein. Bitte größer zeichnen.");
+            var label = ring.Aggregate(Vector2.Zero, (sum, p) => sum + p) / ring.Length;
+            fields.Add(new Parcel(edit.Number, ring, label, area));
+            items.Add(new AreaInfo(key, AreaItemKind.Field, ring, label) { Size = area });
+        }
+
         // the lakes' outlines are traced from their cells
         var cells = new List<int>[lakes.Count];
         for (int i = 0; i < cells.Length; i++) cells[i] = [];
@@ -142,14 +235,18 @@ public static class AreaDesigner
         // removed lakes are gone from the list, the keys of the others stay as in the stored map
         var kept = Enumerable.Range(0, map.Lakes.Count).Where(i => Of($"s{i}")?.Removed != true).ToList();
         for (int n = 0; n < lakes.Count; n++)
-            items.Add(new AreaInfo($"s{kept[n]}", AreaItemKind.Lake, CellOutline.Trace(cells[n], map.LakeGrid, Corner), lakes[n].Centre) { Size = lakes[n].Area });
+            items.Add(new AreaInfo(n < kept.Count ? $"s{kept[n]}" : ownLakes[n - kept.Count], AreaItemKind.Lake, CellOutline.Trace(cells[n], map.LakeGrid, Corner), lakes[n].Centre) { Size = lakes[n].Area });
 
         if (!edits.Values.Any(e => e.Changes)) return (map, items);
+        // no tree stands in water the user has drawn
+        if (own.Count > 0 || ownLakes.Count > 0)
+            trees = [.. trees.Where(t => (ownLakes.Count == 0 || LakeAt(lakeOf, map.LakeGrid, size, t) == 0)
+                && own.All(r => Near(r.Points, t) > r.Widths[0] / 2 + 3))];
         return (new WorldPlan
         {
             Settings = map.Settings, Heights = heights, Rivers = rivers, Lakes = lakes, LakeOf = lakeOf, LakeGrid = map.LakeGrid,
             Villages = map.Villages, Roads = map.Roads, Bridges = map.Bridges, Houses = houses, Sites = map.Sites,
-            Fields = map.Fields, Trees = trees, Woods = woods,
+            Fields = fields, Trees = trees, Woods = woods,
         }, items);
     }
 

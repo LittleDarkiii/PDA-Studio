@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pda-studio-website.vercel.app/sitemap.xml

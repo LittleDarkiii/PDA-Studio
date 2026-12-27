@@ -3,20 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Impressum · PDA Studio</title>
+<title>Impressum – PDA Studio</title>
+<meta name="description" content="Impressum der Website zu PDA Studio.">
+<meta name="theme-color" content="#0A0D0C">
+<link rel="canonical" href="https://pda-studio-website.vercel.app/impressum">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Impressum – PDA Studio">
+<meta property="og:description" content="Impressum der Website zu PDA Studio.">
+<meta property="og:image" content="https://pda-studio-website.vercel.app/img/editor.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="site.js" defer></script>
 </head>
 <body>
-
-<header>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<header class="top">
   <div class="wrap">
-    <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <a class="name" href="/" style="text-decoration:none">PDA Studio</a>
-    <nav aria-label="Seite"><a href="/">Startseite</a></nav>
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PDA Studio</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+    <nav id="nav" aria-label="Hauptnavigation"><a href="/">Startseite</a><a href="/changelog">Changelog</a></nav>
+    
   </div>
 </header>
-
-<main class="wrap legal">
+<main id="inhalt" class="wrap legal">
   <h1>Impressum</h1>
   <h2>Angaben gemäß § 5 DDG</h2>
   <p>Yannick-Luca Hagel<br>Chaussee 1<br>18236 Kröpelin<br>Deutschland</p>
@@ -32,11 +42,20 @@
 
 <footer>
   <div class="wrap">
-    <p>PDA Studio · Version 1.13.0</p>
-    <p><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></p>
-    <p>Ein privates Fanprojekt, nicht von GIANTS Software und nicht mit GIANTS Software verbunden. Farming Simulator, Landwirtschafts-Simulator und GIANTS Editor sind Marken ihrer Inhaber.</p>
+    <div class="foot">
+      <div><a class="brand" href="/"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PDA Studio</a><p>Kartenwerkzeug für Map-Modder des Landwirtschafts-Simulator 25.</p></div>
+      <div><h4>Programm</h4><ul>
+        <li><a href="/#funktionen">Funktionen</a></li>
+        <li><a href="/#download">Download</a></li>
+        <li><a href="/changelog">Changelog</a></li>
+        <li><a href="https://github.com/LittleDarkiii/PDA-Studio/releases" rel="noopener">Alle Versionen</a></li>
+        <li><a href="https://github.com/LittleDarkiii/PDA-Studio" rel="noopener">Quellcode auf GitHub</a></li></ul></div>
+      <div><h4>Rechtliches</h4><ul>
+        <li><a href="/impressum">Impressum</a></li>
+        <li><a href="/datenschutz">Datenschutz</a></li></ul></div>
+    </div>
+    <p class="disclaimer">Ein privates Fanprojekt, nicht von GIANTS Software und nicht mit GIANTS Software verbunden. Farming Simulator, Landwirtschafts-Simulator und GIANTS Editor sind Marken ihrer Inhaber.</p>
   </div>
 </footer>
-
 </body>
 </html>

@@ -3,126 +3,219 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDA Studio: Karten und PDA-Bilder für den LS25</title>
-<meta name="description" content="Windows-Programm für Map-Modder: PDA-Karten zu LS25-Maps zeichnen und neue Landschaften mit Höhenmodell erzeugen.">
+<title>PDA Studio – Karten und PDA-Bilder für den LS25</title>
+<meta name="description" content="Windows-Programm für LS25-Map-Modder: vorhandene Maps auswerten, PDA-Karten zeichnen, neue Landschaften mit Höhenmodell planen.">
+<meta name="theme-color" content="#0A0D0C">
+<link rel="canonical" href="https://pda-studio-website.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PDA Studio – Karten und PDA-Bilder für den LS25">
+<meta property="og:description" content="Windows-Programm für LS25-Map-Modder: vorhandene Maps auswerten, PDA-Karten zeichnen, neue Landschaften mit Höhenmodell planen.">
+<meta property="og:image" content="https://pda-studio-website.vercel.app/img/editor.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="site.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDA Studio","applicationCategory":"DesignApplication","operatingSystem":"Windows","softwareVersion":"1.13.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 </head>
 <body>
-
-<header>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<header class="top">
   <div class="wrap">
-    <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span class="name">PDA Studio</span>
-    <nav aria-label="Seite">
-      <a href="#funktionen">Funktionen</a>
-      <a href="#bilder">Bilder</a>
-      <a href="#ablauf">Ablauf</a>
-      <a href="#fragen">Fragen</a>
-    </nav>
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PDA Studio</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+    <nav id="nav" aria-label="Hauptnavigation"><a href="#funktionen">Funktionen</a><a href="#editor">Editor</a><a href="#gelaende">Gelände</a><a href="#ablauf">Ablauf</a><a href="#faq">FAQ</a><a href="/changelog">Changelog</a></nav>
+    <a class="btn btn--main btn--sm" href="#download">Download</a>
   </div>
 </header>
 
-<main>
-<div class="wrap hero">
-  <div>
-    <p class="tag">Werkzeug für LS25-Map-Modder</p>
-    <h1>Deine Karte, vom Höhenmodell bis zum PDA-Bild</h1>
-    <p>PDA Studio zeichnet die PDA-Karte zu deiner Map und erzeugt auf Wunsch eine neue Landschaft mit Feldern, Wegen, Dörfern und Gewässern als Grundlage für den GIANTS Editor.</p>
-    <a class="button" href="#bilder">Programm ansehen</a>
+<main id="inhalt">
+<section class="hero">
+  <svg class="terrain" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g class="lines"><path d="M1157 180 L1158 183 L1160 187 L1162 191 L1163 196 L1164 201 L1163 206 L1160 210 L1156 213 L1151 214 L1146 213 L1141 212 L1137 210 L1133 209 L1130 209 L1127 209 L1123 209 L1120 209 L1116 208 L1113 207 L1110 206 L1107 203 L1104 201 L1101 198 L1098 196 L1094 192 L1092 189 L1090 185 L1089 180 L1091 176 L1093 172 L1097 169 L1102 166 L1106 165 L1110 164 L1112 162 L1114 159 L1115 156 L1116 152 L1119 148 L1122 144 L1126 142 L1130 141 L1134 141 L1139 143 L1142 145 L1146 147 L1149 150 L1152 153 L1155 155 L1157 159 L1158 162 L1159 166 L1159 170 L1158 174 L1157 177Z"/><path d="M1186 180 L1188 187 L1191 194 L1195 203 L1197 212 L1198 223 L1196 232 L1190 240 L1182 245 L1172 246 L1161 245 L1152 242 L1144 239 L1136 237 L1130 236 L1124 237 L1117 237 L1110 238 L1102 238 L1095 236 L1088 232 L1082 228 L1076 223 L1070 217 L1064 212 L1059 205 L1054 197 L1050 189 L1050 180 L1053 171 L1058 164 L1066 158 L1075 153 L1083 150 L1089 148 L1094 144 L1097 138 L1099 131 L1102 123 L1107 114 L1113 107 L1121 102 L1130 100 L1139 101 L1147 105 L1155 110 L1161 115 L1167 121 L1173 126 L1178 132 L1182 138 L1185 145 L1187 153 L1187 160 L1186 167 L1186 174Z"/><path d="M1215 180 L1219 190 L1223 201 L1229 215 L1233 229 L1233 245 L1229 259 L1220 270 L1207 276 L1192 278 L1176 276 L1162 272 L1150 267 L1139 264 L1130 263 L1121 264 L1110 266 L1099 268 L1088 268 L1077 265 L1066 260 L1057 253 L1048 246 L1039 237 L1031 228 L1023 218 L1016 206 L1012 193 L1011 180 L1016 167 L1025 156 L1036 147 L1049 141 L1060 136 L1069 132 L1076 126 L1080 117 L1083 105 L1088 92 L1095 79 L1104 68 L1117 61 L1130 59 L1143 61 L1156 67 L1167 75 L1176 84 L1185 92 L1193 101 L1201 109 L1207 118 L1212 128 L1215 139 L1215 150 L1215 161 L1214 170Z"/><path d="M1246 180 L1251 194 L1257 209 L1264 227 L1269 247 L1268 267 L1262 285 L1249 299 L1232 307 L1211 309 L1190 306 L1172 299 L1156 293 L1142 290 L1130 289 L1117 292 L1104 295 L1089 298 L1073 299 L1057 296 L1043 289 L1030 280 L1019 269 L1008 257 L997 244 L987 230 L979 215 L974 198 L974 180 L980 163 L992 149 L1007 137 L1023 129 L1038 122 L1050 116 L1057 107 L1062 95 L1066 79 L1072 61 L1082 43 L1095 28 L1112 19 L1130 17 L1148 21 L1164 30 L1178 42 L1191 54 L1202 65 L1213 76 L1223 87 L1231 99 L1238 112 L1242 126 L1244 140 L1244 154 L1244 167Z"/><path d="M1279 180 L1284 197 L1292 217 L1300 240 L1305 264 L1304 289 L1295 312 L1278 328 L1256 338 L1230 339 L1204 334 L1181 326 L1162 319 L1145 315 L1130 315 L1114 319 L1097 325 L1078 330 L1057 331 L1038 327 L1019 319 L1003 307 L989 293 L975 277 L963 260 L952 242 L942 223 L937 202 L939 180 L947 159 L961 141 L979 127 L999 117 L1016 108 L1029 100 L1038 88 L1044 72 L1049 51 L1057 28 L1069 5 L1086 -13 L1107 -23 L1130 -25 L1152 -19 L1173 -7 L1190 9 L1205 24 L1218 39 L1231 53 L1243 67 L1254 81 L1263 96 L1269 113 L1272 130 L1274 147 L1275 164Z"/><path d="M1312 180 L1319 201 L1329 225 L1337 253 L1342 282 L1340 312 L1328 338 L1307 357 L1279 367 L1248 367 L1217 361 L1190 351 L1167 343 L1148 339 L1130 341 L1111 347 L1090 355 L1066 362 L1041 364 L1017 360 L994 350 L975 335 L958 317 L943 297 L929 277 L917 255 L907 231 L902 206 L904 180 L914 156 L931 135 L952 118 L974 105 L994 95 L1009 83 L1018 68 L1025 48 L1031 22 L1040 -7 L1055 -34 L1076 -55 L1102 -66 L1130 -67 L1157 -58 L1181 -42 L1201 -23 L1218 -3 L1234 15 L1249 31 L1263 47 L1277 63 L1288 80 L1297 100 L1302 120 L1305 140 L1308 160Z"/><path d="M1347 180 L1356 205 L1366 234 L1375 266 L1379 300 L1375 334 L1360 363 L1334 384 L1301 395 L1265 395 L1230 387 L1198 376 L1173 367 L1151 363 L1130 367 L1108 376 L1083 387 L1055 396 L1025 399 L995 394 L969 382 L946 364 L927 342 L911 318 L896 293 L883 266 L873 239 L868 209 L871 180 L883 152 L902 128 L926 108 L950 93 L972 81 L988 66 L998 48 L1005 23 L1012 -8 L1023 -42 L1041 -74 L1067 -98 L1097 -110 L1130 -109 L1161 -97 L1189 -77 L1212 -54 L1231 -30 L1249 -9 L1266 10 L1283 27 L1299 45 L1314 65 L1325 86 L1332 109 L1337 133 L1341 156Z"/><path d="M1384 180 L1393 210 L1404 243 L1413 279 L1416 318 L1410 356 L1391 388 L1361 411 L1323 422 L1281 421 L1241 411 L1207 399 L1178 389 L1153 387 L1130 393 L1105 405 L1075 419 L1042 431 L1007 435 L973 429 L943 415 L917 393 L896 367 L878 338 L863 309 L850 278 L840 246 L836 213 L840 180 L853 149 L874 121 L900 99 L926 82 L949 66 L966 49 L976 26 L984 -4 L992 -40 L1005 -79 L1027 -114 L1057 -141 L1092 -154 L1130 -151 L1166 -136 L1196 -111 L1222 -83 L1243 -55 L1263 -31 L1282 -11 L1302 8 L1321 27 L1339 49 L1353 72 L1364 98 L1371 125 L1377 152Z"/><path d="M1422 180 L1432 214 L1443 251 L1451 292 L1453 336 L1444 377 L1421 412 L1387 437 L1343 447 L1297 446 L1253 435 L1215 422 L1183 412 L1156 411 L1130 420 L1101 435 L1068 453 L1029 467 L989 472 L950 466 L916 448 L887 423 L865 391 L847 358 L831 324 L818 289 L809 253 L805 217 L810 180 L824 146 L846 115 L874 90 L902 70 L925 51 L943 31 L954 4 L962 -31 L971 -73 L987 -117 L1012 -156 L1047 -185 L1088 -197 L1130 -192 L1170 -173 L1204 -143 L1232 -110 L1255 -79 L1276 -52 L1298 -30 L1320 -10 L1343 10 L1365 32 L1383 58 L1396 87 L1406 117 L1414 148Z"/><path d="M196 520 L194 524 L193 527 L192 531 L191 535 L189 538 L187 542 L185 545 L182 547 L179 550 L176 553 L172 556 L169 559 L165 562 L160 565 L155 566 L150 565 L145 562 L142 558 L139 553 L138 547 L138 542 L137 538 L136 535 L133 533 L130 531 L126 528 L122 524 L120 520 L118 515 L118 511 L120 506 L122 502 L125 498 L128 494 L131 491 L135 488 L138 486 L143 484 L147 484 L152 485 L156 487 L160 489 L163 490 L167 491 L170 491 L175 490 L180 488 L186 488 L191 489 L196 491 L200 495 L202 500 L201 505 L200 511 L198 516Z"/><path d="M230 520 L226 527 L224 535 L222 542 L221 549 L218 557 L215 564 L210 570 L205 576 L199 581 L192 587 L185 593 L178 599 L170 605 L160 609 L150 611 L140 609 L131 604 L124 595 L120 584 L117 574 L116 564 L114 556 L111 551 L106 546 L99 541 L91 536 L83 529 L78 520 L75 510 L76 501 L79 492 L84 483 L90 476 L96 469 L103 463 L110 457 L118 453 L126 450 L135 449 L144 451 L153 454 L160 457 L167 460 L173 461 L181 460 L190 458 L200 456 L212 455 L224 456 L233 462 L240 470 L243 480 L242 491 L239 502 L234 512Z"/><path d="M262 520 L257 531 L254 541 L252 552 L251 564 L248 575 L243 586 L237 597 L228 606 L219 614 L209 622 L199 631 L187 640 L174 648 L160 654 L145 656 L130 652 L117 644 L107 630 L101 615 L97 599 L95 585 L92 574 L87 566 L78 559 L67 553 L54 544 L43 533 L34 520 L31 505 L32 491 L37 477 L45 465 L55 454 L65 444 L75 435 L86 427 L98 421 L110 417 L123 416 L137 417 L149 421 L160 426 L170 429 L181 430 L192 428 L206 425 L222 421 L239 420 L256 424 L271 432 L280 445 L284 460 L282 477 L276 493 L269 508Z"/><path d="M293 520 L287 534 L284 548 L282 563 L281 578 L278 594 L273 610 L264 624 L253 637 L240 648 L227 659 L212 670 L197 681 L179 691 L160 698 L140 699 L120 694 L103 682 L91 664 L82 644 L78 623 L75 605 L70 591 L62 581 L50 573 L34 564 L16 553 L0 538 L-11 520 L-15 500 L-13 481 L-5 462 L7 446 L21 433 L35 420 L49 409 L63 399 L79 390 L95 385 L112 383 L129 385 L145 389 L160 394 L174 397 L188 398 L204 395 L222 390 L244 386 L267 385 L290 390 L308 402 L320 420 L324 441 L321 464 L312 485 L302 504Z"/><path d="M323 520 L316 538 L312 555 L312 573 L312 593 L309 614 L303 634 L292 652 L279 669 L262 683 L245 696 L226 710 L206 722 L184 734 L160 741 L135 742 L111 735 L90 719 L75 697 L65 671 L59 647 L55 625 L48 609 L37 597 L21 587 L-1 576 L-23 562 L-43 543 L-57 520 L-62 495 L-58 470 L-47 448 L-31 428 L-13 412 L6 397 L24 384 L42 372 L60 361 L80 354 L101 351 L122 352 L142 356 L160 361 L178 364 L196 364 L216 360 L240 354 L267 350 L296 349 L323 357 L345 372 L359 395 L363 422 L358 451 L347 477 L334 500Z"/><path d="M351 520 L343 541 L341 561 L342 584 L343 608 L341 634 L334 659 L322 682 L305 702 L285 719 L264 735 L240 750 L216 764 L189 776 L160 783 L130 783 L102 773 L78 754 L60 728 L48 698 L41 670 L35 645 L26 627 L12 613 L-10 602 L-37 589 L-64 571 L-89 548 L-105 520 L-110 490 L-104 460 L-89 433 L-68 410 L-45 391 L-22 375 L-0 360 L21 345 L43 333 L66 324 L90 320 L114 319 L138 323 L160 327 L181 330 L204 329 L229 324 L258 317 L291 312 L325 313 L357 323 L383 342 L398 371 L401 404 L394 438 L380 470 L364 497Z"/><path d="M379 520 L371 544 L369 568 L372 594 L375 624 L374 655 L367 685 L353 713 L333 737 L309 757 L282 774 L255 790 L225 805 L194 817 L160 824 L126 823 L94 811 L66 788 L45 758 L32 724 L23 692 L15 665 L3 645 L-15 630 L-42 617 L-74 602 L-107 581 L-135 553 L-153 520 L-158 484 L-149 449 L-130 418 L-104 393 L-76 371 L-49 353 L-23 337 L1 321 L26 306 L52 295 L79 288 L107 287 L134 289 L160 292 L185 294 L212 292 L242 286 L276 279 L315 274 L354 276 L391 289 L419 313 L435 347 L438 386 L428 426 L412 463 L393 494Z"/><path d="M673 -40 L674 -36 L676 -32 L678 -27 L679 -21 L680 -15 L679 -9 L675 -5 L671 -2 L665 -1 L659 -1 L653 -3 L648 -5 L644 -6 L640 -7 L636 -7 L632 -6 L628 -6 L624 -6 L619 -7 L615 -9 L612 -12 L608 -15 L605 -18 L602 -21 L598 -25 L595 -30 L593 -35 L593 -40 L594 -45 L598 -50 L602 -53 L607 -56 L612 -58 L616 -59 L619 -61 L621 -64 L622 -68 L624 -73 L627 -78 L630 -83 L635 -86 L640 -87 L645 -86 L650 -84 L655 -82 L658 -78 L662 -75 L665 -72 L668 -68 L671 -65 L673 -61 L674 -56 L674 -52 L673 -48 L673 -44Z"/><path d="M707 -40 L709 -32 L713 -23 L717 -13 L720 -2 L720 10 L717 22 L711 31 L701 36 L689 38 L677 36 L665 33 L656 29 L647 26 L640 25 L633 26 L625 27 L616 28 L607 28 L598 27 L590 23 L582 18 L575 11 L569 5 L562 -3 L556 -11 L551 -20 L548 -30 L547 -40 L550 -50 L557 -59 L566 -66 L576 -71 L585 -75 L592 -78 L597 -83 L601 -89 L604 -98 L607 -108 L613 -118 L620 -127 L630 -133 L640 -135 L651 -133 L660 -129 L669 -123 L676 -116 L683 -109 L690 -102 L695 -95 L701 -88 L704 -80 L707 -72 L707 -64 L707 -55 L707 -47Z"/><path d="M743 -40 L746 -28 L751 -15 L757 1 L761 18 L761 36 L756 53 L746 66 L730 73 L712 75 L694 72 L677 67 L663 61 L651 57 L640 56 L629 58 L617 61 L604 64 L590 64 L576 62 L563 56 L552 48 L542 39 L532 28 L523 16 L514 4 L507 -10 L503 -25 L503 -40 L508 -55 L517 -68 L530 -78 L545 -86 L558 -91 L569 -97 L576 -104 L581 -115 L585 -128 L590 -144 L598 -160 L610 -173 L624 -182 L640 -184 L656 -181 L670 -173 L683 -163 L694 -152 L704 -141 L713 -131 L722 -122 L729 -111 L735 -100 L739 -88 L741 -75 L741 -63 L741 -51Z"/><path d="M780 -40 L785 -24 L791 -5 L799 16 L803 39 L803 62 L795 84 L780 100 L759 109 L735 111 L711 107 L689 99 L670 91 L654 87 L640 86 L625 90 L609 95 L591 100 L572 101 L553 98 L536 91 L520 80 L507 66 L495 51 L483 36 L473 19 L464 0 L459 -20 L460 -40 L467 -60 L480 -77 L497 -90 L515 -100 L532 -108 L545 -116 L554 -126 L560 -141 L565 -160 L572 -182 L583 -203 L599 -221 L618 -231 L640 -234 L661 -228 L680 -217 L697 -202 L711 -187 L723 -173 L735 -159 L746 -146 L757 -133 L765 -119 L771 -103 L775 -87 L776 -71 L777 -55Z"/><path d="M819 -40 L825 -19 L833 4 L841 30 L846 59 L844 88 L834 114 L814 134 L787 144 L757 146 L727 140 L699 130 L677 121 L658 116 L640 117 L622 122 L601 130 L578 137 L553 140 L529 136 L507 127 L488 112 L471 95 L457 75 L443 55 L432 33 L422 10 L417 -15 L419 -40 L427 -64 L443 -85 L464 -102 L486 -114 L506 -124 L521 -135 L531 -149 L538 -168 L544 -193 L553 -221 L567 -248 L588 -269 L613 -281 L640 -283 L666 -275 L690 -260 L710 -240 L727 -221 L742 -202 L756 -186 L771 -171 L784 -155 L795 -138 L804 -119 L809 -99 L812 -79 L815 -60Z"/></g>
+    <path class="road" d="M-40 610C170 560 250 420 450 450S730 560 900 430 1150 300 1480 340"/>
+  </svg>
+  <div class="wrap">
+    <div class="hero__row">
+      <h1>Kartenbau für den LS25.<br><em>Auf einem Tisch.</em></h1>
+      <div>
+        <p class="lead">PDA Studio liest deine Map, zeichnet ihre PDA-Karte und plant neue Landschaften mit Straßen, Feldern und Höhenmodell.</p>
+        <div class="cta">
+          <a class="btn btn--main" href="https://github.com/LittleDarkiii/PDA-Studio/releases/latest/download/PDA-Studio-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Für Windows laden</a>
+          <a class="btn" href="#funktionen">Funktionen</a>
+        </div>
+        <p class="note">v1.13.0 · Windows 64 Bit · rund 67 MB</p>
+      </div>
+    </div>
+    <figure class="stage">
+      <div class="window"><img src="img/editor.jpg" width="1400" height="870" alt="PDA Studio mit geöffnetem PDA-Editor und einer Karte mit nummerierten Feldern, Fluss und Orten" fetchpriority="high" decoding="async"></div>
+      <figcaption>Bildschirmfoto aus PDA Studio mit einer vom Programm erzeugten Karte</figcaption>
+    </figure>
   </div>
-  <figure>
-    <div class="map"><img src="img/karte.jpg" width="1400" height="1400" alt="Erzeugte Karte mit nummerierten Feldern, Wäldern, Seen, Fluss und zwei Dörfern"></div>
-    <figcaption class="scale">Seed 1 · 2 × 2 km · vom Programm erzeugt</figcaption>
-  </figure>
+</section>
+
+<div class="specs">
+  <dl class="wrap">
+    <div><dt>4096²</dt><dd>PDA-Bild als <code>overview.dds</code></dd></div>
+    <div><dt>16 Bit</dt><dd>Höhenmodell als <code>dem.png</code></dd></div>
+    <div><dt>2 · 4 · 8 km</dt><dd>Kartengrößen im Map Creator</dd></div>
+    <div><dt>7</dt><dd>Landschaften, vom Flachland bis zu den Alpen</dd></div>
+  </dl>
 </div>
 
-<section id="funktionen">
+<section class="pad" id="funktionen">
+  <div class="wrap existing">
+    <div data-reveal>
+      <p class="kicker">Vorhandene Map</p>
+      <h2>Aus deiner Map wird die PDA-Karte.</h2>
+      <ol class="pipe">
+        <li><b>Map öffnen</b><span>ZIP-Datei oder Ordner hineinziehen.</span></li>
+        <li><b>Auswerten</b><span>Felder, Wege, Gewässer und Standorte werden gelesen, nichts wird erfunden.</span></li>
+        <li><b>Zeichnen</b><span>Mit Feldnummern, Symbolen und dem Stil, den du wählst.</span></li>
+        <li><b>Exportieren</b><span>Als <code>overview.dds</code> oder als PNG.</span></li>
+      </ol>
+    </div>
+    <a class="shot" href="img/analyse.jpg" target="_blank" rel="noopener" data-reveal><img src="img/analyse.jpg" width="1400" height="870" alt="Startfläche für eine vorhandene Map: Ziehfeld für ZIP-Datei oder Ordner" loading="lazy" decoding="async"></a>
+  </div>
+</section>
+
+<section class="pad editor" id="editor">
   <div class="wrap">
-    <h2>Zwei Wege zur Karte</h2>
-    <div class="two">
-      <div class="card">
-        <h3>Vorhandene Map lesen</h3>
-        <ul>
-          <li>PDA-Bild aus den Daten deiner Map, ohne die Map-Dateien zu verändern</li>
-          <li>Feldnummern, Symbole, Beschriftungen und Ebenen selbst einstellen</li>
-          <li>Mehrere Zeichenstile und eigene Farben</li>
-          <li>Export als <code>overview.dds</code></li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>Neue Map entwerfen</h3>
-        <ul>
-          <li>Gelände, Gewässer, Orte, Wege, Felder und Wälder aus einem Seed</li>
-          <li>Sieben Landschaften von Flachland bis Alpen, 2, 4 oder 8 km</li>
-          <li>Oder eine leere Vorlage, auf der du alles selbst zeichnest</li>
-          <li>Export mit Höhenmodell <code>dem.png</code> und Kulisse als <code>.i3d</code></li>
-        </ul>
-      </div>
+    <div class="head" data-reveal><div><p class="kicker">Bearbeiten</p><h2>Anfassen, verschieben, fertig.</h2></div><p>In erzeugten Karten passen sich Gelände, Häuser, Bäume und Feldränder an neue Straßen an, über Wasser entsteht eine Brücke. Auf vorhandenen Maps sind eigene Straßen eine reine Planungsebene.</p></div>
+    <div data-reveal>
+      <div class="tabs" role="tablist" aria-label="Werkzeuge im Editor"><button type="button" role="tab" id="t-editor" aria-controls="p-editor" aria-selected="true"><b>PDA-Editor</b><span>Symbole, Namen, Ebenen und Stil</span></button><button type="button" role="tab" id="t-strasse" aria-controls="p-strasse" aria-selected="false"><b>Road Designer</b><span>Straßen zeichnen und verschieben</span></button><button type="button" role="tab" id="t-kreisel" aria-controls="p-kreisel" aria-selected="false"><b>Kreisverkehr</b><span>Mit einem Klick gesetzt</span></button><button type="button" role="tab" id="t-plaetze" aria-controls="p-plaetze" aria-selected="false"><b>Höfe & Betriebe</b><span>Plätze an die Straße setzen</span></button></div>
+      <div class="panel" role="tabpanel" id="p-editor" aria-labelledby="t-editor"><img src="img/editor.jpg" width="1400" height="870" alt="Der PDA-Editor mit fertiger Karte, Werkzeugleiste und den Reitern Auswahl, Ebenen und Stil" loading="lazy" decoding="async"></div><div class="panel" role="tabpanel" id="p-strasse" aria-labelledby="t-strasse"><img src="img/strasse.jpg" width="1400" height="870" alt="Eine ausgewählte Straße mit ziehbaren Punkten, rechts Art und Breite" loading="lazy" decoding="async"></div><div class="panel" role="tabpanel" id="p-kreisel" aria-labelledby="t-kreisel"><img src="img/kreisel.jpg" width="1400" height="870" alt="Vergrößerte Karte mit einem Kreisverkehr zwischen Fluss und Feldern" loading="lazy" decoding="async"></div><div class="panel" role="tabpanel" id="p-plaetze" aria-labelledby="t-plaetze"><img src="img/plaetze.jpg" width="1500" height="920" alt="Hof, Händler und Molkerei an einer selbst gezeichneten Straße" loading="lazy" decoding="async"></div>
     </div>
   </div>
 </section>
 
-<section id="bilder">
+<section class="pad creator">
   <div class="wrap">
-    <h2>So sieht das Programm aus</h2>
-    <div class="shot">
-      <h3>Map Creator</h3>
-      <p>Größe, Landschaft und Gewässer wählen, Karte erzeugen. Gefällt sie dir nicht, würfelst du einen neuen Seed.</p>
-      <img loading="lazy" src="img/creator.jpg" width="1400" height="870" alt="Einstellungen des Map Creators neben der erzeugten Karte">
+    <div class="head" data-reveal><div><p class="kicker">Map Creator</p><h2>Neue Landschaft aus einem Seed.</h2></div><p>Beschreib in eigenen Worten, was du suchst, oder stell Größe, Landschaft und Gewässer selbst ein. Gefällt dir die Karte nicht, würfelst du neu.</p></div>
+    <a class="shot" href="img/assistent.jpg" target="_blank" rel="noopener" data-reveal><img src="img/assistent.jpg" width="1400" height="870" alt="Map Creator mit Assistent-Vorschlag, Einstellungen und erzeugter Karte" loading="lazy" decoding="async"></a>
+    <div class="notes" data-reveal>
+      <div><h4>Assistent</h4><p>Macht aus deinem Satz einen Vorschlag und sagt dazu, was der Generator nicht kann. Übernommen wird erst nach deinem Ja.</p></div>
+      <div><h4>Gewachsene Dörfer</h4><p>Orte, Höfe, Felder, Wälder und ein zusammenhängendes Wegenetz entstehen passend zum Gelände.</p></div>
+      <div><h4>Leere Vorlage</h4><p>Nur Gelände und grüne Fläche: Alles Weitere zeichnest du selbst und exportierst es genauso.</p></div>
     </div>
-    <div class="shot">
-      <h3>Straßen ziehen</h3>
-      <p>Punkte anfassen und verschieben. Das Gelände passt sich an, über Wasser entsteht eine Brücke.</p>
-      <img loading="lazy" src="img/editor.jpg" width="1400" height="870" alt="Editor mit ausgewählter Straße und ziehbaren Punkten">
+    <ul class="chips" data-reveal aria-label="Landschaften"><li>Flachland</li><li>Norddeutschland</li><li>Hügelland</li><li>Süddeutschland</li><li>Skandinavien</li><li>Bergland</li><li>Alpen</li></ul>
+  </div>
+</section>
+
+<section class="pad ground" id="gelaende">
+  <div class="wrap">
+    <div class="compare" data-reveal>
+      <img src="img/blatt-pda.jpg" width="900" height="900" alt="PDA-Karte der Beispiellandschaft" loading="lazy" decoding="async">
+      <img class="over" src="img/blatt-gelaende.jpg" width="900" height="900" alt="Dieselbe Landschaft als Höhenbild mit Höhenlinien" loading="lazy" decoding="async">
+      <input type="range" min="0" max="100" value="50" aria-label="Zwischen PDA-Karte und Gelände vergleichen">
+      <i class="bar" aria-hidden="true"></i>
+      <span class="l" aria-hidden="true">PDA-Karte</span><span class="r" aria-hidden="true">Gelände</span>
     </div>
-    <div class="shot">
-      <h3>Höfe, Shop und Produktionen</h3>
-      <p>An die Straße klicken: Der Platz bekommt Gebäude, Zufahrt und PDA-Symbol.</p>
-      <img loading="lazy" src="img/plaetze.jpg" width="1400" height="870" alt="Hof, Händler und Molkerei an einer selbst gezeichneten Straße">
-    </div>
-    <div class="shot">
-      <h3>Gelände prüfen</h3>
-      <p>Höhenfarben, Höhenlinien, Profil entlang einer Linie und eine 3D-Ansicht.</p>
-      <img loading="lazy" src="img/gelaende.jpg" width="1400" height="870" alt="Geländeansicht mit Höhenfarben, Höhenlinien und Legende">
+    <div data-reveal>
+      <p class="kicker">Gelände</p>
+      <h2>Dieselbe Karte, von unten gelesen.</h2>
+      <p class="lead" style="margin-top:18px">Zieh den Regler: links das PDA-Bild, rechts das Höhenmodell darunter.</p>
+      <ul class="ticks"><li><b>Höhenfarben und Höhenlinien</b> mit höchstem und tiefstem Punkt</li><li><b>Steigung und Höhenprofil</b> entlang einer gezogenen Linie</li><li><b>3D-Ansicht</b> der Landschaft</li><li><b>Export</b> als 16-Bit-<code>dem.png</code> samt Hintergrundmodell und Plan</li></ul>
     </div>
   </div>
 </section>
 
-<section id="ablauf">
+<section class="pad">
   <div class="wrap">
-    <h2>Von der Idee in den Editor</h2>
-    <ol class="steps">
-      <li>Karte erzeugen oder die leere Vorlage öffnen.</li>
-      <li>Straßen, Häuser, Höfe, Felder und Wasser zurechtziehen.</li>
-      <li>Exportieren und im GIANTS Editor weiterbauen.</li>
+    <div class="head" data-reveal><div><p class="kicker">Prüfen und festhalten</p><h2>Bevor du in den GIANTS Editor gehst.</h2></div><p>Fehler finden, Zahlen ablesen, Stände sichern und deinen eigenen Stil mitnehmen.</p></div>
+    <div class="tools">
+      <article class="tool t7" data-reveal><h3>Qualitätsprüfung</h3><p>Meldet zum Beispiel Wege ohne Anschluss oder zu steile Stellen und zeigt, wo auf der Karte sie liegen.</p><div class="crop" style="--focus:30% 0"><img src="img/qualitaet.jpg" width="1400" height="870" alt="Qualitätsseite mit Warnungen zu Wegenetz und Gelände" loading="lazy" decoding="async"></div></article>
+      <article class="tool t5" data-reveal><h3>Statistik</h3><p>Flächen, Felder, Wege, Gewässer und Wald. Jeder Wert nennt seine Quelle.</p><div class="crop" style="--focus:22% 0"><img src="img/statistik.jpg" width="1400" height="870" alt="Statistikseite mit Kennzahlen zu Karte, Feldern und Wegen" loading="lazy" decoding="async"></div></article>
+      <article class="tool t4" data-reveal><h3>Versionen</h3><p>Stände benennen, vergleichen und zurückholen.</p><ul class="history" aria-hidden="true"><li>Stand beim Öffnen</li><li>vor neuem Stil</li><li>mit Umgehungsstraße</li></ul></article>
+      <article class="tool t4" data-reveal><h3>Symbole und Stile</h3><p>Eigene PDA-Symbole importieren und Stil-Pakete an andere Modder weitergeben.</p><div class="swatches" aria-hidden="true"><i style="background:#8DBB68"></i><i style="background:#D5AE6A"></i><i style="background:#5B9BD0"></i><i style="background:#C9584C"></i><i style="background:#6C63A8"></i></div></article>
+      <article class="tool t4" data-reveal><h3>Blueprint-Export</h3><p>Der Plan als JSON: Koordinaten, Felder, Standorte und bei erzeugten Karten auch Straßen und Gewässer.</p><p class="code" aria-hidden="true">Name.<b>blueprint.json</b><br>eigenes Format von PDA Studio</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="pad world">
+  <div class="wrap">
+    <div data-reveal>
+      <p class="kicker">Real World</p>
+      <h2>Einen echten Ort als Ausgangspunkt.</h2>
+      <p class="lead" style="margin-top:18px">Wähle einen Ausschnitt, lade Straßen, Gebäude, Natur und Höhen und arbeite damit wie mit jeder anderen Karte. Wer das Ergebnis weitergibt, muss die Datenquellen nennen.</p>
+    </div>
+    <div class="sources" data-reveal>
+      <div><h4>Lage und Wege <small>OpenStreetMap</small></h4><p>Straßen, Gebäude und Naturflächen, ein- und ausblendbar.</p></div>
+      <div><h4>Höhen <small>Copernicus GLO-30</small></h4><p>Übersichtsmodell mit etwa 30 m Raster.</p></div>
+      <div><h4>Feines Gelände <small>DGM1</small></h4><p>1-m-Daten: für Mecklenburg-Vorpommern automatisch, sonst aus eigenen GeoTIFF-Dateien.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad">
+  <div class="wrap assets">
+    <a class="shot" href="img/assets.jpg" target="_blank" rel="noopener" data-reveal><img src="img/assets.jpg" width="1400" height="870" alt="Vorschau des 3D-Exports: Straßennetz und Wälder, darunter Längen und Stückzahlen" loading="lazy" decoding="async"></a>
+    <div data-reveal>
+      <span class="badge">Optional</span>
+      <h2>3D-Assets als I3D.</h2>
+      <p class="lead" style="margin-top:18px">Wer möchte, lässt sich zur Karte Teile für den GIANTS Editor erzeugen. Für die PDA-Karte ist das nicht nötig.</p>
+      <ul class="ticks"><li><b>Asphaltstraßen, Feldwege und Brücken</b> passend zum Höhenmodell</li><li><b>Bäume, Laternen und weitere Objekte</b> als Verweise</li><li><b>Vorschau mit Längen und Stückzahlen</b>, einzeln exportierbar</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="pad" id="ablauf" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head" data-reveal><div><p class="kicker">Ablauf</p><h2>Vier Schritte bis zum GIANTS Editor.</h2></div><p>Jeder Schritt lässt sich wiederholen, die Vorschau zeigt deine Änderungen.</p></div>
+    <ol class="flow" data-reveal>
+      <li><h4>Beginnen</h4><p>Vorhandene Map öffnen, Landschaft erzeugen, leere Vorlage oder echten Ort wählen.</p></li>
+      <li><h4>Gestalten</h4><p>Straßen, Felder, Wälder, Gewässer und Plätze anpassen, Stil wählen.</p></li>
+      <li><h4>Prüfen</h4><p>Gelände ansehen, Qualitätsprüfung und Statistik lesen.</p></li>
+      <li><h4>Exportieren</h4><p>PDA-Bild, Höhenmodell, Plan und auf Wunsch 3D-Teile mitnehmen.</p></li>
     </ol>
+    <div class="limits" data-reveal>
+      <div><h3>Das nimmt dir PDA Studio ab</h3><ul><li>PDA-Bild zeichnen und als DDS speichern</li><li>Landschaft, Wege und Felder sinnvoll anordnen</li><li>Gelände passend zu Straßen und Plätzen formen</li><li>Original-Maps dabei unangetastet lassen</li></ul></div>
+      <div><h3>Das bleibt Arbeit im GIANTS Editor</h3><ul><li>Bodentexturen und Bepflanzung</li><li>Funktionierende Verkaufsstellen und Produktionen</li><li>Gebäude und Gameplay-Objekte einbauen</li><li>Testen im Spiel</li></ul></div>
+    </div>
   </div>
 </section>
 
-<section id="fragen">
+<section class="pad" id="faq" style="border-top:1px solid var(--line)">
+  <div class="wrap faq">
+    <div data-reveal><p class="kicker">FAQ</p><h2>Häufige Fragen.</h2></div>
+    <div data-reveal><details><summary>Bekomme ich eine fertige, spielbare Map?</summary><p>Nein. PDA Studio liefert die Grundlage: PDA-Bild, Höhenmodell, Plan, Kulisse und auf Wunsch 3D-Teile. Bodentexturen, Gameplay-Objekte und funktionierende Verkaufsstellen baust du im GIANTS Editor.</p></details><details><summary>Werden meine Map-Dateien verändert?</summary><p>Nein. Eine vorhandene Map (ZIP oder Ordner) wird nur gelesen. Alles, was du änderst, liegt in deinem Projekt.</p></details><details><summary>Ist der Assistent eine KI?</summary><p>Nein. Er sucht in deiner Beschreibung nach bekannten deutschen Stichwörtern, macht einen Vorschlag und wartet auf deine Bestätigung. Er läuft ohne Internet.</p></details><details><summary>Braucht das Programm Internet?</summary><p>Nur der Real-World-Import lädt Daten. Alles andere läuft auf deinem PC.</p></details><details><summary>Was brauche ich für die 3D-Assets?</summary><p>Ein installiertes LS25, weil die Materialien beim Export daraus gelesen werden. Die 3D-Erzeugung ist abschaltbar und für die PDA-Karte nicht nötig.</p></details><details><summary>Warum warnt Windows beim Start der Setup-Datei?</summary><p>Die Datei ist nicht signiert. In der SmartScreen-Meldung auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.</p></details></div>
+  </div>
+</section>
+
+<section class="pad get" id="download">
   <div class="wrap">
-    <h2>Häufige Fragen</h2>
-    <dl>
-      <dt>Ist das eine fertige, spielbare Map?</dt>
-      <dd>Nein. Du bekommst die Grundlage: Höhenmodell, PDA-Bild, Plan und Kulisse. Texturen, Objekte, Verkaufsstellen und Produktionen mit Funktion baust du im GIANTS Editor.</dd>
-      <dt>Was brauche ich dafür?</dt>
-      <dd>Einen Windows-PC mit 64 Bit. Die Setup-Datei bringt alles Nötige mit.</dd>
-      <dt>Kann ich echte Orte nachbauen?</dt>
-      <dd>Es gibt einen Real-World-Import, der Straßen, Gebäude und Flächen aus OpenStreetMap und Höhendaten lädt. Dafür brauchst du Internet, und wer die Karte weitergibt, muss die Quellen nennen.</dd>
-      <dt>Werden meine Map-Dateien verändert?</dt>
-      <dd>Nein. Vorhandene Maps werden nur gelesen.</dd>
-    </dl>
+    <div data-reveal>
+      <p class="kicker">Download</p>
+      <h2>Zeichentisch aufstellen.</h2>
+      <p class="lead" style="margin-top:18px">Setup starten, fertig. Alles Nötige ist enthalten, ein Konto brauchst du nicht. Deine Projekte liegen in deinem Dokumente-Ordner.</p>
+      <div class="cta"><a class="btn btn--main" href="https://github.com/LittleDarkiii/PDA-Studio/releases/latest/download/PDA-Studio-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>PDA-Studio-Setup.exe</a><a class="btn" href="https://github.com/LittleDarkiii/PDA-Studio/releases" rel="noopener">Release-Seite</a></div>
+    </div>
+    <div class="sheet" data-reveal><dl>
+      <div><dt>Version</dt><dd>1.13.0</dd></div>
+      <div><dt>System</dt><dd>Windows, 64 Bit</dd></div>
+      <div><dt>Größe</dt><dd>rund 67 MB</dd></div>
+      <div><dt>Installation</dt><dd>ohne Admin-Rechte</dd></div>
+      <div><dt>Quelle</dt><dd>GitHub Releases</dd></div>
+    </dl></div>
   </div>
 </section>
 </main>
-
 <footer>
   <div class="wrap">
-    <p>PDA Studio · Version 1.13.0</p>
-    <p><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></p>
-    <p>Ein privates Fanprojekt, nicht von GIANTS Software und nicht mit GIANTS Software verbunden. Farming Simulator, Landwirtschafts-Simulator und GIANTS Editor sind Marken ihrer Inhaber.</p>
+    <div class="foot">
+      <div><a class="brand" href="/"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PDA Studio</a><p>Kartenwerkzeug für Map-Modder des Landwirtschafts-Simulator 25.</p></div>
+      <div><h4>Programm</h4><ul>
+        <li><a href="#funktionen">Funktionen</a></li>
+        <li><a href="#download">Download</a></li>
+        <li><a href="/changelog">Changelog</a></li>
+        <li><a href="https://github.com/LittleDarkiii/PDA-Studio/releases" rel="noopener">Alle Versionen</a></li>
+        <li><a href="https://github.com/LittleDarkiii/PDA-Studio" rel="noopener">Quellcode auf GitHub</a></li></ul></div>
+      <div><h4>Rechtliches</h4><ul>
+        <li><a href="/impressum">Impressum</a></li>
+        <li><a href="/datenschutz">Datenschutz</a></li></ul></div>
+    </div>
+    <p class="disclaimer">Ein privates Fanprojekt, nicht von GIANTS Software und nicht mit GIANTS Software verbunden. Farming Simulator, Landwirtschafts-Simulator und GIANTS Editor sind Marken ihrer Inhaber.</p>
   </div>
 </footer>
-
 </body>
 </html>

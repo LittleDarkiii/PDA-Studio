@@ -9,6 +9,9 @@ public sealed class UiSettings
     public bool CompactSidebar { get; set; }
     public bool Animations { get; set; } = true;
     public string Theme { get; set; } = "flurkarte";
+    public bool CheckUpdates { get; set; } = true;
+    /// <summary>The newest version seen on GitHub, so that the notice is there right at the start.</summary>
+    public string? NewestVersion { get; set; }
 
     private static string File_(string home) => Path.Combine(home, "oberflaeche.json");
 

@@ -92,6 +92,15 @@
             <TabItem x:Name="PageHome" Uid="START" Header="Dashboard" Tag="{StaticResource I.Home}" ToolTip="Dashboard" AutomationProperties.Name="Dashboard" Style="{StaticResource NavItem}" >
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="Dashboard" Margin="32,24,32,16" MaxWidth="1180">
+                        <Border x:Name="UpdateNotice" Style="{StaticResource Card}" BorderBrush="{DynamicResource Accent}" Visibility="Collapsed">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="OnGetUpdate" Margin="16,0,0,0" VerticalAlignment="Center" Content="Herunterladen"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Heading}" Text="Update verfügbar" Margin="0"/>
+                                    <TextBlock x:Name="UpdateText" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                         <Border Style="{StaticResource Card}" Padding="0" Height="232">
                             <Grid ClipToBounds="True">
                                 <Canvas x:Name="Contours" IsHitTestVisible="False" HorizontalAlignment="Right" Width="560" Height="230"/>
@@ -1397,6 +1406,13 @@
                                 <CheckBox x:Name="CompactSwitch" Content="Seitenleiste nur mit Symbolen" Click="OnUiOption" Margin="0"/>
                                 <TextBlock Text="Farbthema" Style="{StaticResource Label}" Margin="0,16,0,10"/>
                                 <WrapPanel x:Name="ThemeTiles" Margin="0,0,-10,-10"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Heading}" Text="Updates"/>
+                                <CheckBox x:Name="UpdateSwitch" Content="Beim Start und alle 6 Stunden nach Updates suchen" Click="OnUpdateOption" Margin="0"/>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Dabei fragt PDA Studio nur bei GitHub nach der neuesten Versionsnummer. Installiert wird nichts von selbst."/>
                             </StackPanel>
                         </Border>
                         <TextBlock x:Name="About" Style="{StaticResource Hint}" FontSize="12" Foreground="{DynamicResource Faint}"/>

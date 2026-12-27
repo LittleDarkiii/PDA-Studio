@@ -50,6 +50,12 @@ public sealed record PlanUpdate(WorldPlan Plan, MapEdits Edits, List<string> Los
         {
             if (edit.Add is not null) { areas[key] = edit; continue; }     // drawn by the user, stays as it is
             var (kind, number) = (key[0], int.Parse(key[1..]));
+            if (kind == 'p')
+            {
+                if (!Has(UpdateParts.Fields)) areas[key] = edit;
+                else if (!edit.Removed) lost.Add("Änderung an einem Feld");
+                continue;
+            }
             var (part, name) = kind switch { 'h' => (UpdateParts.Buildings, "Gebäude"), 'w' => (UpdateParts.Woods, "Wald"), 's' => (UpdateParts.Water, "See"), _ => (UpdateParts.Water, "Wasserlauf") };
             if (!Has(part)) { areas[key] = edit; continue; }
             int now = kind switch

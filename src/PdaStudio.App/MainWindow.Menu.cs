@@ -15,7 +15,7 @@ public partial class MainWindow
     {
         if (!Ready || Map.Source is null) return;
         e.Handled = true;
-        if (await RoadRightClick(e.GetPosition(View))) return;
+        if (await RoadRightClick(e.GetPosition(View)) || await AreaRightClick(e.GetPosition(View))) return;
         var at = OnMap(e.GetPosition(View));
         await OpenMapMenu(at, atMouse: true);
     }

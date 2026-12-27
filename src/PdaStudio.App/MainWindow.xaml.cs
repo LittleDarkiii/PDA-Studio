@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     public MainWindow(string home)
     {
         InitializeComponent();
+        VersionText.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version!.ToString(3)}";
         _home = home;
         _session = new Session(home);
         _ui = UiSettings.Load(home);

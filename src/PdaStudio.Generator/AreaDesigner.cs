@@ -26,14 +26,18 @@ public sealed class AreaEdit
     /// the outline of a field, wood or lake, the course of a water course.</summary>
     public AreaItemKind? Add { get; set; }
     public List<float[]>? Points { get; set; }
+    /// <summary>What a drawn yard is: a farm, a place to sell, a works.</summary>
+    public SiteKind? Site { get; set; }
     /// <summary>The number of a drawn field.</summary>
     public int Number { get; set; }
+    /// <summary>How many road changes there were when the user last set <see cref="Points"/>: only later ones move them.</summary>
+    public int After { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool Changes => Add is not null || Removed || Dx != 0 || Dz != 0 || Turn != 0 || Scale != 1 || Length is not null || Depth is not null || Height is not null || Width is not null;
+    public bool Changes => Add is not null || Points is not null || Removed || Dx != 0 || Dz != 0 || Turn != 0 || Scale != 1 || Length is not null || Depth is not null || Height is not null || Width is not null;
 }
 
-public enum AreaItemKind { House, Lake, River, Wood, Field }
+public enum AreaItemKind { House, Lake, River, Wood, Field, Yard }
 
 /// <summary>A building, water or wood as the user can pick it, with what it is like now.</summary>
 /// <param name="Line">Its outline, or its course for a water course.</param>
@@ -50,6 +54,14 @@ public sealed record AreaInfo(string Key, AreaItemKind Kind, Vector2[] Line, Vec
 /// </summary>
 public static class AreaDesigner
 {
+    /// <summary>Length (along the road) and depth of a yard the user places, and what it is called.</summary>
+    public static (float Length, float Depth, string Name) YardOf(SiteKind kind) => kind switch
+    {
+        SiteKind.Farm => (145, 110, "Hof"), SiteKind.GrainTrade => (110, 80, "Getreidehandel"), SiteKind.Fuel => (56, 40, "Tankstelle"),
+        SiteKind.Dealer => (90, 68, "Landmaschinenhändler"), SiteKind.Dairy => (90, 68, "Molkerei"), SiteKind.Sawmill => (90, 68, "Sägewerk"),
+        SiteKind.Bakery => (46, 36, "Bäckerei"), _ => (60, 50, "Betrieb"),
+    };
+
     /// <summary>A building as it can be picked.</summary>
     public static AreaInfo Info(string key, House house)
     {
@@ -65,7 +77,9 @@ public static class AreaDesigner
         var lakeOf = map.LakeOf;
         var trees = map.Trees;
         var items = new List<AreaInfo>();
-        AreaEdit? Of(string key) => edits.TryGetValue(key, out var e) && e.Changes ? e : null;
+        // a lake with a new outline is the old one filled in and one drawn anew under its name
+        bool Reshaped(string key) => key[0] == 's' && edits.TryGetValue(key, out var e) && e is { Points: not null, Removed: false };
+        AreaEdit? Of(string key) => Reshaped(key) ? new AreaEdit { Removed = true } : edits.TryGetValue(key, out var e) && e.Changes ? e : null;
         Vector2 Inside(Vector2 p) => Vector2.Clamp(p, new(1 - half), new(half - 1));
 
         // lakes first: they change the ground the others stand on
@@ -73,7 +87,9 @@ public static class AreaDesigner
         if (Enumerable.Range(0, map.Lakes.Count).Any(i => Of($"s{i}") is not null))
             (heights, lakeOf, lakes) = Lakes(map, Of);
 
+        static Vector2[] Shape(AreaEdit e) => [.. e.Points!.Select(p => new Vector2(p[0], p[1]))];
         var rivers = new List<River>();
+        var reshaped = new List<River>();                               // courses that need a new bed
         for (int i = 0; i < map.Rivers.Count; i++)
         {
             var river = map.Rivers[i];
@@ -82,21 +98,33 @@ public static class AreaDesigner
             {
                 if (edit.Removed) continue;
                 var shift = new Vector2(edit.Dx, edit.Dz);
-                if (shift != Vector2.Zero)
+                if (edit.Points is { Count: > 1 })
+                {
+                    var course = NetworkStage.Resample([.. Shape(edit).Select(p => Inside(p + shift))], 10).ToArray();
+                    var widths = course.Select(_ => river.Widths.Average()).ToArray();
+                    river = river with { Points = course, Levels = [.. course.Select(p => heights.At(p) - 0.3f)], Widths = widths };
+                    reshaped.Add(river);
+                }
+                else if (shift != Vector2.Zero)
                 {
                     var points = river.Points.Select(p => Inside(p + shift)).ToArray();
                     river = river with { Points = points, Levels = [.. points.Select(p => heights.At(p) + 0.15f)] };
                 }
-                if (edit.Width is { } width) river = river with { Widths = [.. river.Widths.Select(_ => Math.Clamp(width, 0.5f, 100))] };
+                if (edit.Width is { } width)
+                {
+                    var next = river with { Widths = [.. river.Widths.Select(_ => Math.Clamp(width, 0.5f, 100))] };
+                    int was = reshaped.IndexOf(river);
+                    if (was >= 0) reshaped[was] = next;
+                    river = next;
+                }
             }
             rivers.Add(river);
             items.Add(new AreaInfo(key, AreaItemKind.River, river.Points, river.Points[river.Points.Length / 2]) { Size = river.Widths.Average() });
         }
 
         // what the user drew, in the order it was drawn
-        var drawn = edits.Where(e => e.Value.Add is not null && e.Value.Points is { Count: > 0 } && !e.Value.Removed).ToList();
-        IEnumerable<(string Key, AreaEdit Edit)> Drawn(AreaItemKind kind) => drawn.Where(e => e.Value.Add == kind).Select(e => (e.Key, e.Value));
-        static Vector2[] Shape(AreaEdit e) => [.. e.Points!.Select(p => new Vector2(p[0], p[1]))];
+        var drawn = edits.Where(e => (e.Value.Add is not null || Reshaped(e.Key)) && e.Value.Points is { Count: > 0 } && !e.Value.Removed).ToList();
+        IEnumerable<(string Key, AreaEdit Edit)> Drawn(AreaItemKind kind) => drawn.Where(e => (e.Value.Add ?? AreaItemKind.Lake) == kind).Select(e => (e.Key, e.Value));
         Vector2[] Placed(AreaEdit e)
         {
             var shape = Shape(e);
@@ -119,13 +147,13 @@ public static class AreaDesigner
             own.Add(river);
             items.Add(new AreaInfo(key, AreaItemKind.River, course, course[course.Length / 2]) { Size = width });
         }
-        if (own.Count > 0)
+        rivers.AddRange(own);
+        if (own.Count + reshaped.Count > 0)
         {
             var carved = new Grid(heights.N, heights.Size);
             heights.H.CopyTo(carved.H, 0);
-            WaterStage.CarveChannels(carved, own, 45, 0.45f);
+            WaterStage.CarveChannels(carved, [.. own, .. reshaped], 45, 0.45f);
             heights = carved;
-            rivers.AddRange(own);
         }
 
         var houses = new List<House>();
@@ -158,6 +186,36 @@ public static class AreaDesigner
             items.Add(Info(key, house));
         }
 
+        // yards the user has placed: the plot with its buildings, on level ground
+        var sites = map.Sites.ToList();
+        var placed = new List<Site>();
+        foreach (var (key, edit) in Drawn(AreaItemKind.Yard))
+        {
+            var kind = edit.Site ?? SiteKind.Farm;
+            var (length, depth, name) = YardOf(kind);
+            var (sin, cos) = MathF.SinCos(edit.Turn * MathF.PI / 180);
+            var centre = Shape(edit)[0] + new Vector2(edit.Dx, edit.Dz);
+            int same = sites.Count(s => s.Kind == kind);
+            var site = new Site(kind, kind == SiteKind.Farm || same > 0 ? $"{name} {same + 1}" : name, centre, new Vector2(cos, sin), length, depth);
+            Vector2[] ring = [.. new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) }.Select(c => centre + site.Along * (c.Item1 * length / 2) + site.Across * (c.Item2 * depth / 2))];
+            if (ring.Any(p => Math.Max(Math.Abs(p.X), Math.Abs(p.Y)) > half - 2)) throw new InvalidOperationException("Der Platz läge außerhalb der Karte.");
+            if (ring.Append(centre).Any(p => LakeAt(lakeOf, map.LakeGrid, size, p) > 0)) throw new InvalidOperationException("Dort ist Wasser.");
+            if (sites.Any(s => s.Distance(centre) < Math.Min(length, depth) / 2)) throw new InvalidOperationException("Dort liegt schon ein Hof oder Betrieb.");
+            sites.Add(site);
+            placed.Add(site);
+            trees = [.. trees.Where(t => site.Distance(t) > 2)];
+            // the back of the plot is the side it was turned to
+            houses.AddRange(NetworkStage.Buildings(new Rng(7, key), site, site.Across));
+            items.Add(new AreaInfo(key, AreaItemKind.Yard, ring, centre) { Size = length * depth });
+        }
+        if (placed.Count > 0)
+        {
+            var levelled = new Grid(heights.N, heights.Size);
+            heights.H.CopyTo(levelled.H, 0);
+            Grading.Sites(levelled, new Planner(levelled, map.Rivers, map.Lakes, lakeOf, map.LakeGrid), placed, map.Roads, 0.2f);
+            heights = levelled;
+        }
+
         var woods = new List<Wood>();
         var forests = map.Woods.Select((w, i) => (Key: $"w{i}", Wood: w)).Concat(Drawn(AreaItemKind.Wood).Select(d =>
         {
@@ -174,9 +232,14 @@ public static class AreaDesigner
                 var old = wood.Outline;
                 trees = [.. trees.Where(t => !Contains(old, t))];
                 if (edit.Removed) continue;
+                if (edit is { Add: null, Points.Count: > 2 })
+                {
+                    var ring = Shape(edit);
+                    wood = new Wood(ring.Aggregate(Vector2.Zero, (sum, p) => sum + p) / ring.Length, MapData.AreaOf(ring)) { Outline = ring };
+                }
                 float scale = Math.Clamp(edit.Scale, 0.2f, 3);
                 var centre = wood.Centre + new Vector2(edit.Dx, edit.Dz);
-                var outline = RealWorldImport.Clip([.. old.Select(p => centre + (p - wood.Centre) * scale)], half - 1);
+                var outline = RealWorldImport.Clip([.. wood.Outline.Select(p => centre + (p - wood.Centre) * scale)], half - 1);
                 if (outline.Length < 3) throw new InvalidOperationException("Der Wald läge außerhalb der Karte.");
                 wood = new Wood(Inside(centre), MapData.AreaOf(outline)) { Outline = outline };
                 trees = [.. trees, .. RealWorldImport.Trees([outline], map.Roads, houses, (int)size, out _)];
@@ -214,7 +277,22 @@ public static class AreaDesigner
             ownLakes.Add(key);
         }
 
-        var fields = map.Fields.ToList();
+        var fields = new List<Parcel>();
+        for (int i = 0; i < map.Fields.Count; i++)
+        {
+            var field = map.Fields[i];
+            var key = $"p{i}";
+            if (Of(key) is { } edit)
+            {
+                if (edit.Removed) continue;
+                var ring = edit.Points is { Count: > 2 } ? Placed(edit)
+                    : Placed(new AreaEdit { Points = [.. field.Outline.Select(p => new[] { p.X, p.Y })], Dx = edit.Dx, Dz = edit.Dz, Scale = edit.Scale });
+                var spot = Contains(ring, field.Label) ? field.Label : ring.Aggregate(Vector2.Zero, (sum, p) => sum + p) / ring.Length;
+                field = field with { Outline = ring, Label = spot, Area = MapData.AreaOf(ring) };
+            }
+            fields.Add(field);
+            items.Add(new AreaInfo(key, AreaItemKind.Field, field.Outline, field.Label) { Size = field.Area });
+        }
         foreach (var (key, edit) in Drawn(AreaItemKind.Field))
         {
             var ring = Placed(edit);
@@ -245,7 +323,7 @@ public static class AreaDesigner
         return (new WorldPlan
         {
             Settings = map.Settings, Heights = heights, Rivers = rivers, Lakes = lakes, LakeOf = lakeOf, LakeGrid = map.LakeGrid,
-            Villages = map.Villages, Roads = map.Roads, Bridges = map.Bridges, Houses = houses, Sites = map.Sites,
+            Villages = map.Villages, Roads = map.Roads, Bridges = map.Bridges, Houses = houses, Sites = sites,
             Fields = fields, Trees = trees, Woods = woods,
         }, items);
     }
@@ -306,6 +384,12 @@ public static class AreaDesigner
         }
         return (heights, now, lakes);
     }
+
+    /// <summary>Whether a spot lies in water or closer to it than asked.</summary>
+    public static bool Wet(WorldPlan map, Vector2 at, float margin) =>
+        map.Rivers.Any(r => Near(r.Points, at) < r.Widths.Average() / 2 + margin)
+        || new[] { Vector2.Zero, new(margin, 0), new(-margin, 0), new(0, margin), new(0, -margin) }
+            .Any(o => LakeAt(map.LakeOf, map.LakeGrid, map.Heights.Size, at + o) > 0);
 
     private static int LakeAt(int[] lakeOf, int cells, float size, Vector2 p)
     {

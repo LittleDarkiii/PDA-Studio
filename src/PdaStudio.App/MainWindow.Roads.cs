@@ -20,6 +20,8 @@ public partial class MainWindow
     private RoadLineInfo? _road;                            // the picked road
     private (int Index, List<Vector2> Points, Point Start, bool Moved)? _handle;     // a control point being dragged
     private DispatcherTimer? _roadTimer;
+    private (int Index, Point Start, bool Moved)? _draftDrag;       // a point of the road being drawn, held by the mouse
+    private IReadOnlyList<Vector2[]> _problem = [];         // where the last road could not be built
 
     private bool RoadTool => ToolRoad.IsChecked == true;
     private bool RoundTool => ToolRound.IsChecked == true;
@@ -86,8 +88,13 @@ public partial class MainWindow
             if (!inside || _busy) return false;
             var spot = RoadAt(view)?.On ?? World(at);           // near a road the new one joins it
             if (RoundTool) { await BuildRoad(EditOf(Guid.NewGuid().ToString("N"), RoadKind.Street, null, (float)Math.Round(RoundRadius.Value), [spot])); return true; }
-            if (clicks > 1) { await FinishDraft(); return true; }
-            if (_draft.Count == 0 || Vector2.Distance(_draft[^1], spot) > 3) _draft.Add(spot);
+            if (clicks > 1) return true;     // a double click does nothing: only Enter or the button builds
+            // a point already set is taken hold of, not drawn on from
+            int held = DraftPointAt(view);
+            if (held >= 0) { _draftDrag = (held, view, false); return true; }
+            // on the line itself a point is put in between
+            if (DraftLineAt(view) is { } between) { _draft.Insert(between.Index, between.On); _draftDrag = (between.Index, view, false); _problem = []; }
+            else if (_draft.Count == 0 || Vector2.Distance(_draft[^1], spot) > 3) { _draft.Add(spot); _problem = []; }
             RefreshRoadPanel();
             DrawRoads();
             return true;
@@ -108,6 +115,27 @@ public partial class MainWindow
         return true;
     }
 
+    private int DraftPointAt(Point view) => _draft.FindIndex(p => (ScreenOf(p) - view).Length < RoadReach);
+
+    /// <summary>A spot on the line being drawn, and where in the list a new point there belongs.</summary>
+    private (int Index, Vector2 On)? DraftLineAt(Point view)
+    {
+        if (_draft.Count < 2) return null;
+        var line = RoadDesigner.Line(EditOf("", RoadKind.Street, null, 0, _draft));
+        (int, Vector2)? found = null;
+        double best = RoadReach;
+        for (int i = 0; i + 1 < line.Length; i++)
+        {
+            Point a = ScreenOf(line[i]), b = ScreenOf(line[i + 1]);
+            var (distance, on) = Nearest(view, a, b);
+            if (distance >= best) continue;
+            best = distance;
+            var spot = Vector2.Lerp(line[i], line[i + 1], (float)((on - a).Length / Math.Max(1e-6, (b - a).Length)));
+            found = (SegmentOf(_draft, spot) + 1, spot);
+        }
+        return found;
+    }
+
     /// <summary>Between which two control points a spot of the line lies.</summary>
     private static int SegmentOf(List<Vector2> points, Vector2 spot)
     {
@@ -123,6 +151,15 @@ public partial class MainWindow
 
     private bool RoadMoved(Point view)
     {
+        if (_draftDrag is { } drag)
+        {
+            if (!drag.Moved && (view - drag.Start).Length < 4) return true;
+            _draft[drag.Index] = RoadAt(view)?.On ?? World(OnMap(view));
+            _draftDrag = (drag.Index, drag.Start, true);
+            _problem = [];
+            DrawRoads();
+            return true;
+        }
         if (_handle is not { } handle) return false;
         if (!handle.Moved && (view - handle.Start).Length < 4) return true;
         handle.Points[handle.Index] = World(OnMap(view));
@@ -133,6 +170,13 @@ public partial class MainWindow
 
     private async Task<bool> RoadUp()
     {
+        if (_draftDrag is not null)
+        {
+            _draftDrag = null;
+            RefreshRoadPanel();
+            DrawRoads();
+            return true;
+        }
         if (_handle is not { } handle) return false;
         _handle = null;
         if (handle.Moved && _road is { } road)
@@ -146,7 +190,17 @@ public partial class MainWindow
     /// <summary>Right click on a point of the picked road takes the point away.</summary>
     private async Task<bool> RoadRightClick(Point view)
     {
-        if (RoadTool && _draft.Count > 0) { await FinishDraft(); return true; }
+        if (RoadTool && _draft.Count > 0)
+        {
+            // on a point it takes that point away
+            int held = DraftPointAt(view);
+            if (held < 0) return false;
+            _draft.RemoveAt(held);
+            _problem = [];
+            RefreshRoadPanel();
+            DrawRoads();
+            return true;
+        }
         if (ToolSelect.IsChecked != true || _road is not { Radius: 0 } road || road.Controls.Length <= 2) return false;
         var points = road.Controls.ToList();
         int index = points.FindIndex(p => (ScreenOf(p) - view).Length < RoadReach);
@@ -161,8 +215,8 @@ public partial class MainWindow
         if (_draft.Count > 0)
         {
             if (e.Key == Key.Enter) { e.Handled = true; await FinishDraft(); return true; }
-            if (e.Key == Key.Escape) { e.Handled = true; _draft.Clear(); }
-            else if (e.Key == Key.Back) { e.Handled = true; _draft.RemoveAt(_draft.Count - 1); }
+            if (e.Key == Key.Escape) { e.Handled = true; _draft.Clear(); _problem = []; }
+            else if (e.Key == Key.Back) { e.Handled = true; _draft.RemoveAt(_draft.Count - 1); _problem = []; }
             else return false;
             RefreshRoadPanel();
             DrawRoads();
@@ -194,9 +248,11 @@ public partial class MainWindow
     private async Task<bool> ChangeRoad(Action change, string? pick)
     {
         bool done = false;
+        _problem = [];
         await Run(_session.Project.Generated ? "Gelände wird an die Straße angepasst …" : "Straße wird eingezeichnet …", async () =>
         {
-            await Task.Run(change);
+            try { await Task.Run(change); }
+            catch (RoadProblem p) { _problem = p.Spots; throw; }
             done = true;
             if (_session.Project.Edits.HiddenLayers.Remove(Render.MapLayer.Roads)) _session.Save();
             ShowModel(_session.Model);
@@ -205,6 +261,7 @@ public partial class MainWindow
         if (done && _road is not null && pick is not null) _road = _session.Roads().FirstOrDefault(r => r.Key == pick);
         UndoButton.IsEnabled = _session.CanUndo;
         RefreshRoadPanel();
+        ShowProblem();
         DrawRoads();
         return done;
     }
@@ -244,11 +301,47 @@ public partial class MainWindow
     private void OnRoadCancel(object sender, RoutedEventArgs e)
     {
         _draft.Clear();
+        _problem = [];
         _road = null;
         RefreshSelection();
+        DrawRoads();
     }
 
     // ---------------------------------------------------------------- showing
+
+    /// <summary>Brings the first faulty spot into view if it is not.</summary>
+    private void ShowProblem()
+    {
+        if (_problem.Count == 0 || _session.Model is null || Map.ActualWidth == 0) return;
+        var spot = ScreenOf(_problem[0][_problem[0].Length / 2]);
+        if (spot.X > 140 && spot.X < View.ActualWidth - 60 && spot.Y > 60 && spot.Y < View.ActualHeight - 100) return;
+        var matrix = Map.RenderTransform.Value;
+        matrix.Translate(View.ActualWidth / 2 - spot.X, View.ActualHeight / 2 - spot.Y);
+        Show(matrix);
+        // the lines over the map follow once the map has taken its new place
+        Dispatcher.BeginInvoke(DrawRoads, DispatcherPriority.Loaded);
+    }
+
+    private void DrawProblem()
+    {
+        foreach (var stretch in _problem)
+        {
+            var points = stretch.Select(ScreenOf).ToList();
+            if (points.Count > 1)
+                RoadOverlay.Children.Add(new Polyline
+                {
+                    Points = new PointCollection(points), Stroke = Brushes.Red, StrokeThickness = 9,
+                    StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                });
+            // a ring around it, so that a short stretch is found at a glance
+            var middle = points[points.Count / 2];
+            double size = Math.Max(46, Math.Min(140, (points[^1] - points[0]).Length + 24));
+            var ring = new Ellipse { Width = size, Height = size, Stroke = Brushes.Red, StrokeThickness = 2.5 };
+            Canvas.SetLeft(ring, middle.X - size / 2);
+            Canvas.SetTop(ring, middle.Y - size / 2);
+            RoadOverlay.Children.Add(ring);
+        }
+    }
 
     private void RefreshRoadTexts()
     {
@@ -289,12 +382,12 @@ public partial class MainWindow
         RoadCancel.Visibility = drawing && _draft.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         RoadDelete.Visibility = picked ? Visibility.Visible : Visibility.Collapsed;
         SelectHint.Visibility = picked || drawing || round ? Visibility.Collapsed : SelectHint.Visibility;
-        RoadHelp.Text = drawing ? "Jeder Klick setzt einen Punkt. Doppelklick, Enter oder Rechtsklick baut die Straße. Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab. Nahe an einer Straße wird angeschlossen."
+        RoadHelp.Text = drawing ? "Jeder Klick setzt einen Punkt. Gesetzte Punkte lassen sich ziehen, ein Klick auf die Linie fügt einen ein, Rechtsklick auf einen Punkt entfernt ihn. Enter oder „Straße bauen“ baut die Straße. Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab. Nahe an einer Straße wird angeschlossen."
             : round ? "Klicke dorthin, wo der Kreisverkehr liegen soll. Straßen, die hineinlaufen, enden an seinem Rand."
             : ring ? "Entf löscht den Kreisverkehr. Zum Verschieben löschen und neu setzen."
             : "Punkte ziehen ändert den Verlauf. Ein Klick auf die Linie setzt einen neuen Punkt, Rechtsklick auf einen Punkt entfernt ihn. Entf löscht die Straße.";
         RoadNote.Text = _session.Project.Generated
-            ? "Das Gelände passt sich an, über Wasser entsteht eine Brücke. Häuser und Bäume im Weg verschwinden. Felder bleiben; die Seite Qualität weist darauf hin."
+            ? "Das Gelände passt sich an, über Wasser entsteht eine Brücke. Wird eine Straße verschoben, ziehen Häuser, Bäume und Feldränder mit; was sonst im Weg steht, verschwindet."
             : "Auf einer vorhandenen Map ist das nur eine Planung: eine pinke Linie in der Vorschau (Feldwege gestrichelt), nicht im Export. Die Map selbst wird nicht geändert.";
     }
 
@@ -332,6 +425,7 @@ public partial class MainWindow
             if (_draft.Count > 1) Line(RoadDesigner.Line(EditOf("", RoadKind.Street, null, 0, _draft)));
             foreach (var p in _draft) Dot(p);
         }
+        DrawProblem();
         DrawArea();
     }
 }

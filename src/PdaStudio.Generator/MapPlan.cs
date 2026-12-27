@@ -68,6 +68,8 @@ public static class MapGenerator
         network.MainRoads();
         network.Streets();
         network.Tracks();
+        // round before anything is built along the ways; yards and houses follow the rounded lines
+        Rounding.Run(network.Roads, planner, _ => true);
         network.Civic();
         network.PlaceSites();
         network.Driveways();
@@ -77,16 +79,34 @@ public static class MapGenerator
         land.Directions(network.Roads);
         land.Run(network);
         network.Roads.AddRange(land.Access);
+        bool Clear(Vector2 p) => !network.Houses.Any(h => Vector2.Distance(h.Centre, p) < h.Length / 2 + 5)
+                                 && !network.Sites.Any(s => s.Distance(p) < 4);
         WayTidy.Run(new WorldPlan
         {
             Settings = settings, Heights = fine, Rivers = water.Rivers, Lakes = water.Lakes, LakeOf = lakes.Of, LakeGrid = lakes.N,
             Villages = network.Villages, Roads = network.Roads, Houses = network.Houses, Sites = network.Sites,
             Fields = land.Fields, Woods = land.Woods,
         });
+        // what was mended has corners again; then the tracks turn in with a curve
+        Rounding.Run(network.Roads, planner, Clear);
+        Rounding.TurnIns(network.Roads, planner, Clear);
+        var fields = FieldShapes.Tidy(land.Fields, network.Roads, network.Houses, network.Sites, land.Trees, planner,
+            LandStage.MaxFarmlands - land.Woods.Count);
+        land.Fields.Clear();
+        land.Fields.AddRange(fields);
+        // where a field gave way, the track to it may now lead nowhere
+        WayTidy.Run(new WorldPlan
+        {
+            Settings = settings, Heights = fine, Rivers = water.Rivers, Lakes = water.Lakes, LakeOf = lakes.Of, LakeGrid = lakes.N,
+            Villages = network.Villages, Roads = network.Roads, Houses = network.Houses, Sites = network.Sites,
+            Fields = land.Fields, Woods = land.Woods,
+        }, WayProblem.DeadEnd);
         var bridges = Grading.Roads(fine, planner, network.Roads, water.Rivers, gentle);
         Grading.Sites(fine, planner, network.Sites, network.Roads, gentle);
         fine.LimitSlope(0.68f);     // no walls, whatever happened before
         Grading.Soften(fine, planner, network.Roads, bridges);
+        Grading.Even(fine, planner, network.Roads, network.Sites, bridges);
+        fine.LimitSlope(0.68f);
         land.DropSteep();
         for (int i = 0; i < fine.H.Length; i++) fine.H[i] = Math.Clamp(fine.H[i], 1, 254);
         return new WorldPlan

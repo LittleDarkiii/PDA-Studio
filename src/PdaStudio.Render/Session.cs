@@ -575,12 +575,22 @@ public sealed class Session
         // buildings, water and woods first: a road then goes by what stands there now
         var (changed, items) = AreaDesigner.Build(stored, areas);
         var moved = new Dictionary<House, House>(ReferenceEqualityComparer.Instance);
-        var placed = new HashSet<House>(items.Where(i => i.House is not null && areas.GetValueOrDefault(i.Key)?.Add is not null).Select(i => i.House!),
-            ReferenceEqualityComparer.Instance);
-        var (plan, roads) = RoadDesigner.Build(changed, edits, moved, placed);
+        var placed = items.Where(i => i.House is not null && areas.GetValueOrDefault(i.Key)?.Add is not null)
+            .ToDictionary(i => i.House!, i => areas[i.Key].After, (IEqualityComparer<House>)ReferenceEqualityComparer.Instance);
+        // fields the user has given their shape, and how many road changes they have seen
+        var shaped = items.Where(i => i.Kind == AreaItemKind.Field && areas.GetValueOrDefault(i.Key)?.Points is not null)
+            .Select(i => (Field: changed.Fields.FirstOrDefault(f => ReferenceEquals(f.Outline, i.Line)), areas[i.Key].After))
+            .Where(f => f.Field is not null).ToDictionary(f => f.Field!.Number, f => f.After);
+        var yardsPlaced = new Dictionary<string, int>();
+        foreach (var item in items.Where(i => i.Kind == AreaItemKind.Yard))
+            if (changed.Sites.FirstOrDefault(s => s.Centre == item.Centre) is { } site) yardsPlaced[site.Name] = areas[item.Key].After;
+        var (plan, roads) = RoadDesigner.Build(changed, edits, moved, placed, shaped, yardsPlaced);
         // what has gone along with a road is picked where it is now, what a road has swept away not at all
         var houses = plan.Houses.ToHashSet(ReferenceEqualityComparer.Instance);
         var list = items.Select(i => i.House is { } h && moved.TryGetValue(h, out var now) ? AreaDesigner.Info(i.Key, now) : i)
+            // a field is picked by the outline it has after the roads
+            .Select(i => i.Kind != AreaItemKind.Field ? i : changed.Fields.FirstOrDefault(f => ReferenceEquals(f.Outline, i.Line)) is { } was
+                && plan.Fields.FirstOrDefault(f => f.Number == was.Number) is { } after ? i with { Line = after.Outline, Centre = after.Label } : i)
             .Where(i => i.House is null || houses.Contains(i.House));
         return new BuiltRoads(stored, text, plan, roads, [.. list]);
     }
@@ -626,10 +636,158 @@ public sealed class Session
         var stored = _stored ?? throw new InvalidOperationException("Gebäude, Gewässer und Wälder lassen sich nur auf erzeugten Karten ändern.");
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
         var edit = next.TryGetValue(key, out var old) ? old : next[key] = new AreaEdit();
+        var points = edit.Points;
         change(edit);
+        if (!ReferenceEquals(points, edit.Points) && edit.Points is not null) edit.After = Project.Edits.Roads.Count;
         // what the user drew is simply gone when removed
         if (!edit.Changes || edit.Add is not null && edit.Removed) next.Remove(key);
         _tried = Built(stored, Project.Edits.Roads, next);       // fails here, before anything is taken over
+        Edit(x => x.Areas = next);
+        Rebuild();
+    }
+
+    /// <summary>Where a new building will stand, and how it is turned.</summary>
+    public sealed record HouseSpot(System.Numerics.Vector2 At, float Turn);
+
+    private static (float Distance, System.Numerics.Vector2 On, System.Numerics.Vector2 Along, float Width) NearestRoad(WorldPlan plan, System.Numerics.Vector2 at)
+    {
+        (float Distance, System.Numerics.Vector2 On, System.Numerics.Vector2 Along, float Width) best = (float.MaxValue, at, System.Numerics.Vector2.UnitX, 0);
+        foreach (var road in plan.Roads)
+            for (int i = 0; i + 1 < road.Points.Length; i++)
+            {
+                var (a, d) = (road.Points[i], road.Points[i + 1] - road.Points[i]);
+                float t = Math.Clamp(System.Numerics.Vector2.Dot(at - a, d) / MathF.Max(d.LengthSquared(), 1e-6f), 0, 1);
+                float distance = System.Numerics.Vector2.Distance(at, a + d * t);
+                if (distance < best.Distance && d != default) best = (distance, a + d * t, System.Numerics.Vector2.Normalize(d), road.Width);
+            }
+        return best;
+    }
+
+    /// <summary>
+    /// Where buildings would stand. Without a spacing each point is one building, turned to the road beside it. With a
+    /// spacing the points are a line: buildings stand along it, and where it runs on a road, on both sides of the road.
+    /// Places on a road, in water, off the map or on another building are left out.
+    /// </summary>
+    public IReadOnlyList<HouseSpot> PlanHouses(IReadOnlyList<System.Numerics.Vector2> points, float spacing = 0)
+    {
+        if (_stored is not { } stored || points.Count == 0) return [];
+        var plan = Built(stored, Project.Edits.Roads).Plan;
+        var wanted = new List<(System.Numerics.Vector2 At, System.Numerics.Vector2 Along)>();
+        if (spacing <= 0)
+            foreach (var p in points)
+            {
+                var road = NearestRoad(plan, p);
+                wanted.Add((p, road.Distance < 40 ? road.Along : System.Numerics.Vector2.UnitX));
+            }
+        else
+        {
+            // every so many metres along the line
+            float next = spacing / 2;
+            for (int i = 0; i + 1 < points.Count; i++)
+            {
+                var side = points[i + 1] - points[i];
+                float length = side.Length();
+                if (length < 0.01f) continue;
+                var along = side / length;
+                for (; next <= length && wanted.Count < 600; next += spacing)
+                {
+                    var p = points[i] + along * next;
+                    var road = NearestRoad(plan, p);
+                    if (road.Distance > road.Width / 2 + 5) { wanted.Add((p, along)); continue; }
+                    var across = new System.Numerics.Vector2(-road.Along.Y, road.Along.X) * (road.Width / 2 + 9);
+                    wanted.Add((road.On + across, road.Along));
+                    wanted.Add((road.On - across, road.Along));
+                }
+                next -= length;
+            }
+        }
+
+        var spots = new List<HouseSpot>();
+        float half = plan.Heights.Size / 2 - 8;
+        foreach (var (at, along) in wanted)
+        {
+            if (Math.Abs(at.X) > half || Math.Abs(at.Y) > half) continue;
+            var road = NearestRoad(plan, at);
+            if (road.Distance < road.Width / 2 + 4.5f || AreaDesigner.Wet(plan, at, 6)) continue;
+            if (plan.Houses.Any(h => System.Numerics.Vector2.Distance(h.Centre, at) < 11) || spots.Any(s => System.Numerics.Vector2.Distance(s.At, at) < 11)) continue;
+            spots.Add(new HouseSpot(at, MathF.Atan2(along.Y, along.X) * 180 / MathF.PI));
+        }
+        return spots;
+    }
+
+    /// <summary>All these buildings in one step: the ground is worked out once, and one undo takes them all back.</summary>
+    public void AddHouses(IReadOnlyList<HouseSpot> spots)
+    {
+        var stored = _stored ?? throw new InvalidOperationException("Neu zeichnen geht nur auf erzeugten Karten.");
+        if (spots.Count == 0) throw new InvalidOperationException("Dort ist kein Platz für ein Haus: nicht auf Straßen, Wasser oder andere Häuser setzen.");
+        var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
+        // a few sizes in turn, so that a row does not look stamped
+        (float Length, float Depth, float Height)[] sizes = [(12, 9, 7), (10, 8, 6.5f), (13, 8.5f, 7.5f), (9, 8, 6)];
+        int number = next.Count;
+        foreach (var spot in spots)
+        {
+            var (length, depth, height) = sizes[number++ * 7 % sizes.Length];
+            next["n" + Guid.NewGuid().ToString("N")[..10]] = new AreaEdit
+            {
+                Add = AreaItemKind.House, Points = [[spot.At.X, spot.At.Y]], Turn = spot.Turn, Length = length, Depth = depth, Height = height,
+                After = Project.Edits.Roads.Count,
+            };
+        }
+        _tried = Built(stored, Project.Edits.Roads, next);      // fails here, before anything is taken over
+        Edit(x => x.Areas = next);
+        Rebuild();
+    }
+
+    /// <summary>
+    /// Where yards of a kind would lie: beside the nearest road and turned to it, if one is close. Places off the map,
+    /// in water, on a road or on another yard are left out.
+    /// </summary>
+    public IReadOnlyList<HouseSpot> PlanYards(IReadOnlyList<System.Numerics.Vector2> points, SiteKind kind)
+    {
+        if (_stored is not { } stored) return [];
+        var plan = Built(stored, Project.Edits.Roads).Plan;
+        var (length, depth, _) = AreaDesigner.YardOf(kind);
+        float half = plan.Heights.Size / 2 - 3;
+        var spots = new List<HouseSpot>();
+        foreach (var point in points)
+        {
+            var at = point;
+            var along = System.Numerics.Vector2.UnitX;
+            var road = NearestRoad(plan, at);
+            if (road.Distance < depth / 2 + 60)
+            {
+                along = road.Along;
+                var across = new System.Numerics.Vector2(-along.Y, along.X);
+                // the second direction of a plot points to its back, away from the road
+                if (System.Numerics.Vector2.Dot(across, at - road.On) < 0) (along, across) = (-along, -across);
+                float needed = road.Width / 2 + 6 + depth / 2;
+                if (road.Distance < needed) at = road.On + across * needed;
+            }
+            var site = new Site(kind, "", at, along, length, depth);
+            bool Bad(System.Numerics.Vector2 p) => Math.Max(Math.Abs(p.X), Math.Abs(p.Y)) > half || AreaDesigner.Wet(plan, p, 8);
+            var probe = from a in Enumerable.Range(-3, 7) from b in Enumerable.Range(-3, 7)
+                        select at + site.Along * (a / 6f * length) + site.Across * (b / 6f * depth);
+            if (probe.Any(Bad)) continue;
+            if (plan.Roads.Where(r => !r.Drive).Any(r => r.Points.Any(p => site.Distance(p) < r.Width / 2))) continue;
+            if (plan.Sites.Any(s => s.Distance(at) < depth / 2 + 4)) continue;
+            if (spots.Any(s => System.Numerics.Vector2.Distance(s.At, at) < depth)) continue;
+            spots.Add(new HouseSpot(at, MathF.Atan2(along.Y, along.X) * 180 / MathF.PI));
+        }
+        return spots;
+    }
+
+    /// <summary>Farms, shops or works placed in one step.</summary>
+    public void AddYards(IReadOnlyList<HouseSpot> spots, SiteKind kind)
+    {
+        var stored = _stored ?? throw new InvalidOperationException("Neu zeichnen geht nur auf erzeugten Karten.");
+        if (spots.Count == 0) throw new InvalidOperationException("Dort ist kein Platz: nicht auf Straßen, Wasser oder andere Höfe setzen.");
+        var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
+        foreach (var spot in spots)
+            next["n" + Guid.NewGuid().ToString("N")[..10]] = new AreaEdit
+            {
+                Add = AreaItemKind.Yard, Site = kind, Points = [[spot.At.X, spot.At.Y]], Turn = spot.Turn, After = Project.Edits.Roads.Count,
+            };
+        _tried = Built(stored, Project.Edits.Roads, next);      // fails here, before anything is taken over
         Edit(x => x.Areas = next);
         Rebuild();
     }
@@ -639,27 +797,12 @@ public sealed class Session
     public string AddArea(AreaItemKind kind, IReadOnlyList<System.Numerics.Vector2> points)
     {
         var stored = _stored ?? throw new InvalidOperationException("Neu zeichnen geht nur auf erzeugten Karten.");
-        var edit = new AreaEdit { Add = kind, Points = [.. points.Select(p => new[] { p.X, p.Y })] };
+        var edit = new AreaEdit { Add = kind, Points = [.. points.Select(p => new[] { p.X, p.Y })], After = Project.Edits.Roads.Count };
         var built = Built(stored, Project.Edits.Roads);
         if (kind == AreaItemKind.Field)
         {
             edit.Number = built.Plan.Fields.Select(f => f.Number).DefaultIfEmpty(0).Max() + 1;
             if (edit.Number > 250) throw new InvalidOperationException("Mehr als 250 Felder kann das Spiel nicht.");
-        }
-        if (kind == AreaItemKind.House)
-        {
-            // it stands along the nearest road, and not on it
-            var at = points[0];
-            float near = 40;
-            foreach (var road in built.Plan.Roads)
-                for (int i = 0; i + 1 < road.Points.Length; i++)
-                {
-                    var (a, d) = (road.Points[i], road.Points[i + 1] - road.Points[i]);
-                    float t = Math.Clamp(System.Numerics.Vector2.Dot(at - a, d) / MathF.Max(d.LengthSquared(), 1e-6f), 0, 1);
-                    float distance = System.Numerics.Vector2.Distance(at, a + d * t);
-                    if (distance < road.Width / 2 + 4.5f) throw new InvalidOperationException("Zu nah an der Straße. Bitte etwas daneben klicken.");
-                    if (distance < near) (near, edit.Turn) = (distance, MathF.Atan2(d.Y, d.X) * 180 / MathF.PI);
-                }
         }
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
         var key = "n" + Guid.NewGuid().ToString("N")[..10];
@@ -675,6 +818,7 @@ public sealed class Session
     {
         (e.Removed, e.Dx, e.Dz, e.Turn, e.Scale) = (false, 0, 0, 0, 1);
         (e.Length, e.Depth, e.Height, e.Width) = (null, null, null, null);
+        if (e.Add is null) e.Points = null;
     });
 
     /// <summary>The roads that can be picked: all of a generated map, the planned ones of an existing map.</summary>

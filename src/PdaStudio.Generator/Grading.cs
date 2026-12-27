@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 
 namespace PdaStudio.Generator;
 
@@ -289,6 +289,58 @@ internal static class Grading
                 next[i] = g.H[c] + (mean - g.H[c]) * cells[i].Strength;
             }
             for (int i = 0; i < cells.Count; i++) g.H[cells[i].Cell] = next[i];
+        }
+    }
+
+    /// <summary>
+    /// The land is worked out on a coarse raster and would show it as steps and ripples. Away from ways, yards and
+    /// water, which keep their shape, the fine ground is smoothed over that raster.
+    /// </summary>
+    public static void Even(Grid g, Planner plan, IReadOnlyList<Road> roads, IReadOnlyList<Site> sites, List<Bridge> bridges)
+    {
+        const float wide = 12;
+        var outside = Distances(g, roads, bridges, wide);
+        var smooth = new Grid(g.N, g.Size);
+        g.H.CopyTo(smooth.H, 0);
+        int radius = Math.Max(2, (int)MathF.Round(8 / g.Cell));
+        for (int pass = 0; pass < 3; pass++) Box(smooth, radius);
+        int n = g.N;
+        Parallel.For(0, n, z =>
+        {
+            for (int x = 0; x < n; x++)
+            {
+                int c = z * n + x;
+                var at = g.WorldOf(x, z);
+                // the road itself and its verge stay; ways further than the reach do not count
+                float way = outside[c] == float.MaxValue ? 1 : Math.Clamp(outside[c] / wide, 0, 1);
+                float strength = Math.Min(way, Math.Clamp((WaterAt(plan, at) - 6) / 10, 0, 1));
+                foreach (var site in sites)
+                    if (Math.Abs(site.Centre.X - at.X) < site.Length + 16 && Math.Abs(site.Centre.Y - at.Y) < site.Length + 16)
+                        strength = Math.Min(strength, Math.Clamp(site.Distance(at) / 14, 0, 1));
+                if (strength > 0) g.H[c] += (smooth.H[c] - g.H[c]) * strength;
+            }
+        });
+    }
+
+    /// <summary>Mean over a square around every point, first along the rows, then along the columns.</summary>
+    private static void Box(Grid g, int radius)
+    {
+        int n = g.N;
+        for (int turn = 0; turn < 2; turn++)
+        {
+            int stride = turn == 0 ? 1 : n, line = turn == 0 ? n : 1;
+            Parallel.For(0, n, k =>
+            {
+                var from = new float[n];
+                for (int i = 0; i < n; i++) from[i] = g.H[k * line + i * stride];
+                double sum = 0;
+                for (int i = -radius; i <= radius; i++) sum += from[Math.Clamp(i, 0, n - 1)];
+                for (int i = 0; i < n; i++)
+                {
+                    g.H[k * line + i * stride] = (float)(sum / (2 * radius + 1));
+                    sum += from[Math.Min(n - 1, i + radius + 1)] - from[Math.Max(0, i - radius)];
+                }
+            });
         }
     }
 

@@ -16,6 +16,27 @@ public sealed class RoadEdit
     public List<float[]> Points { get; set; } = [];
 }
 
+/// <summary>A road that cannot be built, with the stretches of its course where it fails, so that they can be shown.</summary>
+public sealed class RoadProblem(string message, IReadOnlyList<Vector2[]> spots) : InvalidOperationException(message + " Die Stelle ist auf der Karte rot markiert.")
+{
+    public IReadOnlyList<Vector2[]> Spots { get; } = spots;
+
+    /// <summary>The stretches of a line whose points are bad.</summary>
+    internal static List<Vector2[]> Where(Vector2[] line, Func<int, bool> bad)
+    {
+        var spots = new List<Vector2[]>();
+        for (int i = 0; i < line.Length; i++)
+        {
+            if (!bad(i)) continue;
+            int end = i;
+            while (end + 1 < line.Length && bad(end + 1)) end++;
+            spots.Add(line[i..(end + 1)]);
+            i = end;
+        }
+        return spots;
+    }
+}
+
 /// <summary>A road of the map as the user can pick it: its key, its line and, if changed before, its control points.</summary>
 public sealed record RoadLineInfo(string Key, RoadKind Kind, float Width, float Radius, Vector2[] Line, Vector2[] Controls);
 
@@ -107,11 +128,13 @@ public static class RoadDesigner
 
     /// <summary>The map with the user's roads and its roads as they can be picked.</summary>
     /// <param name="moved">Filled with the houses that have gone along with a road: as they were, and as they are.</param>
-    /// <param name="own">Houses the user placed: they only go if a road really runs into them.</param>
+    /// <param name="own">Houses the user placed, with the number of road changes they were placed after: they only go if a
+    /// road really runs into them, and only later changes take them along.</param>
     public static (WorldPlan Plan, List<RoadLineInfo> Roads) Build(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits,
-        Dictionary<House, House>? moved = null, IReadOnlySet<House>? own = null)
+        Dictionary<House, House>? moved = null, IReadOnlyDictionary<House, int>? own = null, IReadOnlyDictionary<int, int>? shaped = null,
+        IReadOnlyDictionary<string, int>? yardsPlaced = null)
     {
-        var (plan, items) = Run(basePlan, edits, moved, own);
+        var (plan, items) = Run(basePlan, edits, moved, own, shaped, yardsPlaced);
         return (plan, [.. items.Select(i => new RoadLineInfo(i.Key, i.Road.Kind, i.Road.Width, i.Radius, i.Road.Points, i.Controls ?? Controls(i.Road.Points)))]);
     }
 
@@ -122,7 +145,8 @@ public static class RoadDesigner
     public static WorldPlan Apply(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits) => Run(basePlan, edits).Plan;
 
     private static (WorldPlan Plan, List<Item> Roads) Run(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits,
-        Dictionary<House, House>? moved = null, IReadOnlySet<House>? own = null)
+        Dictionary<House, House>? moved = null, IReadOnlyDictionary<House, int>? own = null, IReadOnlyDictionary<int, int>? shaped = null,
+        IReadOnlyDictionary<string, int>? yardsPlaced = null)
     {
         var items = Start(basePlan);
         if (edits.Count == 0) return (basePlan, items);
@@ -145,6 +169,7 @@ public static class RoadDesigner
             bridges.RemoveAll(b => On(b.From) && On(b.To));
         }
 
+        int step = 0;
         void Follow(RoadFollow follow)
         {
             float half = heights.Size / 2;
@@ -152,7 +177,8 @@ public static class RoadDesigner
             static bool Within(Site s, Vector2 p) => Math.Abs(Vector2.Dot(p - s.Centre, s.Along)) <= s.Length / 2
                                                      && Math.Abs(Vector2.Dot(p - s.Centre, s.Across)) <= s.Depth / 2;
             // a yard moves as one, with its buildings
-            var yards = sites.Select(s => (Site: s, Shift: follow.At(s.Centre).Shift)).ToList();
+            // a yard the user placed after this change stays where it was put (yards are known by their name)
+            var yards = sites.Select(s => (Site: s, Shift: yardsPlaced?.GetValueOrDefault(s.Name, 0) > step ? default : follow.At(s.Centre).Shift)).ToList();
             sites = [.. yards.Select(y => Dry(y.Site.Centre + y.Shift) ? y.Site with { Centre = y.Site.Centre + y.Shift } : y.Site)];
 
             var next = new List<House>(houses.Count);
@@ -160,6 +186,8 @@ public static class RoadDesigner
             foreach (var house in houses)
             {
                 var yard = yards.FirstOrDefault(y => Within(y.Site, house.Centre));
+                // what the user placed after this change stands where it was put
+                if (own?.GetValueOrDefault(origin.GetValueOrDefault(house, house), 0) > step) { next.Add(house); continue; }
                 var (shift, turn) = yard.Site is not null ? (yard.Shift, 0f) : follow.At(house.Centre);
                 if (shift.LengthSquared() < 0.25f || !Dry(house.Centre + shift)) { next.Add(house); continue; }
                 var (sin, cos) = MathF.SinCos(turn);
@@ -183,11 +211,13 @@ public static class RoadDesigner
             houses = [.. next.Where(h => !gone.Contains(h))];
             // nor does a tree end up on a road it was beside
             trees = [.. trees.Select(t => (Was: t, Now: follow.Move(t))).Where(t => t.Was == t.Now || !OnRoad(t.Now, 1)).Select(t => t.Now)];
-            fields = [.. fields.Select(f => follow.Move(f, half))];
+            // a field the user has shaped after this road change stays as shaped
+            fields = [.. fields.Select(f => shaped?.GetValueOrDefault(f.Number, 0) > step ? f : follow.Move(f, half))];
         }
 
-        foreach (var edit in edits)
+        for (step = 0; step < edits.Count; step++)
         {
+            var edit = edits[step];
             int at = items.FindIndex(i => i.Key == edit.Id);
             var old = at >= 0 ? items[at].Road : null;
             if (at >= 0) { Drop(items[at].Road); items.RemoveAt(at); }
@@ -195,10 +225,10 @@ public static class RoadDesigner
             var line = Line(edit);
             if (line.Length < 2) continue;
             float half = heights.Size / 2;
-            if (line.Any(p => Math.Abs(p.X) > half + 0.5f || Math.Abs(p.Y) > half + 0.5f))
-                throw new InvalidOperationException("Die Straße läuft über den Kartenrand hinaus.");
-            if (line.Any(p => planner.Lake[planner.CellOf(p)]))
-                throw new InvalidOperationException("Die Straße führt durch einen See. Bitte außen herum zeichnen.");
+            var outside = RoadProblem.Where(line, i => Math.Abs(line[i].X) > half + 0.5f || Math.Abs(line[i].Y) > half + 0.5f);
+            if (outside.Count > 0) throw new RoadProblem("Die Straße läuft über den Kartenrand hinaus.", outside);
+            var wet = RoadProblem.Where(line, i => planner.Lake[planner.CellOf(line[i])]);
+            if (wet.Count > 0) throw new RoadProblem("Die Straße führt durch einen See. Bitte außen herum zeichnen.", wet);
 
             var changed = new List<Road>();
             var road = new Road(edit.Kind, line) { CustomWidth = edit.Width };
@@ -214,12 +244,14 @@ public static class RoadDesigner
                 var before = (float[])heights.H.Clone();
                 var others = items.Select(i => i.Road).ToList();
                 var built = Grading.Roads(heights, planner, [road], basePlan.Rivers, side, beside: others);
-                for (int i = 0; i < road.Points.Length; i++)
+                // how far the ground would have to be raised (positive) or cut, at every point of the road
+                var dig = road.Points.Select((p, i) => built.Any(b => WaterStage.Nearest(p, b.From, b.To).Distance < 1) ? 0 : road.Heights[i] - At(before, heights, p)).ToArray();
+                var deep = RoadProblem.Where(road.Points, i => Math.Abs(dig[i]) > MaxDig);
+                if (deep.Count > 0)
                 {
-                    var p = road.Points[i];
-                    bool bridged = built.Any(b => WaterStage.Nearest(p, b.From, b.To).Distance < 1);
-                    if (!bridged && Math.Abs(road.Heights[i] - At(before, heights, p)) > MaxDig)
-                        throw new InvalidOperationException($"Hier müsste das Gelände um mehr als {MaxDig:0} m abgetragen oder aufgeschüttet werden. Bitte die Straße anders legen.");
+                    float worst = dig.MaxBy(Math.Abs);
+                    throw new RoadProblem($"Hier müsste das Gelände um bis zu {MathF.Ceiling(Math.Abs(worst)):0} m {(worst > 0 ? "aufgeschüttet" : "abgetragen")} werden, " +
+                        $"möglich sind {MaxDig:0} m. Bitte die Straße dort anders legen.", deep);
                 }
                 bridges.AddRange(built);
                 Grading.Soften(heights, planner, [.. others, road], bridges, only: [road]);
@@ -234,7 +266,7 @@ public static class RoadDesigner
             bool InWay(Vector2 p, float extra) => Enumerable.Range(0, road.Points.Length - 1)
                 .Any(i => WaterStage.Nearest(p, road.Points[i], road.Points[i + 1]).Distance < clear + extra);
             trees.RemoveAll(t => InWay(t, 0));
-            houses.RemoveAll(h => InWay(h.Centre, Math.Min(h.Length, h.Depth) / 2 - (own?.Contains(origin.GetValueOrDefault(h, h)) == true ? 3 : 0)));
+            houses.RemoveAll(h => InWay(h.Centre, Math.Min(h.Length, h.Depth) / 2 - (own?.ContainsKey(origin.GetValueOrDefault(h, h)) == true ? 3 : 0)));
         }
 
         if (moved is not null)

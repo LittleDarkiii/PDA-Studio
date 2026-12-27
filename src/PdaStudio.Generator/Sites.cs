@@ -166,10 +166,17 @@ internal sealed partial class NetworkStage
     {
         var back = site.Across;
         if (Vector2.Dot(back, site.Centre - (Nearest(site.Centre) ?? site.Centre)) < 0) back = -back;
+        Houses.AddRange(Buildings(rng, site, back));
+    }
+
+    /// <summary>The buildings on a plot; <paramref name="back"/> points away from its road.</summary>
+    internal static List<House> Buildings(Rng rng, Site site, Vector2 back)
+    {
+        var houses = new List<House>();
         // buildings grow with the plot, so that a yard does not look empty
         float grow = site.Civic ? 1 : Math.Clamp(MathF.Sqrt(site.Length * site.Depth / 3200), 1, 1.75f);
         void Add(float u, float v, float length, float depth, float height, int roof, bool turned = false) =>
-            Houses.Add(new House(site.Centre + site.Along * (u * site.Length) + back * (v * site.Depth),
+            houses.Add(new House(site.Centre + site.Along * (u * site.Length) + back * (v * site.Depth),
                 turned ? site.Across : site.Along, length * grow, depth * grow, height, roof));
         const int red = 0x9C4A32, slate = 0x5F6468, sheet = 0x8C8F8A, green = 0x5E7052, white = 0xC9C5BA;
         switch (site.Kind)
@@ -221,5 +228,6 @@ internal sealed partial class NetworkStage
                 Add(0.22f, -0.3f, 16, 9, 4, sheet);
                 break;
         }
+        return houses;
     }
 }

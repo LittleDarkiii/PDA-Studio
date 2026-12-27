@@ -426,8 +426,19 @@ internal sealed class LandStage
         }
         if (cells.Count < 3) return;
         cells.Reverse();
+        if ((cells.Count - 1) * Cell < 40)
+        {
+            int number = _use[goal];
+            foreach (var cell in cells)
+                foreach (var next in Around(cell, 3).Append(cell))
+                    if (_use[next] is Open or Way && !_solid[next] && !OnRoad(At(next))) _use[next] = number;
+            return;
+        }
         Access.Add(Track(cells));
     }
+
+    private bool OnRoad(Vector2 p) => _ways.Concat(_forestWays).Concat(Access).Any(road =>
+        Enumerable.Range(0, road.Points.Length - 1).Any(i => WaterStage.Nearest(p, road.Points[i], road.Points[i + 1]).Distance < road.Width / 2 + 2));
 
     private List<Road> _ways = [];
     private readonly List<Road> _forestWays = [];

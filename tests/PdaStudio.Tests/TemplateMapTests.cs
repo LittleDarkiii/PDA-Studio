@@ -45,7 +45,7 @@ public class TemplateMapTests
 
         // a road drawn next to the house and through the river: the house stays, a bridge comes
         var road = new RoadEdit { Id = "a", Points = [[-500, 0], [0, 0], [600, 0]] };
-        var own = new HashSet<House>(land.Houses, ReferenceEqualityComparer.Instance);
+        var own = land.Houses.ToDictionary(h => h, _ => 0, (IEqualityComparer<House>)ReferenceEqualityComparer.Instance);
         var (plan, _) = RoadDesigner.Build(land, [road], null, own);
         Assert.Single(plan.Houses);
         Assert.NotEmpty(plan.Bridges);

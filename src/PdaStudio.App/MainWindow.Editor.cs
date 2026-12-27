@@ -475,7 +475,8 @@ public partial class MainWindow
     {
         if (_session is null) return;           // raised while the window is still being built
         _draft.Clear();
-        (_drawing, _shape) = (null, []);
+        (_drawing, _shape, _spots) = (null, [], []);
+        _problem = [];
         Select(null);
         if (RoadTool || RoundTool) SegSelect.IsChecked = true;
         DrawRoads();
@@ -601,7 +602,7 @@ public partial class MainWindow
 
         if (await RoadDown(view, at, inside, clicks)) return;
         if (await ShapeDown(at, inside, clicks)) return;
-        if (AreaDown(view, at, inside)) return;
+        if (AreaDown(view, at, inside, clicks)) return;
         if (inside && ToolLabel.IsChecked == true)
         {
             var label = new LabelEdit { Text = "Neue Beschriftung", X = _session.WorldOf(at.X), Z = _session.WorldOf(at.Y) };
@@ -636,6 +637,16 @@ public partial class MainWindow
             Select(hit);
             if (hit is not null) { _move = (hit, at, at); return; }
             if (RoadAt(view) is { } under) { _road = under.Road; RefreshSelection(); DrawRoads(); return; }
+            // the pointer picks everything: a building, field, wood or water changes over to their tool
+            float reach = (float)(RoadReach / Math.Max(1e-6, Map.ActualWidth * Map.RenderTransform.Value.M11) * model.Size);
+            if (_session.Project.Generated && AreaAt(World(at), reach) is { } found)
+            {
+                ToolArea.IsChecked = true;
+                _item = found;
+                RefreshSelection();
+                DrawRoads();
+                return;
+            }
             DrawRoads();
         }
         _pan = view;

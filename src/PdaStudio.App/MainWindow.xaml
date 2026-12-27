@@ -475,11 +475,18 @@
                                             <TextBlock Style="{StaticResource Label}" Text="Neu zeichnen" Margin="0,0,0,8"/>
                                             <WrapPanel Margin="0,0,-8,6">
                                                 <ToggleButton Style="{StaticResource Pick}" x:Name="NewHouse" Content="Haus" Tag="House" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewRow" Content="Häuserzeile" Tag="Row" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewYard" Content="Hof / Betrieb / Shop" Tag="Yard" Margin="0,0,8,8" Click="OnDrawKind"/>
                                                 <ToggleButton Style="{StaticResource Pick}" x:Name="NewField" Content="Feld" Tag="Field" Margin="0,0,8,8" Click="OnDrawKind"/>
                                                 <ToggleButton Style="{StaticResource Pick}" x:Name="NewWood" Content="Wald" Tag="Wood" Margin="0,0,8,8" Click="OnDrawKind"/>
                                                 <ToggleButton Style="{StaticResource Pick}" x:Name="NewLake" Content="See" Tag="Lake" Margin="0,0,8,8" Click="OnDrawKind"/>
                                                 <ToggleButton Style="{StaticResource Pick}" x:Name="NewRiver" Content="Bach / Fluss" Tag="River" Margin="0,0,8,8" Click="OnDrawKind"/>
                                             </WrapPanel>
+                                            <ComboBox x:Name="YardBox" SelectionChanged="OnYardKind" Visibility="Collapsed" Margin="0,0,0,12" AutomationProperties.Name="Art des Platzes"/>
+                                            <StackPanel x:Name="RowOptions" Visibility="Collapsed">
+                                                <TextBlock x:Name="RowSpacingText" Text="Abstand der Häuser: 18 m" Foreground="{DynamicResource Muted}"/>
+                                                <Slider x:Name="RowSpacing" Minimum="12" Maximum="50" Value="18" ValueChanged="OnRowSpacing" Margin="0,0,0,14"/>
+                                            </StackPanel>
                                             <Button x:Name="ShapeFinish" Content="Fertig" Click="OnShapeFinish"/>
                                             <Button x:Name="ShapeCancel" Content="Abbrechen" Style="{StaticResource Ghost}" Click="OnShapeCancel"/>
                                             <TextBlock x:Name="ShapeHelp" Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0"/>
@@ -507,7 +514,7 @@
                                             </StackPanel>
                                             <Button x:Name="AreaReset" Content="Original wiederherstellen" Style="{StaticResource Ghost}" Click="OnAreaReset"/>
                                             <Button x:Name="AreaDelete" Content="Löschen" Style="{StaticResource Ghost}" Click="OnAreaDelete"/>
-                                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,14,0,0" Text="Ziehen verschiebt, Entf löscht, Strg+Z nimmt zurück. Die Datei der erzeugten Karte bleibt unverändert."/>
+                                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,14,0,0" Text="Ziehen verschiebt. Weiße Punkte ziehen ändert die Form, ein Klick auf die Linie setzt einen Punkt dazu, Rechtsklick auf einen Punkt entfernt ihn. Entf löscht, Strg+Z nimmt zurück."/>
                                         </StackPanel>
                                         <StackPanel x:Name="FieldPanel" Visibility="Collapsed">
                                             <TextBlock x:Name="FieldTitle" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,0,0,12"/>
@@ -1400,6 +1407,7 @@
         <!-- status bar -->
         <Border Grid.Row="2">
             <DockPanel Margin="16,0,16,0">
+                <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Faint}" FontSize="12"/>
                 <app:LoadingBar x:Name="Progress" DockPanel.Dock="Right" Width="180" Height="6" VerticalAlignment="Center" Visibility="Collapsed"/>
                 <TextBlock x:Name="Status" Text="Bereit." VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
             </DockPanel>

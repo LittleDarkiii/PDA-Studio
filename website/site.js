@@ -53,4 +53,37 @@
     addEventListener('scroll', tilt, { passive: true });
     tilt();
   }
+
+  // Fortschrittsweg im Kopf und leichte Tiefe der schwebenden Ausschnitte
+  const bar = document.querySelector('.progress'), floats = [...document.querySelectorAll('.float')];
+  const scroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    if (bar) bar.style.setProperty('--p', max > 0 ? scrollY / max : 0);
+    if (!still && scrollY < 1400) floats.forEach(f => f.style.setProperty('--shift', (scrollY / 600 * f.dataset.depth).toFixed(1) + 'px'));
+  };
+  addEventListener('scroll', scroll, { passive: true });
+  scroll();
+
+  // Zusammenspiel: Einstieg wählen, passende Ausgaben hervorheben
+  const starts = [...document.querySelectorAll('.graph button')];
+  const pick = b => {
+    starts.forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.querySelectorAll('.outs p').forEach(p => p.classList.toggle('off', !b.dataset.out.split(' ').includes(p.dataset.k)));
+  };
+  starts.forEach(b => b.addEventListener('click', () => pick(b)));
+  if (starts.length) pick(starts.find(b => b.getAttribute('aria-pressed') === 'true'));
+
+  // Landschaft umschalten: Karte und Höhenprofil
+  const pics = [...document.querySelectorAll('.scape__pick button')], pic = document.getElementById('scape-img');
+  pics.forEach(b => b.addEventListener('click', () => {
+    pics.forEach(x => x.setAttribute('aria-pressed', x === b));
+    pic.classList.add('swap');
+    pic.onload = () => pic.classList.remove('swap');
+    pic.src = b.dataset.img;
+    pic.alt = 'Erzeugte Karte: ' + b.dataset.name;
+    if (pic.complete) pic.classList.remove('swap');
+    document.querySelector('.profile .line').setAttribute('d', b.dataset.line);
+    document.querySelector('.profile .area').setAttribute('d', b.dataset.area);
+    document.getElementById('scape-range').textContent = b.dataset.range;
+  }));
 })();

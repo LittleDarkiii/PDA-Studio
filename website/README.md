@@ -5,3 +5,4 @@ Die Bilder in `img/` sind echte Bilder aus dem Programm (Statuszeile abgeschnitt
 Der Download zeigt auf `releases/latest/download/PDA-Studio-Setup.exe`: jedem Release genau diese Datei anhängen und
 die Versionsnummer in `index.html` anpassen.
 Neues Release: oben in `changelog.html` einen Eintrag ergänzen.
+Bei neuem Release auch den SHA-256-Wert im Download-Feld von `index.html` ersetzen.

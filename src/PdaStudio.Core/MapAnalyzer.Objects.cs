@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -178,7 +179,7 @@ public sealed partial class MapAnalyzer
             {
                 XDocument? xml = null;
                 try { xml = Xml(file); }
-                catch (Exception e) { _model.Report.Warn($"{file}: nicht lesbar ({e.Message})"); }
+                catch (Exception e) { _model.Report.Warn(L.F($"{file}: nicht lesbar ({e.Message})")); }
                 i3dOf[file] = model = (GamePathOf(xml?.Root?.Element("base")?.Element("filename")?.Value.Trim(), RootOf(file)), xml?.Root);
             }
             if (model.Xml is not null) AddPlace(entry, model.Xml, file, model.I3d);
@@ -198,12 +199,12 @@ public sealed partial class MapAnalyzer
             _repaint = null;
             placed++;
         }
-        _model.Report.Facts["Platzierte Objekte"] = placed.ToString();
+        _model.Report.Facts[L.T("Platzierte Objekte")] = placed.ToString();
         ReportPlaces();
-        if (unknown > 0) _model.Report.Warn($"{unknown} fest eingebaute Objekte: Funktion nicht bestimmbar (keine lesbare Beschreibung).");
-        if (missing > 0) _model.Report.Warn($"{missing} platzierte Objekte ohne lesbares Modell.");
+        if (unknown > 0) _model.Report.Warn(L.F($"{unknown} fest eingebaute Objekte: Funktion nicht bestimmbar (keine lesbare Beschreibung)."));
+        if (missing > 0) _model.Report.Warn(L.F($"{missing} platzierte Objekte ohne lesbares Modell."));
         if (_missingMods.Count > 0)
-            _model.Report.Warn("Nicht installierte Mods, deren Objekte auf der Karte fehlen: " +
+            _model.Report.Warn(L.T("Nicht installierte Mods, deren Objekte auf der Karte fehlen: ") +
                                string.Join(", ", _missingMods.Select(p => $"{p.Key} ({p.Value})")));
     }
 
@@ -278,15 +279,15 @@ public sealed partial class MapAnalyzer
             }
         }
 
-        _model.Report.Facts["Objekte von oben"] = $"{raster.RemoveSpecks()} Flächen aus {groups.Count} Modellen";
+        _model.Report.Facts[L.T("Objekte von oben")] = L.F($"{raster.RemoveSpecks()} Flächen aus {groups.Count} Modellen");
         int standing = 0, plain = 0;
         for (int i = 0; i < raster.Shade.Length; i++)
             if (raster.Shade[i] != 0) { standing++; if (raster.Color[i] == 0) plain++; }
-        if (standing > 0) _model.Report.Facts["Flächen ohne eigene Farbe"] = $"{plain * 100.0 / standing:0.0} %";
-        if (skinned > 0) _model.Report.Warn($"{skinned} gebündelte Objekt-Modelle übersprungen (noch nicht unterstützt).");
-        if (failed > 0) _model.Report.Warn($"{failed} Objekt-Modelle nicht lesbar.");
+        if (standing > 0) _model.Report.Facts[L.T("Flächen ohne eigene Farbe")] = $"{plain * 100.0 / standing:0.0} %";
+        if (skinned > 0) _model.Report.Warn(L.F($"{skinned} gebündelte Objekt-Modelle übersprungen (noch nicht unterstützt)."));
+        if (failed > 0) _model.Report.Warn(L.F($"{failed} Objekt-Modelle nicht lesbar."));
         if (_unreadTextures.Count > 0)
-            _model.Report.Warn($"{_unreadTextures.Count} Texturen nicht lesbar (Objekte damit in Standardfarbe): " +
+            _model.Report.Warn(L.F($"{_unreadTextures.Count} Texturen nicht lesbar (Objekte damit in Standardfarbe): ") +
                                string.Join(", ", _unreadTextures.Take(4).Select(Path.GetFileName)));
         _model.Objects = raster;
     }

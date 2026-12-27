@@ -1,3 +1,4 @@
+﻿using PdaStudio.Text;
 using System.Text.RegularExpressions;
 
 namespace PdaStudio.Generator;
@@ -13,7 +14,7 @@ public sealed record Proposal(GeneratorSettings Settings, string? Style, List<st
 /// Turns a German description into generator settings by looking for known words. It works on this computer alone
 /// and is no AI: what it does not know, it says.
 /// </summary>
-public static class Assistant
+public static partial class Assistant
 {
     private static readonly string[] Numbers = ["null", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
     private const string Number = @"(\d+|ein(?:e[nmrs]?)?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)";
@@ -40,7 +41,10 @@ public static class Assistant
         "dazu", "davon", "darin", "bitte", "so", "etwas", "eher", "sehr", "ganz", "ungefähr", "etwa", "ca", "km", "mal", "x", "neue", "neuen", "neues", "schöne", "schönen",
     ];
 
-    public static Proposal Read(string text, GeneratorSettings current)
+    /// <summary>In the language of the program.</summary>
+    public static Proposal Read(string text, GeneratorSettings current) => L.IsEnglish ? ReadEnglish(text, current) : ReadGerman(text, current);
+
+    public static Proposal ReadGerman(string text, GeneratorSettings current)
     {
         var s = current;
         string? style = null;
@@ -189,19 +193,7 @@ public static class Assistant
         }
 
         // water, from everything said about it
-        Waters? waters = null;
-        if (noWater || (rivers == 0 && lakes is null or 0 && brooks is null or 0) || (lakes == 0 && rivers is null or 0 && brooks is null or 0)) waters = Waters.Keine;
-        else if (rivers > 0 && lakes > 0) waters = Waters.FluesseUndSeen;
-        else if (brooks > 0 && rivers != 0) waters = Waters.Flusssystem;
-        else if (rivers > 0) waters = rivers > 1 ? Waters.Flusssystem : Waters.Fluss;
-        else if (lakes > 0) waters = manyLakes ? Waters.Seen : Waters.EinSee;
-        if (waters is null && (rivers, lakes, brooks) != (null, null, null))
-        {
-            // only something was ruled out: take that part away from what is set
-            bool river = rivers != 0 && current.Waters is Waters.Fluss or Waters.Flusssystem or Waters.FluesseUndSeen;
-            bool lake = lakes != 0 && current.Waters is Waters.EinSee or Waters.Seen or Waters.FluesseUndSeen;
-            waters = river && lake ? Waters.FluesseUndSeen : river ? Waters.Fluss : lake ? Waters.Seen : Waters.Keine;
-        }
+        Waters? waters = WatersOf(rivers, brooks, lakes, manyLakes, noWater, current);
         if (waters is { } w)
         {
             s = s with { Waters = w };
@@ -226,6 +218,24 @@ public static class Assistant
         return new Proposal(s, style, [.. understood.Distinct()], [.. notes.Distinct()], unknown);
     }
 
+    private static Waters? WatersOf(int? rivers, int? brooks, int? lakes, bool manyLakes, bool noWater, GeneratorSettings current)
+    {
+        Waters? waters = null;
+        if (noWater || (rivers == 0 && lakes is null or 0 && brooks is null or 0) || (lakes == 0 && rivers is null or 0 && brooks is null or 0)) waters = Waters.Keine;
+        else if (rivers > 0 && lakes > 0) waters = Waters.FluesseUndSeen;
+        else if (brooks > 0 && rivers != 0) waters = Waters.Flusssystem;
+        else if (rivers > 0) waters = rivers > 1 ? Waters.Flusssystem : Waters.Fluss;
+        else if (lakes > 0) waters = manyLakes ? Waters.Seen : Waters.EinSee;
+        if (waters is null && (rivers, lakes, brooks) != (null, null, null))
+        {
+            // only something was ruled out: take that part away from what is set
+            bool river = rivers != 0 && current.Waters is Waters.Fluss or Waters.Flusssystem or Waters.FluesseUndSeen;
+            bool lake = lakes != 0 && current.Waters is Waters.EinSee or Waters.Seen or Waters.FluesseUndSeen;
+            waters = river && lake ? Waters.FluesseUndSeen : river ? Waters.Fluss : lake ? Waters.Seen : Waters.Keine;
+        }
+        return waters;
+    }
+
     private static string NameOf(Landscape l) => l switch { Landscape.Huegel => "Hügelland", Landscape.Sueddeutschland => "Süddeutschland", _ => l.ToString() };
 
     /// <summary>Where the generated map has less than was asked for: the land does not always have room for all.</summary>
@@ -233,14 +243,14 @@ public static class Assistant
     {
         var s = plan.Settings;
         var lines = new List<string>();
-        if (s.Places > 0 && plan.Villages.Count != s.Places) lines.Add($"Orte: {s.Places} gewünscht, {plan.Villages.Count} erzeugt.");
+        if (s.Places > 0 && plan.Villages.Count != s.Places) lines.Add(L.F($"Orte: {s.Places} gewünscht, {plan.Villages.Count} erzeugt."));
         int farms = plan.Sites.Count(x => x.Kind == SiteKind.Farm);
-        if (s.Farms > 0 && farms != s.Farms) lines.Add($"Höfe: {s.Farms} gewünscht, {farms} erzeugt.");
+        if (s.Farms > 0 && farms != s.Farms) lines.Add(L.F($"Höfe: {s.Farms} gewünscht, {farms} erzeugt."));
         if (s.Settlements != Settlements.Doerfer && !plan.Villages.Any(v => v.Type == (s.Settlements == Settlements.Stadt ? PlaceType.Stadt : PlaceType.Kleinstadt)))
-            lines.Add("Für die Stadt war kein Platz.");
-        if (s.Waters is Waters.Fluss or Waters.Flusssystem or Waters.FluesseUndSeen && plan.Rivers.Count == 0) lines.Add("Es ist kein Fluss entstanden.");
-        if (s.Waters is Waters.EinSee or Waters.Seen or Waters.FluesseUndSeen && plan.Lakes.Count == 0) lines.Add("Es ist kein See entstanden.");
-        if (s.Woodland != Woodland.Wenig && plan.Woods.Count == 0) lines.Add("Es ist kein größerer Wald entstanden. Mehr Wald gibt es mit „Wald: viel“ oder weniger Landwirtschaft.");
+            lines.Add(L.T("Für die Stadt war kein Platz."));
+        if (s.Waters is Waters.Fluss or Waters.Flusssystem or Waters.FluesseUndSeen && plan.Rivers.Count == 0) lines.Add(L.T("Es ist kein Fluss entstanden."));
+        if (s.Waters is Waters.EinSee or Waters.Seen or Waters.FluesseUndSeen && plan.Lakes.Count == 0) lines.Add(L.T("Es ist kein See entstanden."));
+        if (s.Woodland != Woodland.Wenig && plan.Woods.Count == 0) lines.Add(L.T("Es ist kein größerer Wald entstanden. Mehr Wald gibt es mit „Wald: viel“ oder weniger Landwirtschaft."));
         return lines;
     }
 }

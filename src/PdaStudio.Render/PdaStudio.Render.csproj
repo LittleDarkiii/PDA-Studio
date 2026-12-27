@@ -19,4 +19,8 @@
     <NoWarn>CS0618</NoWarn>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\PdaStudio.Text\PdaStudio.Text.csproj" />
+  </ItemGroup>
+
 </Project>

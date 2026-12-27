@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -117,18 +118,18 @@ public sealed record MapStyle
     {
         if (Presets.TryGetValue(nameOrFile, out var preset)) return preset;
         if (!File.Exists(nameOrFile))
-            throw new ArgumentException($"Unbekannter Stil \"{nameOrFile}\". Vorhanden: {string.Join(", ", Presets.Keys)} oder eine .json-Datei.");
+            throw new ArgumentException(L.F($"Unbekannter Stil \"{nameOrFile}\". Vorhanden: {string.Join(", ", Presets.Keys)} oder eine .json-Datei."));
 
         var own = JsonNode.Parse(File.ReadAllText(nameOrFile), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
-                      as JsonObject ?? throw new ArgumentException($"{nameOrFile}: keine Stil-Datei.");
+                      as JsonObject ?? throw new ArgumentException(L.F($"{nameOrFile}: keine Stil-Datei."));
         var basis = (string?)own["basis"] ?? "agrar";
         own.Remove("basis");
-        if (!Presets.TryGetValue(basis, out var start)) throw new ArgumentException($"{nameOrFile}: unbekannte basis \"{basis}\".");
+        if (!Presets.TryGetValue(basis, out var start)) throw new ArgumentException(L.F($"{nameOrFile}: unbekannte basis \"{basis}\"."));
 
         var merged = JsonSerializer.SerializeToNode(start, Json)!.AsObject();
         foreach (var (key, value) in own)
         {
-            if (!merged.ContainsKey(key)) throw new ArgumentException($"{nameOrFile}: unbekannte Einstellung \"{key}\".");
+            if (!merged.ContainsKey(key)) throw new ArgumentException(L.F($"{nameOrFile}: unbekannte Einstellung \"{key}\"."));
             merged[key] = value?.DeepClone();
         }
         var style = merged.Deserialize<MapStyle>(Json)!;
@@ -144,12 +145,12 @@ public sealed record MapStyle
     {
         var text = new System.Text.StringBuilder()
             .AppendLine("{")
-            .AppendLine($"  // Ausgangsstil: {string.Join(", ", Presets.Keys)}")
+            .AppendLine(L.F($"  // Ausgangsstil: {string.Join(", ", Presets.Keys)}"))
             .AppendLine($"  \"basis\": \"{basis.ToLowerInvariant()}\",")
             .AppendLine()
-            .AppendLine("  // Zum Ändern bei einer Zeile die beiden Schrägstriche entfernen und den Wert anpassen.")
-            .AppendLine($"  // Die Werte zeigen den Stil \"{basis.ToLowerInvariant()}\".")
-            .AppendLine($"  // Symbole zum Ausblenden: {string.Join(", ", Enum.GetValues<PlaceKind>().Select(MapAnalyzer.NameOf))}");
+            .AppendLine(L.T("  // Zum Ändern bei einer Zeile die beiden Schrägstriche entfernen und den Wert anpassen."))
+            .AppendLine(L.F($"  // Die Werte zeigen den Stil \"{basis.ToLowerInvariant()}\"."))
+            .AppendLine(L.F($"  // Symbole zum Ausblenden: {string.Join(", ", Enum.GetValues<PlaceKind>().Select(MapAnalyzer.NameOf))}"));
         var compact = new JsonSerializerOptions { Encoder = Json.Encoder };
         foreach (var (key, value) in JsonSerializer.SerializeToNode(Load(basis), Json)!.AsObject())
             text.AppendLine($"  // \"{key}\": {value?.ToJsonString(compact)},");
@@ -162,12 +163,12 @@ public sealed record MapStyle
         foreach (var colour in Fields.Concat([Land, FieldEdge, Forest, Tree, Track, Yard, Water, Shore, Road, RoadEdge, Tarmac,
                                                Cobble, Roof, NumberColor, NumberHalo, FarmlandBorder]))
             Color(colour);
-        if (Fields.Length == 0) throw new ArgumentException("feldfarben braucht mindestens eine Farbe.");
+        if (Fields.Length == 0) throw new ArgumentException(L.T("feldfarben braucht mindestens eine Farbe."));
         var known = Enum.GetValues<PlaceKind>().Select(MapAnalyzer.NameOf).ToList();
         if (HiddenSymbols.FirstOrDefault(h => !known.Contains(h, StringComparer.OrdinalIgnoreCase)) is { } wrong)
-            throw new ArgumentException($"symboleAusblenden: \"{wrong}\" gibt es nicht. Möglich: {string.Join(", ", known)}");
+            throw new ArgumentException(L.F($"symboleAusblenden: \"{wrong}\" gibt es nicht. Möglich: {string.Join(", ", known)}"));
     }
 
     public static SKColor Color(string? text) =>
-        SKColor.TryParse(text, out var colour) ? colour : throw new ArgumentException($"Keine Farbe: \"{text}\" (erwartet z. B. #4E7046).");
+        SKColor.TryParse(text, out var colour) ? colour : throw new ArgumentException(L.F($"Keine Farbe: \"{text}\" (erwartet z. B. #4E7046)."));
 }

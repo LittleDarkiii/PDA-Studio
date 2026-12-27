@@ -1,4 +1,6 @@
+using PdaStudio.Text;
 using System.Numerics;
+using PdaStudio.Core;
 
 namespace PdaStudio.Generator;
 
@@ -17,7 +19,7 @@ public sealed class RoadEdit
 }
 
 /// <summary>A road that cannot be built, with the stretches of its course where it fails, so that they can be shown.</summary>
-public sealed class RoadProblem(string message, IReadOnlyList<Vector2[]> spots) : InvalidOperationException(message + " Die Stelle ist auf der Karte rot markiert.")
+public sealed class RoadProblem(string message, IReadOnlyList<Vector2[]> spots) : InvalidOperationException(message + L.T(" Die Stelle ist auf der Karte rot markiert."))
 {
     public IReadOnlyList<Vector2[]> Spots { get; } = spots;
 
@@ -39,6 +41,14 @@ public sealed class RoadProblem(string message, IReadOnlyList<Vector2[]> spots) 
 
 /// <summary>A road of the map as the user can pick it: its key, its line and, if changed before, its control points.</summary>
 public sealed record RoadLineInfo(string Key, RoadKind Kind, float Width, float Radius, Vector2[] Line, Vector2[] Controls);
+
+/// <summary>What the cutting of fields has to know of the user's changes to them.</summary>
+/// <param name="Changed">By field number, for fields of the map the user has changed: how the map has them, the change and
+/// zero; for fields the user drew: as drawn, the drawing and the number of road changes it came after.</param>
+/// <param name="Areas">All changes by key, for those to the parts cut off.</param>
+/// <param name="Highest">The highest field number of the map itself.</param>
+public sealed record FieldHistory(IReadOnlyDictionary<int, (Vector2[] Outline, AreaEdit Edit, int From)> Changed,
+    IReadOnlyDictionary<string, AreaEdit> Areas, int Highest, float Half);
 
 public static class RoadDesigner
 {
@@ -132,9 +142,9 @@ public static class RoadDesigner
     /// road really runs into them, and only later changes take them along.</param>
     public static (WorldPlan Plan, List<RoadLineInfo> Roads) Build(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits,
         Dictionary<House, House>? moved = null, IReadOnlyDictionary<House, int>? own = null, IReadOnlyDictionary<int, int>? shaped = null,
-        IReadOnlyDictionary<string, int>? yardsPlaced = null)
+        IReadOnlyDictionary<string, int>? yardsPlaced = null, FieldHistory? history = null, Dictionary<Parcel, string>? pieces = null)
     {
-        var (plan, items) = Run(basePlan, edits, moved, own, shaped, yardsPlaced);
+        var (plan, items) = Run(basePlan, edits, moved, own, shaped, yardsPlaced, history, pieces);
         return (plan, [.. items.Select(i => new RoadLineInfo(i.Key, i.Road.Kind, i.Road.Width, i.Radius, i.Road.Points, i.Controls ?? Controls(i.Road.Points)))]);
     }
 
@@ -146,7 +156,7 @@ public static class RoadDesigner
 
     private static (WorldPlan Plan, List<Item> Roads) Run(WorldPlan basePlan, IReadOnlyList<RoadEdit> edits,
         Dictionary<House, House>? moved = null, IReadOnlyDictionary<House, int>? own = null, IReadOnlyDictionary<int, int>? shaped = null,
-        IReadOnlyDictionary<string, int>? yardsPlaced = null)
+        IReadOnlyDictionary<string, int>? yardsPlaced = null, FieldHistory? history = null, Dictionary<Parcel, string>? pieces = null)
     {
         var items = Start(basePlan);
         if (edits.Count == 0) return (basePlan, items);
@@ -226,9 +236,9 @@ public static class RoadDesigner
             if (line.Length < 2) continue;
             float half = heights.Size / 2;
             var outside = RoadProblem.Where(line, i => Math.Abs(line[i].X) > half + 0.5f || Math.Abs(line[i].Y) > half + 0.5f);
-            if (outside.Count > 0) throw new RoadProblem("Die Straße läuft über den Kartenrand hinaus.", outside);
+            if (outside.Count > 0) throw new RoadProblem(L.T("Die Straße läuft über den Kartenrand hinaus."), outside);
             var wet = RoadProblem.Where(line, i => planner.Lake[planner.CellOf(line[i])]);
-            if (wet.Count > 0) throw new RoadProblem("Die Straße führt durch einen See. Bitte außen herum zeichnen.", wet);
+            if (wet.Count > 0) throw new RoadProblem(L.T("Die Straße führt durch einen See. Bitte außen herum zeichnen."), wet);
 
             var changed = new List<Road>();
             var road = new Road(edit.Kind, line) { CustomWidth = edit.Width };
@@ -250,8 +260,8 @@ public static class RoadDesigner
                 if (deep.Count > 0)
                 {
                     float worst = dig.MaxBy(Math.Abs);
-                    throw new RoadProblem($"Hier müsste das Gelände um bis zu {MathF.Ceiling(Math.Abs(worst)):0} m {(worst > 0 ? "aufgeschüttet" : "abgetragen")} werden, " +
-                        $"möglich sind {MaxDig:0} m. Bitte die Straße dort anders legen.", deep);
+                    throw new RoadProblem(L.F($"Hier müsste das Gelände um bis zu {MathF.Ceiling(Math.Abs(worst)):0} m {(worst > 0 ? L.T("aufgeschüttet") : "abgetragen")} werden, ") +
+                        L.F($"möglich sind {MaxDig:0} m. Bitte die Straße dort anders legen."), deep);
                 }
                 bridges.AddRange(built);
                 Grading.Soften(heights, planner, [.. others, road], bridges, only: [road]);
@@ -269,6 +279,14 @@ public static class RoadDesigner
             houses.RemoveAll(h => InWay(h.Centre, Math.Min(h.Length, h.Depth) / 2 - (own?.ContainsKey(origin.GetValueOrDefault(h, h)) == true ? 3 : 0)));
         }
 
+        // The fields give way to every road the user has drawn or changed: as it runs now, from each step at which it
+        // was drawn or changed. The halves a roundabout makes of a road carry its name and a number.
+        var cutting = (from item in items
+                       from at in Enumerable.Range(0, edits.Count)
+                       where edits[at].Id == item.Key.Split('.')[0]
+                       select (item.Road, Step: at)).ToList();
+        fields = CutFields(fields, cutting, [.. items.Select(i => i.Road)], edits.Count, basePlan.Woods.Count, history, pieces);
+
         if (moved is not null)
             foreach (var house in houses)
                 if (origin.TryGetValue(house, out var was)) moved[was] = house;
@@ -280,6 +298,95 @@ public static class RoadDesigner
             Houses = houses, Sites = sites, Fields = fields, Trees = trees, Woods = basePlan.Woods,
         };
         return (plan, items);
+    }
+
+    private sealed class FieldPart(int parent, int rank, int born, Vector2[] outline, Vector2 label)
+    {
+        public int Parent => parent;
+        /// <summary>0 for the field itself, which keeps its number; the parts cut off it count up from 1.</summary>
+        public int Rank => rank;
+        public int Born => born;
+        public Vector2[] Outline = outline;
+        public Vector2 Label = label;
+        public bool Gone, Edited;
+    }
+
+    /// <summary>
+    /// Cuts the fields the roads run through, step by step, so that what the user did to a part in between stays with
+    /// that part. The largest piece keeps the number and its name, the others become fields of their own, as long as
+    /// the game has room for them.
+    /// </summary>
+    private static List<Parcel> CutFields(List<Parcel> fields, List<(Road Road, int Step)> cutting, List<Road> all, int steps, int woods,
+        FieldHistory? history, Dictionary<Parcel, string>? pieces)
+    {
+        if (cutting.Count == 0) return fields;
+        var byStep = cutting.ToLookup(c => c.Step, c => c.Road);
+        var present = fields.ToDictionary(f => f.Number);
+        var changed = history?.Changed ?? new Dictionary<int, (Vector2[] Outline, AreaEdit Edit, int From)>();
+        var kept = new Dictionary<int, Parcel?>();
+        var others = new List<FieldPart>();
+        foreach (var number in present.Keys.Union(changed.Keys))
+        {
+            var known = changed.TryGetValue(number, out var c);
+            var field = present.GetValueOrDefault(number);
+            var start = known ? c.Outline : field!.Outline;
+            var parts = new List<FieldPart> { new(number, 0, 0, start, known || field is null ? Middle(start) : field.Label) };
+            var touched = false;
+            for (int step = known ? c.From : 0; step <= steps; step++)
+            {
+                // what the user did to a part when this many road changes had been made
+                foreach (var part in parts.Where(p => !p.Edited && !p.Gone))
+                {
+                    var edit = part.Rank == 0 ? (known ? c.Edit : null) : history?.Areas.GetValueOrDefault($"c{number}_{part.Rank}");
+                    if (edit is null || !edit.Changes || edit.Add is not null || edit.After > step) continue;
+                    part.Edited = true;
+                    if (edit.Removed) { part.Gone = true; continue; }
+                    part.Outline = Placed(part.Outline, edit, history!.Half);
+                    part.Label = AreaDesigner.Contains(part.Outline, part.Label) ? part.Label : Middle(part.Outline);
+                }
+                if (!byStep.Contains(step)) continue;
+                List<Road> roads = [.. byStep[step]];
+                foreach (var part in parts.Where(p => !p.Gone).ToList())
+                {
+                    if (FieldShapes.Cut(part.Outline, roads, all) is not { } cut) continue;
+                    touched = true;
+                    if (cut.Count == 0) { part.Gone = true; continue; }
+                    (part.Outline, part.Label) = (cut[0].Outline, cut[0].Label);
+                    foreach (var (outline, label, _) in cut.Skip(1))
+                        parts.Add(new FieldPart(number, parts.Count, step, outline, label));
+                }
+            }
+            if (!touched) continue;     // as it is, to the last point
+            var main = parts[0];
+            kept[number] = main.Gone || field is null ? null : field with { Outline = main.Outline, Label = main.Label, Area = MapData.AreaOf(main.Outline) };
+            others.AddRange(parts.Skip(1).Where(p => !p.Gone));
+        }
+
+        var result = fields.Where(f => !kept.TryGetValue(f.Number, out var now) || now is not null)
+            .Select(f => kept.TryGetValue(f.Number, out var now) ? now! : f).ToList();
+        // numbers count on from the map's own fields; what a later road cuts off never renumbers what is there
+        var taken = present.Keys.Union(changed.Keys).ToHashSet();
+        int number2 = history?.Highest ?? taken.DefaultIfEmpty(0).Max();
+        foreach (var part in others.OrderBy(p => p.Born).ThenBy(p => p.Parent).ThenBy(p => p.Rank))
+        {
+            do number2++; while (taken.Contains(number2));
+            if (number2 > 250 || result.Count + woods >= 250) break;
+            var piece = new Parcel(number2, part.Outline, part.Label, MapData.AreaOf(part.Outline));
+            result.Add(piece);
+            if (pieces is not null) pieces[piece] = $"c{part.Parent}_{part.Rank}";
+        }
+        return result;
+    }
+
+    private static Vector2 Middle(Vector2[] ring) => ring.Aggregate(Vector2.Zero, (sum, p) => sum + p) / ring.Length;
+
+    /// <summary>A part of a field as the user has moved, scaled or reshaped it.</summary>
+    private static Vector2[] Placed(Vector2[] outline, AreaEdit edit, float half)
+    {
+        Vector2[] shape = edit.Points is { Count: > 2 } ? [.. edit.Points.Select(p => new Vector2(p[0], p[1]))] : outline;
+        var middle = Middle(shape);
+        float scale = Math.Clamp(edit.Scale, 0.2f, 3);
+        return [.. shape.Select(p => Vector2.Clamp(middle + new Vector2(edit.Dx, edit.Dz) + (p - middle) * scale, new(1 - half), new(half - 1)))];
     }
 
     private static float At(float[] values, Grid like, Vector2 p)

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
@@ -46,7 +47,7 @@ public partial class MainWindow
         else
         {
             RealSizeFree.IsChecked = true;
-            RealFree.Text = (kept.Size / 1000.0).ToString("0.###", CultureInfo.GetCultureInfo("de-DE"));
+            RealFree.Text = (kept.Size / 1000.0).ToString("0.###", L.Culture);
         }
         ShowArea();
         Dispatcher.BeginInvoke(RealMap.FitArea, System.Windows.Threading.DispatcherPriority.Loaded);
@@ -75,7 +76,7 @@ public partial class MainWindow
     private void SaveArea()
     {
         try { _area?.Save(AreaFile); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Status.Text = "Die Auswahl ließ sich nicht merken: " + e.Message; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Status.Text = L.T("Die Auswahl ließ sich nicht merken: ") + e.Message; }
     }
 
     private void ShowArea()
@@ -85,16 +86,16 @@ public partial class MainWindow
         RealHeightCard.Visibility = RealInfo.Visibility;
         if (_area is not null) { ShowDataState(); ShowHeightState(); }
         if (_area is not { } a) return;
-        var german = CultureInfo.GetCultureInfo("de-DE");
+        var german = L.Culture;
         string Km(int metres) => (metres / 1000.0).ToString("0.###", german);
         var corners = a.Corners(a.Size);
-        RealName.Text = a.Name ?? "Eigene Auswahl";
-        RealFacts.Text = $"Mitte        {a.Centre}\nKante        {Km(a.Size)} km ({a.Size.ToString("N0", german)} m)\n"
-                         + $"Fläche       {(a.Size / 1000.0 * a.Size / 1000.0).ToString("0.##", german)} km²\n"
-                         + $"Nordwest     {corners[0]}\nSüdost       {corners[2]}";
+        RealName.Text = a.Name ?? L.T("Eigene Auswahl");
+        RealFacts.Text = L.F($"Mitte        {a.Centre}\nKante        {Km(a.Size)} km ({a.Size.ToString("N0", german)} m)\n")
+                         + L.F($"Fläche       {(a.Size / 1000.0 * a.Size / 1000.0).ToString("0.##", german)} km²\n")
+                         + L.F($"Nordwest     {corners[0]}\nSüdost       {corners[2]}");
         RealTerrain.Text = a.TerrainSize == a.Size
-            ? $"Das Höhenmodell der Map hat genau diese Größe."
-            : $"Das Höhenmodell einer Map braucht {Km(a.TerrainSize)} km Kantenlänge. Gestrichelt siehst du, was rundherum dazukommt, in echten Maßen.";
+            ? L.F($"Das Höhenmodell der Map hat genau diese Größe.")
+            : L.F($"Das Höhenmodell einer Map braucht {Km(a.TerrainSize)} km Kantenlänge. Gestrichelt siehst du, was rundherum dazukommt, in echten Maßen.");
     }
 
     private void OnRealSize(object sender, RoutedEventArgs e)
@@ -102,7 +103,7 @@ public partial class MainWindow
         if (_session is null || RealFree is null) return;
         RealFree.IsEnabled = RealSizeFree.IsChecked == true;
         var size = ChosenSize();
-        RealFreeHint.Text = size is null ? "Bitte eine Kantenlänge zwischen 0,512 und 8,192 km." : "";
+        RealFreeHint.Text = size is null ? L.T("Bitte eine Kantenlänge zwischen 0,512 und 8,192 km.") : "";
         if (size is null || _area is null) return;
         _area = _area with { Size = size.Value };
         ShowArea();
@@ -134,22 +135,22 @@ public partial class MainWindow
         }
         if (text.Contains("://"))
         {
-            RealMessage.Text = "In diesem Link stehen keine Koordinaten.";
+            RealMessage.Text = L.T("In diesem Link stehen keine Koordinaten.");
             return;
         }
         _realBusy = true;
         RealFind.IsEnabled = false;
-        RealMessage.Text = "Suche läuft …";
+        RealMessage.Text = L.T("Suche läuft …");
         try
         {
             var places = await _osm.Search(text);
-            RealMessage.Text = places.Count == 0 ? "Nichts gefunden. Versuche es mit Ort und Landkreis oder mit Koordinaten." : "";
+            RealMessage.Text = places.Count == 0 ? L.T("Nichts gefunden. Versuche es mit Ort und Landkreis oder mit Koordinaten.") : "";
             RealResults.ItemsSource = places;
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException or JsonException)
         {
             RealMessage.Text = error is HttpRequestException { StatusCode: not null } ? error.Message
-                : "Die Suche ist nicht erreichbar. Besteht eine Internetverbindung?";
+                : L.T("Die Suche ist nicht erreichbar. Besteht eine Internetverbindung?");
         }
         finally
         {

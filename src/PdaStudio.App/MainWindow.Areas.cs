@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
@@ -80,7 +81,7 @@ public partial class MainWindow
     }
 
     private string YardName(AreaInfo area) =>
-        _session.Project.Edits.Areas.GetValueOrDefault(area.Key)?.Site is { } kind ? AreaDesigner.YardOf(kind).Name : "Platz";
+        _session.Project.Edits.Areas.GetValueOrDefault(area.Key)?.Site is { } kind ? AreaDesigner.YardOf(kind).Name : L.T("Platz");
 
     private AreaItemKind? _drawing;                                     // what is being drawn anew
     private bool _row;                                                  // houses along a line
@@ -107,7 +108,7 @@ public partial class MainWindow
     private void OnRowSpacing(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (RowSpacingText is null) return;         // raised while the window is still being built
-        RowSpacingText.Text = $"Abstand der Häuser: {RowSpacing.Value:0} m";
+        RowSpacingText.Text = L.F($"Abstand der Häuser: {RowSpacing.Value:0} m");
         if (_session is null || !_row || _busy) return;
         RefreshSelection();
         DrawRoads();
@@ -141,7 +142,7 @@ public partial class MainWindow
 
     private async Task AddArea(AreaItemKind kind, IReadOnlyList<Vector2> points)
     {
-        await Run("Karte wird angepasst …", async () =>
+        await Run(L.T("Karte wird angepasst …"), async () =>
         {
             await Task.Run(() => _session.AddArea(kind, points));
             ShowModel(_session.Model);
@@ -160,9 +161,9 @@ public partial class MainWindow
             PlanSpots();
             var spots = _spots;
             var what = YardKind;
-            if (spots.Count == 0) { Status.Text = "Dort ist kein Platz: nicht auf Straßen, Wasser oder andere Höfe setzen."; return; }
+            if (spots.Count == 0) { Status.Text = L.T("Dort ist kein Platz: nicht auf Straßen, Wasser oder andere Höfe setzen."); return; }
             (_shape, _spots) = ([], []);
-            await Run("Plätze werden gebaut …", async () =>
+            await Run(L.T("Plätze werden gebaut …"), async () =>
             {
                 await Task.Run(() => _session.AddYards(spots, what));
                 ShowModel(_session.Model);
@@ -178,9 +179,9 @@ public partial class MainWindow
             // all of them at once: the ground is worked out a single time
             PlanSpots();
             var spots = _spots;
-            if (spots.Count == 0) { Status.Text = "Dort ist kein Platz für ein Haus: nicht auf Straßen, Wasser oder andere Häuser setzen."; return; }
+            if (spots.Count == 0) { Status.Text = L.T("Dort ist kein Platz für ein Haus: nicht auf Straßen, Wasser oder andere Häuser setzen."); return; }
             (_shape, _spots) = ([], []);
-            await Run($"{spots.Count} Häuser werden gebaut …", async () =>
+            await Run(L.F($"{spots.Count} Häuser werden gebaut …"), async () =>
             {
                 await Task.Run(() => _session.AddHouses(spots));
                 ShowModel(_session.Model);
@@ -290,7 +291,7 @@ public partial class MainWindow
     private async Task<bool> ChangeArea(string key, Action<AreaEdit> change)
     {
         bool done = false;
-        await Run("Karte wird angepasst …", async () =>
+        await Run(L.T("Karte wird angepasst …"), async () =>
         {
             await Task.Run(() => _session.ChangeArea(key, change));
             done = true;
@@ -351,12 +352,12 @@ public partial class MainWindow
     private void RefreshAreaTexts()
     {
         if (AreaRiverText is null) return;          // raised while the window is still being built
-        AreaLengthText.Text = $"Länge: {AreaLength.Value:0.#} m";
-        AreaDepthText.Text = $"Breite: {AreaDepth.Value:0.#} m";
-        AreaHeightText.Text = $"Höhe: {AreaHeight.Value:0.#} m";
-        AreaTurnText.Text = $"Drehung: {AreaTurn.Value:0}°";
-        AreaScaleText.Text = $"Größe: {AreaScale.Value:0} %";
-        AreaRiverText.Text = $"Breite: {AreaRiver.Value:0.#} m";
+        AreaLengthText.Text = L.F($"Länge: {AreaLength.Value:0.#} m");
+        AreaDepthText.Text = L.F($"Breite: {AreaDepth.Value:0.#} m");
+        AreaHeightText.Text = L.F($"Höhe: {AreaHeight.Value:0.#} m");
+        AreaTurnText.Text = L.F($"Drehung: {AreaTurn.Value:0}°");
+        AreaScaleText.Text = L.F($"Größe: {AreaScale.Value:0} %");
+        AreaRiverText.Text = L.F($"Breite: {AreaRiver.Value:0.#} m");
     }
 
     private void RefreshAreaPanel()
@@ -380,22 +381,22 @@ public partial class MainWindow
         PlanSpots();
         ShapeFinish.Visibility = ShapeCancel.Visibility = lines ? Visibility.Visible : Visibility.Collapsed;
         ShapeFinish.IsEnabled = _drawing is AreaItemKind.House or AreaItemKind.Yard ? _spots.Count > 0 : _shape.Count >= (_drawing == AreaItemKind.River ? 2 : 3);
-        ShapeFinish.Content = _drawing == AreaItemKind.Yard ? _spots.Count == 1 ? "1 Platz bauen" : $"{_spots.Count} Plätze bauen" : _drawing != AreaItemKind.House ? "Fertig" : _spots.Count == 1 ? "1 Haus bauen" : $"{_spots.Count} Häuser bauen";
+        ShapeFinish.Content = _drawing == AreaItemKind.Yard ? _spots.Count == 1 ? L.T("1 Platz bauen") : L.F($"{_spots.Count} Plätze bauen") : _drawing != AreaItemKind.House ? L.T("Fertig") : _spots.Count == 1 ? L.T("1 Haus bauen") : L.F($"{_spots.Count} Häuser bauen");
         ShapeHelp.Text = _drawing switch
         {
-            null => "Wähle eine Art und klicke auf die Karte.",
-            AreaItemKind.Yard => "Wähle die Art und klicke dorthin, wo der Platz liegen soll. Neben einer Straße rückt er an sie heran und bekommt eine Zufahrt. Enter baut alle angeklickten.",
-            AreaItemKind.House when _row => "Klicke eine Linie, wo die Häuser stehen sollen. Liegt sie auf einer Straße, kommen sie auf beide Seiten. Die Umrisse zeigen, was gebaut wird; Enter baut alle auf einmal.",
-            AreaItemKind.House => "Klicke überall dorthin, wo ein Haus stehen soll, so oft du willst. Enter baut alle auf einmal.",
-            AreaItemKind.River => "Klicke den Verlauf Punkt für Punkt. Enter oder „Fertig“ baut, Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab.",
-            _ => "Klicke die Ecken rundherum. Enter oder „Fertig“ baut, Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab.",
+            null => L.T("Wähle eine Art und klicke auf die Karte."),
+            AreaItemKind.Yard => L.T("Wähle die Art und klicke dorthin, wo der Platz liegen soll. Neben einer Straße rückt er an sie heran und bekommt eine Zufahrt. Enter baut alle angeklickten."),
+            AreaItemKind.House when _row => L.T("Klicke eine Linie, wo die Häuser stehen sollen. Liegt sie auf einer Straße, kommen sie auf beide Seiten. Die Umrisse zeigen, was gebaut wird; Enter baut alle auf einmal."),
+            AreaItemKind.House => L.T("Klicke überall dorthin, wo ein Haus stehen soll, so oft du willst. Enter baut alle auf einmal."),
+            AreaItemKind.River => L.T("Klicke den Verlauf Punkt für Punkt. Enter oder „Fertig“ baut, Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab."),
+            _ => L.T("Klicke die Ecken rundherum. Enter oder „Fertig“ baut, Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab."),
         };
         if (_item is not { } area) return;
 
         var edit = _session.Project.Edits.Areas.GetValueOrDefault(area.Key);
         bool filling = _filling;
         _filling = true;
-        AreaTitle.Text = area.Kind switch { AreaItemKind.House => "Gebäude", AreaItemKind.Lake => "See oder Teich", AreaItemKind.River => "Wasserlauf", AreaItemKind.Field => "Feld", AreaItemKind.Yard => YardName(area), _ => "Wald" };
+        AreaTitle.Text = area.Kind switch { AreaItemKind.House => L.T("Gebäude"), AreaItemKind.Lake => L.T("See oder Teich"), AreaItemKind.River => L.T("Wasserlauf"), AreaItemKind.Field => L.T("Feld"), AreaItemKind.Yard => YardName(area), _ => L.T("Wald") };
         AreaHouse.Visibility = area.Kind is AreaItemKind.House or AreaItemKind.Yard ? Visibility.Visible : Visibility.Collapsed;
         // a yard can only be turned
         foreach (var part in new FrameworkElement[] { AreaLengthText, AreaLength, AreaDepthText, AreaDepth, AreaHeightText, AreaHeight })

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -35,9 +36,9 @@ public static partial class PdaExporter
     /// <summary>The DDS bytes in the dimensions of the mod's own PDA image.</summary>
     public static byte[] CreateDds(MapSource source, MapModel model, RenderOptions options)
     {
-        var target = model.PdaImagePath ?? throw new InvalidDataException("Diese Map bringt keine eigene PDA-Datei mit, die ersetzt werden kann.");
+        var target = model.PdaImagePath ?? throw new InvalidDataException(L.T("Diese Map bringt keine eigene PDA-Datei mit, die ersetzt werden kann."));
         var (width, height) = Dds.ReadDxt1Header(source.Read(target));
-        if (width != height) throw new InvalidDataException($"Unerwartetes PDA-Format {width}x{height}.");
+        if (width != height) throw new InvalidDataException(L.F($"Unerwartetes PDA-Format {width}x{height}."));
         using var image = Compose(model, width, options);
         return Dds.EncodeDxt1(image);
     }
@@ -56,15 +57,15 @@ public static partial class PdaExporter
         var broken = source.Paths.FirstOrDefault(p => p.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
                                                       && source.Read(p).AsSpan().IndexOf(self) >= 0);
         if (broken is not null)
-            throw new InvalidOperationException($"Diese Map verweist in {broken} auf ihren eigenen Mod-Namen. Eine umbenannte Testkopie würde nicht funktionieren.");
+            throw new InvalidOperationException(L.F($"Diese Map verweist in {broken} auf ihren eigenen Mod-Namen. Eine umbenannte Testkopie würde nicht funktionieren."));
 
         var path = Path.Combine(folder, name + ".zip");
-        if (!overwrite && File.Exists(path)) throw new IOException($"{path} gibt es schon. Bitte löschen oder einen anderen Zielordner wählen.");
+        if (!overwrite && File.Exists(path)) throw new IOException(L.F($"{path} gibt es schon. Bitte löschen oder einen anderen Zielordner wählen."));
         Directory.CreateDirectory(folder);
 
         long needed = source.Paths.Sum(source.Length);
         if (new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace < needed)
-            throw new IOException($"Zu wenig Speicherplatz, es werden bis zu {needed / (1 << 20)} MB gebraucht.");
+            throw new IOException(L.F($"Zu wenig Speicherplatz, es werden bis zu {needed / (1 << 20)} MB gebraucht."));
 
         var partial = path + ".teil";
         using (var zip = new ZipArchive(File.Create(partial), ZipArchiveMode.Create))
@@ -95,7 +96,7 @@ public static partial class PdaExporter
         var origin = Path.GetFullPath(map).TrimEnd('\\', '/');
         if (string.Equals(folder.TrimEnd('\\', '/'), Path.GetDirectoryName(origin), StringComparison.OrdinalIgnoreCase)
             || (folder + Path.DirectorySeparatorChar).StartsWith(origin + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Der Zielordner darf nicht bei der Original-Map liegen. Bitte einen anderen Ordner wählen.");
+            throw new IOException(L.T("Der Zielordner darf nicht bei der Original-Map liegen. Bitte einen anderen Ordner wählen."));
         return folder;
     }
 

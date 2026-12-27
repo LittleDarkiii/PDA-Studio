@@ -80,7 +80,7 @@
     pic.classList.add('swap');
     pic.onload = () => pic.classList.remove('swap');
     pic.src = b.dataset.img;
-    pic.alt = 'Erzeugte Karte: ' + b.dataset.name;
+    pic.alt = (document.documentElement.lang === 'en' ? 'Generated map: ' : 'Erzeugte Karte: ') + b.dataset.name;
     if (pic.complete) pic.classList.remove('swap');
     document.querySelector('.profile .line').setAttribute('d', b.dataset.line);
     document.querySelector('.profile .area').setAttribute('d', b.dataset.area);

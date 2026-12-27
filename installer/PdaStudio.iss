@@ -1,6 +1,6 @@
 ; Installer for PDA Studio. Built with installer\build.ps1 (Inno Setup).
 #define App "PDA Studio"
-#define Version "1.14.0"
+#define Version "1.15.0"
 #ifndef Source
   #error Build with installer\build.ps1
 #endif
@@ -29,6 +29,7 @@ CloseApplications=yes
 
 [Languages]
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked

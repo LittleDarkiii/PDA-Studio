@@ -6,6 +6,9 @@
 <title>PDA Studio – Karten und PDA-Bilder für den LS25</title>
 <meta name="description" content="Windows-Programm für LS25-Map-Modder: vorhandene Maps auswerten, PDA-Karten zeichnen, neue Landschaften mit Höhenmodell planen.">
 <meta name="theme-color" content="#0A0D0C">
+<link rel="alternate" hreflang="de" href="https://pda-studio-website.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://pda-studio-website.vercel.app/en">
+<link rel="alternate" hreflang="x-default" href="https://pda-studio-website.vercel.app/en">
 <link rel="canonical" href="https://pda-studio-website.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="PDA Studio – Karten und PDA-Bilder für den LS25">
@@ -15,7 +18,7 @@
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="site.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDA Studio","applicationCategory":"DesignApplication","operatingSystem":"Windows","softwareVersion":"1.14.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDA Studio","applicationCategory":"DesignApplication","operatingSystem":"Windows","softwareVersion":"1.15.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -24,7 +27,7 @@
   <div class="wrap">
     <a class="brand" href="/"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PDA Studio</a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
-    <nav id="nav" aria-label="Hauptnavigation"><a href="#funktionen">Funktionen</a><a href="#editor">Editor</a><a href="#gelaende">Gelände</a><a href="#realworld">Real World</a><a href="#ablauf">Ablauf</a><a href="#faq">FAQ</a><a href="/changelog">Changelog</a></nav>
+    <nav id="nav" aria-label="Hauptnavigation"><a href="#funktionen">Funktionen</a><a href="#editor">Editor</a><a href="#gelaende">Gelände</a><a href="#realworld">Real World</a><a href="#ablauf">Ablauf</a><a href="#faq">FAQ</a><a href="/changelog">Changelog</a><a href="/en" hreflang="en" lang="en">English</a></nav>
     <a class="btn btn--main btn--sm" href="#download">Download</a>
   </div>
 </header>
@@ -45,7 +48,7 @@
           <a class="btn btn--main" href="https://github.com/LittleDarkiii/PDA-Studio/releases/latest/download/PDA-Studio-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Für Windows laden</a>
           <a class="btn" href="#funktionen">Funktionen</a>
         </div>
-        <p class="note">v1.14.0 · Windows 64 Bit · rund 67 MB</p>
+        <p class="note">v1.15.0 · Windows 64 Bit · rund 67 MB</p>
       </div>
     </div>
     <ul class="why">
@@ -234,7 +237,7 @@
 <section class="pad" id="faq" style="border-top:1px solid var(--line)">
   <div class="wrap faq">
     <div data-reveal><p class="kicker">FAQ</p><h2>Häufige Fragen.</h2></div>
-    <div data-reveal><details><summary>Bekomme ich eine fertige, spielbare Map?</summary><p>Nein. PDA Studio liefert die Grundlage: PDA-Bild, Höhenmodell, Plan, Kulisse und auf Wunsch 3D-Teile. Bodentexturen, Gameplay-Objekte und funktionierende Verkaufsstellen baust du im GIANTS Editor.</p></details><details><summary>Werden meine Map-Dateien verändert?</summary><p>Nein. Eine vorhandene Map (ZIP oder Ordner) wird nur gelesen. Alles, was du änderst, liegt in deinem Projekt.</p></details><details><summary>Ist der Assistent eine KI?</summary><p>Nein. Er sucht in deiner Beschreibung nach bekannten deutschen Stichwörtern, macht einen Vorschlag und wartet auf deine Bestätigung. Er läuft ohne Internet.</p></details><details><summary>Braucht das Programm Internet?</summary><p>Nur der Real-World-Import lädt Daten. Alles andere läuft auf deinem PC.</p></details><details><summary>Was brauche ich für die 3D-Assets?</summary><p>Ein installiertes LS25, weil die Materialien beim Export daraus gelesen werden. Die 3D-Erzeugung ist abschaltbar und für die PDA-Karte nicht nötig.</p></details><details><summary>Warum warnt Windows beim Start der Setup-Datei?</summary><p>Die Datei ist nicht signiert. In der SmartScreen-Meldung auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.</p></details></div>
+    <div data-reveal><details><summary>Bekomme ich eine fertige, spielbare Map?</summary><p>Nein. PDA Studio liefert die Grundlage: PDA-Bild, Höhenmodell, Plan, Kulisse und auf Wunsch 3D-Teile. Bodentexturen, Gameplay-Objekte und funktionierende Verkaufsstellen baust du im GIANTS Editor.</p></details><details><summary>Werden meine Map-Dateien verändert?</summary><p>Nein. Eine vorhandene Map (ZIP oder Ordner) wird nur gelesen. Alles, was du änderst, liegt in deinem Projekt.</p></details><details><summary>Ist der Assistent eine KI?</summary><p>Nein. Er sucht in deiner Beschreibung nach bekannten deutschen oder englischen Stichwörtern (je nach Programmsprache), macht einen Vorschlag und wartet auf deine Bestätigung. Er läuft ohne Internet.</p></details><details><summary>Braucht das Programm Internet?</summary><p>Nur der Real-World-Import und die Update-Suche gehen ins Netz. Alles andere läuft auf deinem PC.</p></details><details><summary>Was brauche ich für die 3D-Assets?</summary><p>Ein installiertes LS25, weil die Materialien beim Export daraus gelesen werden. Die 3D-Erzeugung ist abschaltbar und für die PDA-Karte nicht nötig.</p></details><details><summary>Warum warnt Windows beim Start der Setup-Datei?</summary><p>Die Datei ist nicht signiert. In der SmartScreen-Meldung auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.</p></details></div>
   </div>
 </section>
 
@@ -250,12 +253,12 @@
       <div class="cta"><a class="btn btn--main" href="https://github.com/LittleDarkiii/PDA-Studio/releases/latest/download/PDA-Studio-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>PDA-Studio-Setup.exe</a><a class="btn" href="https://github.com/LittleDarkiii/PDA-Studio/releases" rel="noopener">Release-Seite</a></div>
     </div>
     <div class="sheet" data-reveal><dl>
-      <div><dt>Version</dt><dd>1.14.0</dd></div>
+      <div><dt>Version</dt><dd>1.15.0</dd></div>
       <div><dt>System</dt><dd>Windows, 64 Bit</dd></div>
       <div><dt>Größe</dt><dd>rund 67 MB</dd></div>
       <div><dt>Installation</dt><dd>ohne Admin-Rechte</dd></div>
       <div><dt>Quelle</dt><dd>GitHub Releases</dd></div>
-      <div class="sha"><dt>SHA-256 (1.14.0)</dt><dd>a8d7e3fef4e6d04726d3bb9c25ce931b<wbr>a2e3542c491439f2962f02481b6cfebf</dd></div>
+      <div class="sha"><dt>SHA-256 (1.15.0)</dt><dd>2aa8366a3655bc9604eb0d041ca8bf49<wbr>875fd6721c85de520fedd7697e4d2769</dd></div>
     </dl></div>
   </div>
 </section>

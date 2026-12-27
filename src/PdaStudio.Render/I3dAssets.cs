@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -99,9 +100,9 @@ public static class I3dAssets
     public static List<string> Export(string folder, IReadOnlyList<AssetKind> kinds, string? gameFolder, MapEdits edits, bool overwrite,
                                       Network? network = null)
     {
-        if (kinds.Count == 0) throw new InvalidOperationException("Es ist keine Kategorie ausgewählt.");
+        if (kinds.Count == 0) throw new InvalidOperationException(L.T("Es ist keine Kategorie ausgewählt."));
         if (!overwrite && Targets(folder, kinds, edits, network is not null).FirstOrDefault(File.Exists) is { } there)
-            throw new IOException($"Diese Datei gibt es schon: {there}");
+            throw new IOException(L.F($"Diese Datei gibt es schon: {there}"));
         var prepared = Prepare(folder, kinds, gameFolder, edits, network);
         prepared.Write();
         return prepared.Notes;
@@ -110,7 +111,7 @@ public static class I3dAssets
     /// <summary>Everything is built before anything is written, so that a failure leaves nothing half done.</summary>
     public static Prepared Prepare(string folder, IReadOnlyList<AssetKind> kinds, string? gameFolder, MapEdits edits, Network? network = null)
     {
-        if (kinds.Count == 0) throw new InvalidOperationException("Es ist keine Kategorie ausgewählt.");
+        if (kinds.Count == 0) throw new InvalidOperationException(L.T("Es ist keine Kategorie ausgewählt."));
         var files = new List<(string Path, byte[] Content)>();
         var notes = new List<string>();
         XElement? game = null;
@@ -134,9 +135,9 @@ public static class I3dAssets
                 {
                     AssetKind.Trees => Scenery.Vegetation(network!), AssetKind.Lamps => Scenery.Lamps(network!), _ => Scenery.Shrines(network!),
                 };
-                var what = kind switch { AssetKind.Trees => "Bäume", AssetKind.Lamps => "Laternen", _ => "Bildstöcke" };
-                if (placed.Count == 0) { notes.Add($"Keine {what} zu setzen."); continue; }
-                if (gameFolder is null) throw new InvalidOperationException("Für die Modelle wird der Spielordner gebraucht. Wähle ihn auf der Startseite.");
+                var what = kind switch { AssetKind.Trees => L.T("Bäume"), AssetKind.Lamps => L.T("Laternen"), _ => L.T("Bildstöcke") };
+                if (placed.Count == 0) { notes.Add(L.F($"Keine {what} zu setzen.")); continue; }
+                if (gameFolder is null) throw new InvalidOperationException(L.T("Für die Modelle wird der Spielordner gebraucht. Wähle ihn auf der Startseite."));
                 files.Add((Path.Combine(folder, FileName(kind, true)), Encoding.Latin1.GetBytes(Scenery.Xml(name, placed, gameFolder))));
                 notes.Add($"{placed.Count} {what}");
                 continue;
@@ -176,8 +177,8 @@ public static class I3dAssets
             {
                 notes.Add(kind switch
                 {
-                    AssetKind.Road => "Keine Asphaltstraßen vorhanden.", AssetKind.Track => "Keine Feldwege vorhanden.",
-                    _ => "Keine Brücken vorhanden.",
+                    AssetKind.Road => L.T("Keine Asphaltstraßen vorhanden."), AssetKind.Track => L.T("Keine Feldwege vorhanden."),
+                    _ => L.T("Keine Brücken vorhanden."),
                 });
                 continue;
             }
@@ -306,7 +307,7 @@ public static class I3dAssets
     {
         var file = gameFolder is null ? null : Path.Combine(gameFolder, "data", "maps", "mapEU", "mapEU.i3d");
         if (file is null || !File.Exists(file))
-            throw new InvalidOperationException("Für die Straßenmaterialien wird der Spielordner gebraucht. Wähle ihn auf der Startseite.");
+            throw new InvalidOperationException(L.T("Für die Straßenmaterialien wird der Spielordner gebraucht. Wähle ihn auf der Startseite."));
         return XDocument.Load(file).Root!;
     }
 
@@ -316,7 +317,7 @@ public static class I3dAssets
         var source = game.Element("Materials")!.Elements("Material").FirstOrDefault(m =>
                          (string?)m.Attribute("name") == name
                          && (name.StartsWith("concrete", StringComparison.Ordinal) || m.Attribute("customShaderId") is not null))
-                     ?? throw new InvalidDataException($"Das Spielmaterial {name} wurde in der mapEU nicht gefunden.");
+                     ?? throw new InvalidDataException(L.F($"Das Spielmaterial {name} wurde in der mapEU nicht gefunden."));
         var all = game.Element("Files")!.Elements("File").ToDictionary(f => (string)f.Attribute("fileId")!);
         var material = new XElement(source);
         var ids = new Dictionary<string, string>();
@@ -364,13 +365,13 @@ public static class I3dAssets
         if (!File.Exists(own.File))
         {
             bytes = own.Png;
-            notes.Add($"{own.Name}: Die Originaldatei fehlt. Exportiert wurde die kleine Kopie aus dem Projekt.");
+            notes.Add(L.F($"{own.Name}: Die Originaldatei fehlt. Exportiert wurde die kleine Kopie aus dem Projekt."));
         }
         else if (name.EndsWith(".dds", StringComparison.Ordinal) || own.File.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
             bytes = File.ReadAllBytes(own.File);
         else
         {
-            using var bitmap = SKBitmap.Decode(own.File) ?? throw new InvalidDataException($"{own.Name} kann nicht gelesen werden.");
+            using var bitmap = SKBitmap.Decode(own.File) ?? throw new InvalidDataException(L.F($"{own.Name} kann nicht gelesen werden."));
             using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
             bytes = png.ToArray();
         }
@@ -384,7 +385,7 @@ public static class I3dAssets
             (width, height) = (codec.Info.Width, codec.Info.Height);
         }
         if (!BitOperations.IsPow2(width) || !BitOperations.IsPow2(height))
-            notes.Add($"{own.Name}: {width} × {height} Pixel. Das Spiel braucht Zweierpotenzen (z. B. 1024 × 1024).");
+            notes.Add(L.F($"{own.Name}: {width} × {height} Pixel. Das Spiel braucht Zweierpotenzen (z. B. 1024 × 1024)."));
         return bytes;
     }
 

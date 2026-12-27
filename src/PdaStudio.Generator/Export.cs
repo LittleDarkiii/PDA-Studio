@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
@@ -55,15 +56,15 @@ public static class HeightModel
         to.Write(word);
     }
 
-    public static string Note(WorldPlan plan) => (plan.Settings.Credit is not { } credit ? "" : $"""
+    public static string Note(WorldPlan plan) => (plan.Settings.Credit is not { } credit ? "" : L.F($"""
         Echter Ort: {plan.Settings.RealPlace}
         Wer die Map weitergibt, nennt die Quellen:
         {credit}
         Die Umgebung in hintergrund.i3d ist frei erfunden, ebenso der Standort der einzelnen Bäume in den Wäldern.
 
 
-        """) +
-        $"""
+        """)) +
+        L.F($"""
         Höhenmodell für den GIANTS Editor
 
         Datei:          dem.png (16 Bit Graustufen, {plan.Heights.N} x {plan.Heights.N} Pixel)
@@ -71,7 +72,7 @@ public static class HeightModel
         unitsPerPixel:  1
         heightScale:    {Scale:0}
         Höhen:          {plan.Heights.H.Min():0.0} bis {plan.Heights.H.Max():0.0} m
-        {(plan.Settings.Credit is null ? $"Seed:           {plan.Settings.Seed}  ({plan.Settings.Landscape}, {plan.Settings.Waters}, Landwirtschaft {plan.Settings.Agriculture})" : "Herkunft:       echte Höhen, siehe oben")}
+        {(plan.Settings.Credit is null ? L.F($"Seed:           {plan.Settings.Seed}  ({plan.Settings.Landscape}, {plan.Settings.Waters}, Landwirtschaft {plan.Settings.Agriculture})") : L.T("Herkunft:       echte Höhen, siehe oben"))}
 
         Ausprobieren:
         1. Eine KOPIE einer Map oder Map-Vorlage mit {plan.Settings.Size} m Kantenlänge anlegen.
@@ -85,7 +86,7 @@ public static class HeightModel
         1. hintergrund.i3d und hintergrund.png zusammen in einen Ordner der Map kopieren, z. B. maps/background.
         2. Im GIANTS Editor File > Import und die hintergrund.i3d wählen. Sie bleibt auf Position 0 0 0.
         Sie ist reine Kulisse ohne Kollision; Flüsse sind dort nur aufgemalt.
-        """;
+        """);
 
     /// <summary>The vector data of the water courses and lakes, for later use.</summary>
     public static string PlanJson(WorldPlan plan) => JsonSerializer.Serialize(new

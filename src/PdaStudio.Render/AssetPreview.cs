@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.Numerics;
 using PdaStudio.Generator;
@@ -17,7 +18,7 @@ public static class AssetPreview
 
     public static Result Draw(I3dAssets.Network network, IReadOnlyList<AssetKind> kinds, int size = 1400)
     {
-        var german = CultureInfo.GetCultureInfo("de-DE");
+        var german = L.Culture;
         float half = network.Terrain.Size / 2;
         SKPoint At(Vector3 p) => new((p.X + half) / network.Terrain.Size * size, (p.Z + half) / network.Terrain.Size * size);
 
@@ -53,7 +54,7 @@ public static class AssetPreview
                     Triangles([.. tile.Vertices.Select(v => v.Position)], tile.Indices,
                         track ? new SKColor(0xB0, 0x8D, 0x5A) : new SKColor(0xC9, 0xCD, 0xD1));
                 double km = wanted.Sum(r => r.Points.Zip(r.Points.Skip(1)).Sum(s => (double)Vector2.Distance(s.First, s.Second))) / 1000;
-                lines.Add(new Line(kind, track ? "Feldwege" : "Asphaltstraßen", $"{km.ToString("N1", german)} km", wanted.Count > 0));
+                lines.Add(new Line(kind, track ? L.T("Feldwege") : L.T("Asphaltstraßen"), $"{km.ToString("N1", german)} km", wanted.Count > 0));
                 continue;
             }
             if (kind == AssetKind.Bridge)
@@ -61,14 +62,14 @@ public static class AssetPreview
                 var spans = RoadStructures.Bridges(network.Roads, network.Bridges, network.Terrain).ToList();
                 foreach (var span in spans)
                     Triangles([.. span.Deck.Select(v => v.Position)], span.DeckIndices, new SKColor(0xF0, 0x8A, 0x3C));
-                lines.Add(new Line(kind, "Brücken", spans.Count.ToString("N0", german), spans.Count > 0));
+                lines.Add(new Line(kind, L.T("Brücken"), spans.Count.ToString("N0", german), spans.Count > 0));
                 continue;
             }
             var (name, placed, radius, colour) = kind switch
             {
-                AssetKind.Trees => ("Bäume", Scenery.Vegetation(network), 1.7f, new SKColor(0x5F, 0xA0, 0x55)),
-                AssetKind.Lamps => ("Laternen", Scenery.Lamps(network), 3f, new SKColor(0xFF, 0xD8, 0x4A)),
-                _ => ("Bildstöcke", Scenery.Shrines(network), 7f, new SKColor(0xE0, 0x5A, 0x9C)),
+                AssetKind.Trees => (L.T("Bäume"), Scenery.Vegetation(network), 1.7f, new SKColor(0x5F, 0xA0, 0x55)),
+                AssetKind.Lamps => (L.T("Laternen"), Scenery.Lamps(network), 3f, new SKColor(0xFF, 0xD8, 0x4A)),
+                _ => (L.T("Bildstöcke"), Scenery.Shrines(network), 7f, new SKColor(0xE0, 0x5A, 0x9C)),
             };
             Dots(placed, radius * size / 1400, colour);
             lines.Add(new Line(kind, name, placed.Count.ToString("N0", german), placed.Count > 0));

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using PdaStudio.Core;
 
@@ -31,11 +32,11 @@ public static class MapGenerator
     {
         settings.Check();
         var profile = Profile.Of(settings.Landscape);
-        progress?.Invoke("Gelände");
+        progress?.Invoke(L.T("Gelände"));
         var work = TerrainStage.Build(settings, profile);
-        progress?.Invoke("Gewässer");
+        progress?.Invoke(L.T("Gewässer"));
         var water = WaterStage.Build(settings.Blank ? settings with { Waters = Waters.Keine } : settings, profile, work);
-        progress?.Invoke("Höhenmodell");
+        progress?.Invoke(L.T("Höhenmodell"));
         float cliff = Math.Clamp(profile.MaxSlope, 0.18f, 0.5f);
         RaiseShores(work, water);
         // brooks get a valley on the coarse grid, the exact beds and banks follow on the fine one
@@ -55,7 +56,7 @@ public static class MapGenerator
                 Settings = settings, Heights = fine, Rivers = water.Rivers, Lakes = water.Lakes, LakeOf = lakes.Of, LakeGrid = lakes.N,
             };
         }
-        progress?.Invoke("Dörfer und Straßen");
+        progress?.Invoke(L.T("Dörfer und Straßen"));
         var planner = new Planner(fine, water.Rivers, water.Lakes, lakes.Of, lakes.N);
         var network = new NetworkStage(settings, planner, water.Rivers);
         network.PlaceVillages();
@@ -74,7 +75,7 @@ public static class MapGenerator
         network.PlaceSites();
         network.Driveways();
         network.Build();
-        progress?.Invoke("Felder und Wälder");
+        progress?.Invoke(L.T("Felder und Wälder"));
         var land = new LandStage(settings, planner, fine);
         land.Directions(network.Roads);
         land.Run(network);
@@ -222,7 +223,7 @@ public static class MapGenerator
     public static MapModel ToModel(WorldPlan plan)
     {
         var s = plan.Settings;
-        var model = new MapModel { Name = $"Karte_{s.Seed}", Size = s.Size };
+        var model = new MapModel { Name = L.F($"Karte_{s.Seed}"), Size = s.Size };
         model.Terrain = new Terrain { Width = plan.Heights.N, Height = plan.Heights.N, Heights = plan.Heights.H, Size = s.Size };
 
         foreach (var river in plan.Rivers)
@@ -240,7 +241,7 @@ public static class MapGenerator
                 triangles.AddRange([P(al, river.Levels[i]), P(ar, river.Levels[i]), P(bl, river.Levels[i + 1]),
                                     P(ar, river.Levels[i]), P(br, river.Levels[i + 1]), P(bl, river.Levels[i + 1])]);
             }
-            model.Water.Add(new Surface("Wasser", river.Main ? "Fluss" : "Bach", [.. triangles]));
+            model.Water.Add(new Surface(L.T("Wasser"), river.Main ? L.T("Fluss") : L.T("Bach"), [.. triangles]));
         }
 
         for (int number = 1; number <= plan.Lakes.Count; number++)
@@ -256,11 +257,11 @@ public static class MapGenerator
                 Vector3 a = new(x0, level, z0), b = new(x0 + cell, level, z0), c = new(x0, level, z0 + cell), d = new(x0 + cell, level, z0 + cell);
                 triangles.AddRange([a, b, c, b, d, c]);
             }
-            model.Water.Add(new Surface("Wasser", "See", [.. triangles]));
+            model.Water.Add(new Surface(L.T("Wasser"), L.T("See"), [.. triangles]));
         }
         foreach (var road in plan.Roads)
         {
-            var surface = new Surface(road.Kind == RoadKind.Track ? "Feldweg" : "Asphalt", road.Kind.ToString(),
+            var surface = new Surface(road.Kind == RoadKind.Track ? L.T("Feldweg") : "Asphalt", road.Kind.ToString(),
                 Ribbon(road.Points, road.Heights, road.Width));
             (road.Kind == RoadKind.Track ? model.Tracks : model.Roads).Add(surface);
         }

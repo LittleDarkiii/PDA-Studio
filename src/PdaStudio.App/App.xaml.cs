@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.IO;
+using PdaStudio.Text;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -20,7 +22,10 @@ public partial class App : Application
             ? own : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PDA Studio");
         // "--bild <folder> <map>": opens the map, saves a picture of every tab and closes (used to check the window)
         var args = e.Args;
-        Themes.Apply(UiSettings.Load(home).Theme);          // before the window takes the colours
+        var ui = UiSettings.Load(home);
+        L.Use(ui.Language ?? L.OfSystem());                 // before anything builds its texts
+        if (L.IsEnglish) CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = L.Culture;
+        Themes.Apply(ui.Theme);                             // before the window takes the colours
         var window = new MainWindow(home);
         window.Show();
         if (args.Length <= 1) window.WatchForUpdates();

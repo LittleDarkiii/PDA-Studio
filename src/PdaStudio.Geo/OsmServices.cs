@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
@@ -16,7 +17,7 @@ public sealed record FoundPlace(string Name, GeoPoint Point);
 /// </summary>
 public sealed class OsmServices : IDisposable
 {
-    public const string Attribution = "© OpenStreetMap-Mitwirkende";
+    public static string Attribution => L.T("© OpenStreetMap-Mitwirkende");
 
     private static readonly SemaphoreSlim SearchGate = new(1);
     private static DateTime _lastSearch;
@@ -49,7 +50,7 @@ public sealed class OsmServices : IDisposable
         {
             if (!wanted()) return null;
             using var response = await _http.GetAsync($"https://tile.openstreetmap.org/{zoom}/{x}/{y}.png", cancel);
-            Refused(response, "Der Kartendienst von OpenStreetMap");
+            Refused(response, L.T("Der Kartendienst von OpenStreetMap"));
             var data = await response.Content.ReadAsByteArrayAsync(cancel);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await File.WriteAllBytesAsync(path, data, cancel);
@@ -82,7 +83,7 @@ public sealed class OsmServices : IDisposable
             _lastSearch = DateTime.UtcNow;
             using var response = await _http.GetAsync(
                 "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=de&q=" + Uri.EscapeDataString(text), cancel);
-            Refused(response, "Die Ortssuche von OpenStreetMap");
+            Refused(response, L.T("Die Ortssuche von OpenStreetMap"));
             json = await response.Content.ReadAsStringAsync(cancel);
         }
         finally { SearchGate.Release(); }
@@ -108,10 +109,10 @@ public sealed class OsmServices : IDisposable
         if (response.IsSuccessStatusCode) return;
         var why = response.StatusCode switch
         {
-            HttpStatusCode.TooManyRequests => "hat zu viele Anfragen gezählt. Bitte etwas warten.",
-            HttpStatusCode.Forbidden => "hat die Anfrage abgelehnt.",
-            >= HttpStatusCode.InternalServerError => "ist gerade überlastet oder gestört. Bitte später noch einmal.",
-            _ => $"antwortet mit Fehler {(int)response.StatusCode}.",
+            HttpStatusCode.TooManyRequests => L.T("hat zu viele Anfragen gezählt. Bitte etwas warten."),
+            HttpStatusCode.Forbidden => L.T("hat die Anfrage abgelehnt."),
+            >= HttpStatusCode.InternalServerError => L.T("ist gerade überlastet oder gestört. Bitte später noch einmal."),
+            _ => L.F($"antwortet mit Fehler {(int)response.StatusCode}."),
         };
         throw new HttpRequestException($"{who} {why}", null, response.StatusCode);
     }

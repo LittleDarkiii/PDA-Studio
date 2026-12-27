@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Text.Json.Serialization;
 
 namespace PdaStudio.Generator;
@@ -46,7 +47,7 @@ public sealed record GeneratorSettings
 
     public void Check()
     {
-        if (Size is < 512 or > 8192) throw new ArgumentException("Die Kartengröße muss zwischen 512 und 8192 Metern liegen.");
+        if (Size is < 512 or > 8192) throw new ArgumentException(L.T("Die Kartengröße muss zwischen 512 und 8192 Metern liegen."));
     }
 }
 

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
@@ -58,9 +59,9 @@ public sealed class Preview3D : Window
         stage.MouseWheel += (_, e) => Zoom(e.Delta > 0 ? 1 / 1.2 : 1.2);
 
         var raise = new Slider { Minimum = 1, Maximum = 5, Value = 1, Width = 160, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 16, 0) };
-        var factor = new TextBlock { Text = "Höhen 1 ×", VerticalAlignment = VerticalAlignment.Center };
-        raise.ValueChanged += (_, e) => { _raise.ScaleY = e.NewValue; factor.Text = $"Höhen {e.NewValue:0.#} ×"; };
-        var reset = new Button { Content = "Ansicht zurücksetzen", Margin = new Thickness(0, 0, 16, 0) };
+        var factor = new TextBlock { Text = L.T("Höhen 1 ×"), VerticalAlignment = VerticalAlignment.Center };
+        raise.ValueChanged += (_, e) => { _raise.ScaleY = e.NewValue; factor.Text = L.F($"Höhen {e.NewValue:0.#} ×"); };
+        var reset = new Button { Content = L.T("Ansicht zurücksetzen"), Margin = new Thickness(0, 0, 16, 0) };
         reset.Click += (_, _) => Reset();
         var bar = new WrapPanel { Margin = new Thickness(12, 8, 12, 8) };
         bar.Children.Add(factor);
@@ -68,7 +69,7 @@ public sealed class Preview3D : Window
         bar.Children.Add(reset);
         bar.Children.Add(new TextBlock
         {
-            Text = "Linke Maustaste dreht, rechte verschiebt, Mausrad vergrößert. Häuser und Bäume sind vereinfacht.",
+            Text = L.T("Linke Maustaste dreht, rechte verschiebt, Mausrad vergrößert. Häuser und Bäume sind vereinfacht."),
             VerticalAlignment = VerticalAlignment.Center, Opacity = 0.7, TextWrapping = TextWrapping.Wrap,
         });
         var dock = new DockPanel();

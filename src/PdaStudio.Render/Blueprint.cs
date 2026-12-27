@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -39,7 +40,7 @@ public static class Blueprint
             version = Version,
             name = data.Name,
             groesse = data.Size,
-            koordinaten = new { einheit = "m", ursprung = "Kartenmitte", x = "Osten", z = "Süden" },
+            koordinaten = new { einheit = "m", ursprung = L.T("Kartenmitte"), x = L.T("Osten"), z = L.T("Süden") },
             generator = settings is null ? null : new
             {
                 generatorversion = GeneratorSettings.Version, seed = settings.Seed, groesse = settings.Size,

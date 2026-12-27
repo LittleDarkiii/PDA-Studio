@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,8 +18,8 @@ public partial class MainWindow
         RealTakeCard.Visibility = _area is null ? Visibility.Collapsed : Visibility.Visible;
         RealTake.IsEnabled = CanTake;
         RealTakeHint.Text = CanTake
-            ? "Wähle, was in die Map soll. Daraus entsteht ein Projekt, das du im Editor bearbeiten und exportieren kannst."
-            : "Lade zuerst Kartendaten und Höhen für diesen Ausschnitt.";
+            ? L.T("Wähle, was in die Map soll. Daraus entsteht ein Projekt, das du im Editor bearbeiten und exportieren kannst.")
+            : L.T("Lade zuerst Kartendaten und Höhen für diesen Ausschnitt.");
         ShowUpdateState();
     }
 
@@ -33,7 +34,7 @@ public partial class MainWindow
         if (!CanTake) return;
         var (data, heights, choice, fixes) = (RealMap.Data!, _heights!, Choice(), Fixes());
         string? project = null;
-        await Run("Echte Daten werden übernommen …", async () =>
+        await Run(L.T("Echte Daten werden übernommen …"), async () =>
         {
             var (result, lost) = await Task.Run(() =>
             {
@@ -43,8 +44,8 @@ public partial class MainWindow
             });
             project = _session.ProjectPath;
             var plan = result.Plan;
-            RealTakeProgress.Text = $"Übernommen: {plan.Roads.Count} Wegstücke, {plan.Houses.Count} Gebäude, {plan.Fields.Count} Felder, "
-                + $"{plan.Woods.Count} Wälder, {plan.Lakes.Count} Seen." + (lost.Count == 0 ? "" : "\n" + string.Join("\n", lost));
+            RealTakeProgress.Text = L.F($"Übernommen: {plan.Roads.Count} Wegstücke, {plan.Houses.Count} Gebäude, {plan.Fields.Count} Felder, ")
+                + L.F($"{plan.Woods.Count} Wälder, {plan.Lakes.Count} Seen.") + (lost.Count == 0 ? "" : "\n" + string.Join("\n", lost));
         });
         if (project is not null) await Open(project);
     }

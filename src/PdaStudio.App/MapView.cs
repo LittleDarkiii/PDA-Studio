@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
@@ -112,7 +113,7 @@ public sealed class MapView : FrameworkElement
         foreach (var (point, text) in _marks)
         {
             var at = ScreenOf(point);
-            var label = new FormattedText(text, CultureInfo.GetCultureInfo("de-DE"), FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12, Brushes.White,
+            var label = new FormattedText(text, L.Culture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12, Brushes.White,
                 VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(0xE0, 0x10, 0x15, 0x14)), null, new Rect(at.X + 7, at.Y - 10, label.Width + 10, label.Height + 4), 4, 4);
             dc.DrawText(label, new Point(at.X + 12, at.Y - 8));
@@ -311,7 +312,7 @@ public sealed class MapView : FrameworkElement
             // not asked again until the map is moved to another zoom or place by hand
             _failed.Add(key);
             Trouble?.Invoke(e is HttpRequestException { StatusCode: not null } ? e.Message
-                : "Die Karte kann nicht geladen werden. Besteht eine Internetverbindung?");
+                : L.T("Die Karte kann nicht geladen werden. Besteht eine Internetverbindung?"));
         }
         finally { _loading.Remove(key); }
     }

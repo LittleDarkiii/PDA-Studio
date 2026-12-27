@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using PdaStudio.Core;
 
@@ -40,65 +41,65 @@ public static class QualityCheck
         var fields = data.Areas.Where(a => a.Kind == AreaKind.Field).ToList();
 
         // ---- fields
-        if (fields.Count == 0) Add(Severity.Warning, "Keine Felder", "In den Kartendaten ist kein Feld. Ohne Felder bleibt die PDA-Karte leer an den wichtigsten Stellen.");
+        if (fields.Count == 0) Add(Severity.Warning, L.T("Keine Felder"), L.T("In den Kartendaten ist kein Feld. Ohne Felder bleibt die PDA-Karte leer an den wichtigsten Stellen."));
         var crossed = new List<MapArea>();
         foreach (var field in fields)
         {
-            string name = $"Feld {field.Number}";
-            if (field.Outline.Length < 3) { Add(Severity.Error, $"{name}: kein Umriss", "Ein Feld braucht mindestens drei Eckpunkte.", field.Centre); continue; }
-            if (field.Outline.Any(Outside)) Add(Severity.Error, $"{name} liegt außerhalb der Karte", "Mindestens ein Eckpunkt liegt jenseits des Kartenrands.", field.Centre);
-            if (field.SquareMetres < 500) Add(Severity.Warning, $"{name} ist sehr klein", $"Nur {field.SquareMetres:0} m². Das ist meist ein Rest oder ein Zeichenfehler.", field.Centre);
+            string name = L.F($"Feld {field.Number}");
+            if (field.Outline.Length < 3) { Add(Severity.Error, L.F($"{name}: kein Umriss"), L.T("Ein Feld braucht mindestens drei Eckpunkte."), field.Centre); continue; }
+            if (field.Outline.Any(Outside)) Add(Severity.Error, L.F($"{name} liegt außerhalb der Karte"), L.T("Mindestens ein Eckpunkt liegt jenseits des Kartenrands."), field.Centre);
+            if (field.SquareMetres < 500) Add(Severity.Warning, L.F($"{name} ist sehr klein"), L.F($"Nur {field.SquareMetres:0} m². Das ist meist ein Rest oder ein Zeichenfehler."), field.Centre);
             if (CrossingLoop(field.Outline) is { } loop && data.Generated)
-                Add(loop < SmallLoop ? Severity.Note : Severity.Warning, $"{name}: Umriss überschneidet sich",
-                    loop < SmallLoop ? $"Die Feldgrenze bildet eine kleine Schleife von etwa {Math.Ceiling(loop):0} m². Auf der PDA fällt das kaum auf."
-                        : $"Die Feldgrenze kreuzt sich selbst (Schleife von etwa {loop:0} m²). Fläche und Darstellung stimmen dann nicht.", field.Centre);
+                Add(loop < SmallLoop ? Severity.Note : Severity.Warning, L.F($"{name}: Umriss überschneidet sich"),
+                    loop < SmallLoop ? L.F($"Die Feldgrenze bildet eine kleine Schleife von etwa {Math.Ceiling(loop):0} m². Auf der PDA fällt das kaum auf.")
+                        : L.F($"Die Feldgrenze kreuzt sich selbst (Schleife von etwa {loop:0} m²). Fläche und Darstellung stimmen dann nicht."), field.Centre);
             // maps join several parts or cut out holes within one polygon: that crosses on purpose, so it is only noted
             else if (!data.Generated && CrossingLoop(field.Outline) is >= SmallLoop) crossed.Add(field);
-            if (field.Number is null or <= 0) Add(Severity.Warning, "Feld ohne Nummer", "Unter diesem Feld wurde kein Farmland gefunden.", field.Centre);
+            if (field.Number is null or <= 0) Add(Severity.Warning, L.T("Feld ohne Nummer"), L.T("Unter diesem Feld wurde kein Farmland gefunden."), field.Centre);
         }
         if (crossed.Count > 0)
-            Add(Severity.Note, $"{crossed.Count} {(crossed.Count == 1 ? "Feld hat einen Umriss, der sich kreuzt" : "Felder haben Umrisse, die sich kreuzen")}",
-                $"Feld {string.Join(", ", crossed.Take(20).Select(f => f.Number))}{(crossed.Count > 20 ? " und weitere" : "")}. Das ist oft Absicht (mehrere Teilflächen oder Aussparungen in einem Feld). "
-                + "Schau nur nach, wenn ein Feld auf der Karte falsch aussieht.", crossed[0].Centre);
+            Add(Severity.Note, $"{crossed.Count} {(crossed.Count == 1 ? L.T("Feld hat einen Umriss, der sich kreuzt") : L.T("Felder haben Umrisse, die sich kreuzen"))}",
+                L.F($"Feld {string.Join(", ", crossed.Take(20).Select(f => f.Number))}{(crossed.Count > 20 ? L.T(" und weitere") : "")}. Das ist oft Absicht (mehrere Teilflächen oder Aussparungen in einem Feld). ")
+                + L.T("Schau nur nach, wenn ein Feld auf der Karte falsch aussieht."), crossed[0].Centre);
         foreach (var group in fields.Where(f => f.Number > 0).GroupBy(f => f.Number).Where(g => g.Count() > 1))
-            Add(Severity.Warning, $"Feldnummer {group.Key} kommt {group.Count()}-mal vor",
-                "Das Spiel ordnet Felder über das Farmland zu. Doppelte Nummern sind auf der Karte nicht zu unterscheiden.", group.First().Centre);
+            Add(Severity.Warning, L.F($"Feldnummer {group.Key} kommt {group.Count()}-mal vor"),
+                L.T("Das Spiel ordnet Felder über das Farmland zu. Doppelte Nummern sind auf der Karte nicht zu unterscheiden."), group.First().Centre);
         foreach (var (a, b, shared) in Overlaps(fields))
-            Add(Severity.Warning, $"Feld {a.Number} und Feld {b.Number} überlappen", $"Etwa {shared:0} m² gehören zu beiden Feldern.", (a.Centre + b.Centre) / 2);
+            Add(Severity.Warning, L.F($"Feld {a.Number} und Feld {b.Number} überlappen"), L.F($"Etwa {shared:0} m² gehören zu beiden Feldern."), (a.Centre + b.Centre) / 2);
         if (data.Farmlands > MaxFarmlands)
-            Add(Severity.Error, $"{data.Farmlands} Farmlands", $"Spiel und GIANTS Editor kennen höchstens {MaxFarmlands}.");
+            Add(Severity.Error, L.F($"{data.Farmlands} Farmlands"), L.F($"Spiel und GIANTS Editor kennen höchstens {MaxFarmlands}."));
 
         // ---- places and labels
         var places = data.Points.Where(p => p.Kind == PointKind.Place).ToList();
         foreach (var point in data.Points.Where(p => Outside(p.Position)))
-            Add(Severity.Error, $"„{point.Name}“ liegt außerhalb der Karte", "Die Koordinaten liegen jenseits des Kartenrands. Auf der PDA ist das nicht zu sehen.");
+            Add(Severity.Error, L.F($"„{point.Name}“ liegt außerhalb der Karte"), L.T("Die Koordinaten liegen jenseits des Kartenrands. Auf der PDA ist das nicht zu sehen."));
         foreach (var point in data.Points.Where(p => string.IsNullOrWhiteSpace(p.Name)))
-            Add(Severity.Note, point.Kind == PointKind.Label ? "Leere Beschriftung" : "Standort ohne Namen", "Hier fehlt ein Text.", point.Position);
+            Add(Severity.Note, point.Kind == PointKind.Label ? L.T("Leere Beschriftung") : L.T("Standort ohne Namen"), L.T("Hier fehlt ein Text."), point.Position);
         for (int i = 0; i < places.Count; i++)
             for (int k = i + 1; k < places.Count; k++)
                 if (places[i].Place == places[k].Place && places[i].Name == places[k].Name && Vector2.Distance(places[i].Position, places[k].Position) < 3)
-                    Add(Severity.Note, $"„{places[i].Name}“ ist doppelt", "Zwei gleiche Standorte liegen fast aufeinander.", places[i].Position);
-        if (places.All(p => p.Place != PlaceKind.Farm)) Add(Severity.Note, "Kein Hof", "Es ist kein Hof eingetragen.");
-        if (places.All(p => p.Place != PlaceKind.SellPoint)) Add(Severity.Note, "Keine Verkaufsstelle", "Es ist keine Verkaufsstelle eingetragen.");
+                    Add(Severity.Note, L.F($"„{places[i].Name}“ ist doppelt"), L.T("Zwei gleiche Standorte liegen fast aufeinander."), places[i].Position);
+        if (places.All(p => p.Place != PlaceKind.Farm)) Add(Severity.Note, L.T("Kein Hof"), L.T("Es ist kein Hof eingetragen."));
+        if (places.All(p => p.Place != PlaceKind.SellPoint)) Add(Severity.Note, L.T("Keine Verkaufsstelle"), L.T("Es ist keine Verkaufsstelle eingetragen."));
 
         // ---- data and resources
-        if (data.Terrain is null) Add(Severity.Warning, "Kein Höhenmodell", "Gelände-Schattierung und Höhenwerte fehlen.");
-        if (!input.HasPdaImage) Add(Severity.Warning, "Keine eigene PDA-Datei", "Die Map bringt keine overview.dds mit, die ersetzt werden kann.");
+        if (data.Terrain is null) Add(Severity.Warning, L.T("Kein Höhenmodell"), L.T("Gelände-Schattierung und Höhenwerte fehlen."));
+        if (!input.HasPdaImage) Add(Severity.Warning, L.T("Keine eigene PDA-Datei"), L.T("Die Map bringt keine overview.dds mit, die ersetzt werden kann."));
         // the unreadable models have their own finding below
-        foreach (var text in input.Warnings.Where(w => !(input.MissingObjects.Count > 0 && w.Contains("ohne lesbares Modell")))) Add(Severity.Note, "Hinweis der Analyse", text);
+        foreach (var text in input.Warnings.Where(w => !(input.MissingObjects.Count > 0 && w.Contains(L.T("ohne lesbares Modell"))))) Add(Severity.Note, L.T("Hinweis der Analyse"), text);
         if (input.MissingObjects.Count > 0)
         {
             var missing = input.MissingObjects.OrderByDescending(p => p.Value).ToList();
-            Add(Severity.Warning, $"{missing.Sum(p => p.Value)} platzierte Objekte sind nicht lesbar",
-                $"Sie fehlen auf der Karte, meist weil ein anderer Mod nicht installiert ist. {missing.Count} {(missing.Count == 1 ? "Modell" : "Modelle, am häufigsten")}: "
-                + string.Join(", ", missing.Take(3).Select(p => $"{p.Key} ({p.Value}×)")) + ". Die ganze Liste steht auf der Seite „Bestehende Map“.");
+            Add(Severity.Warning, L.F($"{missing.Sum(p => p.Value)} platzierte Objekte sind nicht lesbar"),
+                L.F($"Sie fehlen auf der Karte, meist weil ein anderer Mod nicht installiert ist. {missing.Count} {(missing.Count == 1 ? L.T("Modell") : L.T("Modelle, am häufigsten"))}: ")
+                + string.Join(", ", missing.Take(3).Select(p => $"{p.Key} ({p.Value}×)")) + L.T(". Die ganze Liste steht auf der Seite „Bestehende Map“."));
         }
         foreach (var (material, area) in input.UnclassifiedMaterials.OrderByDescending(p => p.Value).Take(5))
             if (area >= 2000)
-                Add(Severity.Note, $"Material „{material}“ nicht zugeordnet", $"{area:N0} m² Bodenfläche. Falls das eine Straße ist, kann man sie auf der Seite „Bestehende Map“ zuordnen.");
-        foreach (var problem in input.TerrainProblems) Add(Severity.Warning, "Geländeprüfung", problem);
+                Add(Severity.Note, L.F($"Material „{material}“ nicht zugeordnet"), L.F($"{area:N0} m² Bodenfläche. Falls das eine Straße ist, kann man sie auf der Seite „Bestehende Map“ zuordnen."));
+        foreach (var problem in input.TerrainProblems) Add(Severity.Warning, L.T("Geländeprüfung"), problem);
         if (input.ExportsNumbers || input.ExportsSymbols)
-            Add(Severity.Note, "Nummern oder Symbole werden mit exportiert", "Das Spiel zeichnet eigene. Für die PDA im Spiel können sie doppelt erscheinen.");
+            Add(Severity.Note, L.T("Nummern oder Symbole werden mit exportiert"), L.T("Das Spiel zeichnet eigene. Für die PDA im Spiel können sie doppelt erscheinen."));
 
         return [.. found.OrderBy(f => f.Severity)];
     }

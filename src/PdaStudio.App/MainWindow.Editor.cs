@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -19,14 +20,14 @@ public partial class MainWindow
 {
     private static readonly (MapLayer Layer, string Name)[] LayerNames =
     [
-        (MapLayer.Fields, "Felder"), (MapLayer.Roads, "Straßen"), (MapLayer.Paths, "Wege und Hofflächen"), (MapLayer.Water, "Wasser"),
-        (MapLayer.Forest, "Wald und Bäume"), (MapLayer.Buildings, "Gebäude und Objekte"), (MapLayer.Relief, "Gelände-Schattierung"),
-        (MapLayer.Labels, "Eigene Beschriftungen"),
+        (MapLayer.Fields, L.T("Felder")), (MapLayer.Roads, L.T("Straßen")), (MapLayer.Paths, L.T("Wege und Hofflächen")), (MapLayer.Water, L.T("Wasser")),
+        (MapLayer.Forest, L.T("Wald und Bäume")), (MapLayer.Buildings, L.T("Gebäude und Objekte")), (MapLayer.Relief, L.T("Gelände-Schattierung")),
+        (MapLayer.Labels, L.T("Eigene Beschriftungen")),
     ];
     private static readonly (string Key, string Name)[] ColorNames =
     [
-        ("land", "Land"), ("feldfarben", "Felder (eine Farbe)"), ("wald", "Wald"), ("wasser", "Wasser"), ("strasse", "Straßen"),
-        ("feldweg", "Feldwege"), ("hofflaeche", "Hofflächen"),
+        ("land", L.T("Land")), ("feldfarben", L.T("Felder (eine Farbe)")), ("wald", L.T("Wald")), ("wasser", L.T("Wasser")), ("strasse", L.T("Straßen")),
+        ("feldweg", L.T("Feldwege")), ("hofflaeche", L.T("Hofflächen")),
     ];
     private static readonly string[] Swatches =
     [
@@ -65,7 +66,7 @@ public partial class MainWindow
         {
             var swatch = new Rectangle { Width = 32, Height = 16, RadiusX = 4, RadiusY = 4 };
             var button = new Button { Content = swatch, Padding = new Thickness(6, 0, 6, 0), MinHeight = 28, Margin = new Thickness(0, 0, 0, 4),
-                                      HorizontalAlignment = HorizontalAlignment.Right, ToolTip = $"{name} ändern" };
+                                      HorizontalAlignment = HorizontalAlignment.Right, ToolTip = L.F($"{name} ändern") };
             button.Click += (_, _) => PickColor(button, key);
             var row = new DockPanel();
             DockPanel.SetDock(button, Dock.Right);
@@ -80,7 +81,7 @@ public partial class MainWindow
             NewKind.Items.Add(MapAnalyzer.NameOf(kind));
         }
         NewKind.SelectedIndex = 0;
-        foreach (var font in new[] { "Wie im Stil", "Segoe UI", "Arial", "Bahnschrift", "Calibri", "Verdana", "Georgia" }) Fonts.Items.Add(font);
+        foreach (var font in new[] { L.T("Wie im Stil"), "Segoe UI", "Arial", "Bahnschrift", "Calibri", "Verdana", "Georgia" }) Fonts.Items.Add(font);
     }
 
     /// <summary>Sets all editor controls from the project.</summary>
@@ -106,21 +107,21 @@ public partial class MainWindow
         Textures.IsChecked = edits.Textures;
         void Show(OwnTexture? own, TextBlock name, Button clear, Slider size)
         {
-            name.Text = own is null ? "Keine eigene Textur." : FormattableString.Invariant($"{own.Name} · Kachel {own.Metres:0} m");
+            name.Text = own is null ? L.T("Keine eigene Textur.") : L.F($"{own.Name} · Kachel {own.Metres:0} m");
             name.ToolTip = own?.File;
             clear.IsEnabled = size.IsEnabled = own is not null;
             size.Value = own?.Metres ?? 8;
         }
         Show(edits.RoadTexture, RoadTextureName, RoadTextureClear, RoadTextureMetres);
         Show(edits.TrackTexture, TrackTextureName, TrackTextureClear, TrackTextureMetres);
-        Fonts.SelectedItem = edits.Font is { } font && Fonts.Items.Contains(font) ? font : "Wie im Stil";
+        Fonts.SelectedItem = edits.Font is { } font && Fonts.Items.Contains(font) ? font : L.T("Wie im Stil");
 
         UndoButton.IsEnabled = _session.CanUndo;
         ToolArea.IsEnabled = p.Generated;
         if (!p.Generated && AreaTool) ToolSelect.IsChecked = true;
         bool hidden = (!p.ExportSymbols && (edits.Places.Count > 0 || edits.AddedPlaces.Count > 0))
                       || (!p.ExportFieldNumbers && edits.Fields.Values.Any(f => f.Number is not null));
-        EditHint.Text = "Du hast Symbole oder Feldnummern bearbeitet. Im Bild erscheinen sie nur, wenn du den Schalter oben einschaltest.";
+        EditHint.Text = L.T("Du hast Symbole oder Feldnummern bearbeitet. Im Bild erscheinen sie nur, wenn du den Schalter oben einschaltest.");
         EditHint.Visibility = hidden ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -145,7 +146,7 @@ public partial class MainWindow
         if (!Ready) return;
         if (_busy) { _again = true; return; }
         var watch = Stopwatch.StartNew();
-        await Run("Karte wird neu gezeichnet …", Draw, blockAll: false);
+        await Run(L.T("Karte wird neu gezeichnet …"), Draw, blockAll: false);
         _lastDraw = watch.Elapsed;
     }
 
@@ -192,9 +193,9 @@ public partial class MainWindow
 
     private async void OnStyleFile(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "Stil-Datei (*.json)|*.json" };
+        var dialog = new OpenFileDialog { Filter = L.T("Stil-Datei (*.json)|*.json") };
         if (dialog.ShowDialog(this) != true) return;
-        await Run("Stil wird geladen …", async () =>
+        await Run(L.T("Stil wird geladen …"), async () =>
         {
             MapStyle.Load(dialog.FileName);     // report mistakes before taking it over
             _session.Project.Style = dialog.FileName;
@@ -205,9 +206,9 @@ public partial class MainWindow
 
     private async void OnStyleTemplate(object sender, RoutedEventArgs e)
     {
-        var dialog = new SaveFileDialog { Filter = "Stil-Datei (*.json)|*.json", FileName = "mein-stil.json" };
+        var dialog = new SaveFileDialog { Filter = L.T("Stil-Datei (*.json)|*.json"), FileName = "mein-stil.json" };
         if (dialog.ShowDialog(this) != true) return;
-        await Run("Vorlage wird geschrieben …", async () =>
+        await Run(L.T("Vorlage wird geschrieben …"), async () =>
         {
             var current = _session.Project.Style;
             File.WriteAllText(dialog.FileName, MapStyle.Template(MapStyle.Presets.ContainsKey(current) ? current : "agrar"));
@@ -242,19 +243,19 @@ public partial class MainWindow
             swatch.MouseLeftButtonUp += async (_, _) => await Set(color);
             grid.Children.Add(swatch);
         }
-        var hex = new TextBox { Width = 90, ToolTip = "Eigene Farbe wie #3A7BD5, dann Enter" };
+        var hex = new TextBox { Width = 90, ToolTip = L.T("Eigene Farbe wie #3A7BD5, dann Enter") };
         hex.KeyDown += async (_, args) =>
         {
             if (args.Key != Key.Enter) return;
             var text = hex.Text.Trim();
             if (!text.StartsWith('#')) text = "#" + text;
             if (text.Length == 7 && int.TryParse(text[1..], NumberStyles.HexNumber, null, out var ignored)) await Set(text.ToUpperInvariant());
-            else Status.Text = "Eine Farbe sieht so aus: #3A7BD5";
+            else Status.Text = L.T("Eine Farbe sieht so aus: #3A7BD5");
         };
-        var standard = new Button { Content = "Standard", Margin = new Thickness(8, 0, 0, 0) };   // back to the style's colour
+        var standard = new Button { Content = L.T("Standard"), Margin = new Thickness(8, 0, 0, 0) };   // back to the style's colour
         standard.Click += async (_, _) => await Set(null);
         var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 8, 0, 0) };
-        line.Children.Add(new TextBlock { Text = "Eigene: ", VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = L.T("Eigene: "), VerticalAlignment = VerticalAlignment.Center });
         line.Children.Add(hex);
         line.Children.Add(standard);
         var panel = new StackPanel();
@@ -275,7 +276,7 @@ public partial class MainWindow
     {
         if (!Ready) return;
         bool road = (string)((Button)sender).Tag == "road";
-        var dialog = new OpenFileDialog { Filter = "Texturen (*.dds;*.png;*.jpg;*.bmp;*.webp)|*.dds;*.png;*.jpg;*.jpeg;*.bmp;*.webp" };
+        var dialog = new OpenFileDialog { Filter = L.T("Texturen (*.dds;*.png;*.jpg;*.bmp;*.webp)|*.dds;*.png;*.jpg;*.jpeg;*.bmp;*.webp") };
         if (dialog.ShowDialog(this) != true) return;
         OwnTexture own;
         try { own = OwnTexture.FromFile(dialog.FileName); }
@@ -320,7 +321,7 @@ public partial class MainWindow
     private async void OnFont(object sender, SelectionChangedEventArgs e)
     {
         if (_filling || Fonts.SelectedItem is not string font) return;
-        await Apply(x => x.Font = font == "Wie im Stil" ? null : font);
+        await Apply(x => x.Font = font == L.T("Wie im Stil") ? null : font);
     }
 
     private async void OnUndo(object sender, RoutedEventArgs e) => await Undo();
@@ -338,7 +339,7 @@ public partial class MainWindow
     }
 
     /// <summary>After a change of materials the map has to be read again; zoom and position stay.</summary>
-    private Task Reanalyze() => Run("Map wird neu eingelesen …", async () =>
+    private Task Reanalyze() => Run(L.T("Map wird neu eingelesen …"), async () =>
     {
         Fill();
         await AnalyzeAndDraw();
@@ -360,14 +361,14 @@ public partial class MainWindow
                     {
                         Name = name,
                         Info = area > 0 ? $"{what}, {area:N0} m²" : what,
-                        Choice = assigned.TryGetValue(name, out var kind) ? MaterialRow.ChoiceOf(kind) : "Automatisch",
+                        Choice = assigned.TryGetValue(name, out var kind) ? MaterialRow.ChoiceOf(kind) : L.T("Automatisch"),
                     });
         }
-        Add(assigned.Keys.Select(k => KeyValuePair.Create(k, 0f)), "von dir zugeordnet");
-        Add(model.Report.UnclassifiedMaterials, "nicht erkannt");
-        Add(model.Report.RoadMaterials, "als Straße erkannt");
-        Add(model.Report.TrackMaterials, "als Feldweg erkannt");
-        Add(model.Report.WaterMaterials, "als Wasser erkannt");
+        Add(assigned.Keys.Select(k => KeyValuePair.Create(k, 0f)), L.T("von dir zugeordnet"));
+        Add(model.Report.UnclassifiedMaterials, L.T("nicht erkannt"));
+        Add(model.Report.RoadMaterials, L.T("als Straße erkannt"));
+        Add(model.Report.TrackMaterials, L.T("als Feldweg erkannt"));
+        Add(model.Report.WaterMaterials, L.T("als Wasser erkannt"));
         Materials.ItemsSource = rows;
     }
 
@@ -386,7 +387,7 @@ public partial class MainWindow
             }
         });
         if (changed) await Reanalyze();
-        else Status.Text = "Es wurde nichts geändert.";
+        else Status.Text = L.T("Es wurde nichts geändert.");
     }
 
     // ---------------------------------------------------------------- selection
@@ -419,11 +420,11 @@ public partial class MainWindow
         _filling = true;
         SymbolPanel.Visibility = LabelPanel.Visibility = FieldPanel.Visibility = Visibility.Collapsed;
         NewSymbolPanel.Visibility = ToolSymbol.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        SelectHint.Text = ToolLabel.IsChecked == true ? "Klicke auf die Karte, um eine Beschriftung zu setzen."
-            : ToolSymbol.IsChecked == true ? "Klicke auf die Karte, um ein Symbol zu setzen."
-            : ToolField.IsChecked == true ? "Klicke auf ein Feld, um seine Nummer zu ändern oder es auszublenden."
-            : AreaTool ? "Klicke auf ein Gebäude, Feld, Gewässer oder einen Wald zum Ändern. Ziehen verschiebt, Entf löscht."
-            : "Klicke auf ein Symbol oder eine Beschriftung. Ziehen verschiebt, Entf löscht. Mausrad vergrößert.";
+        SelectHint.Text = ToolLabel.IsChecked == true ? L.T("Klicke auf die Karte, um eine Beschriftung zu setzen.")
+            : ToolSymbol.IsChecked == true ? L.T("Klicke auf die Karte, um ein Symbol zu setzen.")
+            : ToolField.IsChecked == true ? L.T("Klicke auf ein Feld, um seine Nummer zu ändern oder es auszublenden.")
+            : AreaTool ? L.T("Klicke auf ein Gebäude, Feld, Gewässer oder einen Wald zum Ändern. Ziehen verschiebt, Entf löscht.")
+            : L.T("Klicke auf ein Symbol oder eine Beschriftung. Ziehen verschiebt, Entf löscht. Mausrad vergrößert.");
         SelectHint.Visibility = _selected is null && _field is null ? Visibility.Visible : Visibility.Collapsed;
 
         if (_selected is { Label: { } labelId })
@@ -437,7 +438,7 @@ public partial class MainWindow
         {
             var places = _session.Project.Edits.PlacesOf(model).Where(p => symbol.Places.Contains(p.Key)).Select(p => p.Place).ToList();
             SymbolPanel.Visibility = Visibility.Visible;
-            SymbolName.Text = places.Count > 1 ? $"{places[0].Name} und {places.Count - 1} weitere" : places.FirstOrDefault()?.Name ?? "";
+            SymbolName.Text = places.Count > 1 ? L.F($"{places[0].Name} und {places.Count - 1} weitere") : places.FirstOrDefault()?.Name ?? "";
             Kind.SelectedItem = MapAnalyzer.NameOf(symbol.Kind);
             FillPlaceIcon(symbol);
         }
@@ -445,7 +446,7 @@ public partial class MainWindow
         {
             FieldPanel.Visibility = Visibility.Visible;
             var edit = _session.Project.Edits.Fields.GetValueOrDefault(field.Key);
-            FieldTitle.Text = $"Feld {edit?.Number ?? field.Number}";
+            FieldTitle.Text = L.F($"Feld {edit?.Number ?? field.Number}");
             FieldNumber.Text = (edit?.Number ?? field.Number).ToString();
             FieldHidden.IsChecked = edit?.Hidden == true;
         }
@@ -524,7 +525,7 @@ public partial class MainWindow
     private async void OnFieldNumber(object sender, RoutedEventArgs e)
     {
         if (_filling || _field is not { } field) return;
-        if (!int.TryParse(FieldNumber.Text.Trim(), out var number) || number < 0) { Status.Text = "Bitte eine Zahl eingeben."; return; }
+        if (!int.TryParse(FieldNumber.Text.Trim(), out var number) || number < 0) { Status.Text = L.T("Bitte eine Zahl eingeben."); return; }
         await Apply(x => SetField(x, field, number, x.Fields.GetValueOrDefault(field.Key)?.Hidden == true));
         RefreshSelection();
     }
@@ -605,7 +606,7 @@ public partial class MainWindow
         if (AreaDown(view, at, inside, clicks)) return;
         if (inside && ToolLabel.IsChecked == true)
         {
-            var label = new LabelEdit { Text = "Neue Beschriftung", X = _session.WorldOf(at.X), Z = _session.WorldOf(at.Y) };
+            var label = new LabelEdit { Text = L.T("Neue Beschriftung"), X = _session.WorldOf(at.X), Z = _session.WorldOf(at.Y) };
             _selected = new Session.Hit([], label.Id, default, at.X, at.Y);
             _session.Edit(x => { x.HiddenLayers.Remove(MapLayer.Labels); x.Labels.Add(label); });
             ToolSelect.IsChecked = true;                  // clears the selection ...

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -45,11 +46,11 @@ public partial class MainWindow
     {
         Icon = Picture(Art.Mark, 64);
         TitleMark.Source = DropMark.Source = CreatorMark.Source = Art.Mark;
-        Greeting.Text = DateTime.Now.Hour switch { < 11 => "Guten Morgen", < 18 => "Guten Tag", _ => "Guten Abend" };
+        Greeting.Text = DateTime.Now.Hour switch { < 11 => L.T("Guten Morgen"), < 18 => L.T("Guten Tag"), _ => L.T("Guten Abend") };
         AnimationsSwitch.IsChecked = _ui.Animations;
         CompactSwitch.IsChecked = _ui.CompactSidebar;
         DataFolder.Text = System.IO.Path.GetFullPath(_home);
-        About.Text = $"PDA Studio {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)} · Kartenwerkzeug für Farming Simulator 25";
+        About.Text = L.F($"PDA Studio {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)} · Kartenwerkzeug für Farming Simulator 25");
         Loaded += (_, _) => FitSidebar();
     }
 
@@ -125,8 +126,8 @@ public partial class MainWindow
         {
             Path = p.Path,
             Name = p.Name,
-            Line = p.Stats is { } s ? $"{s.Fields} {(s.Fields == 1 ? "Feld" : "Felder")} · {s.Places} {(s.Places == 1 ? "Ort" : "Orte")} · {s.SizeMetres / 1000:0.#} km" : "noch nicht ausgewertet",
-            Date = p.Changed.ToString("dd.MM.yyyy, HH:mm") + " Uhr",
+            Line = p.Stats is { } s ? L.F($"{s.Fields} {(s.Fields == 1 ? L.T("Feld") : L.T("Felder"))} · {s.Places} {(s.Places == 1 ? L.T("Ort") : L.T("Orte"))} · {s.SizeMetres / 1000:0.#} km") : L.T("noch nicht ausgewertet"),
+            Date = p.Changed.ToString(L.T("dd.MM.yyyy, HH:mm")) + L.T(" Uhr"),
             Picture = p.Preview is { } png ? new ImageBrush(Load(png, 560)) { Stretch = Stretch.UniformToFill } : null,
         }).ToList();
         Cards.ItemsSource = _cards.Take(8).ToList();
@@ -143,7 +144,7 @@ public partial class MainWindow
         ProjectList.ItemsSource = found;
         SearchHint.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         NoMatches.Visibility = found.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        NoMatches.Text = _cards.Count == 0 ? "Noch kein Projekt. Öffne zuerst eine Map." : "Kein Projekt mit diesem Namen.";
+        NoMatches.Text = _cards.Count == 0 ? L.T("Noch kein Projekt. Öffne zuerst eine Map.") : L.T("Kein Projekt mit diesem Namen.");
     }
 
     private static BitmapImage Load(byte[] png, int width = 0)
@@ -282,7 +283,7 @@ public partial class MainWindow
         return _answer.Task;
     }
 
-    internal Task ShowError(string text) => Ask("Das hat nicht geklappt", text, "Verstanden", canCancel: false, warning: true);
+    internal Task ShowError(string text) => Ask(L.T("Das hat nicht geklappt"), text, L.T("Verstanden"), canCancel: false, warning: true);
 
     private void Answer(bool yes)
     {

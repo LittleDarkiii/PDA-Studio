@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using PdaStudio.Core;
 using PdaStudio.Generator;
@@ -57,7 +58,7 @@ public sealed record OwnTexture
     public static OwnTexture FromFile(string path, float metres = 8)
     {
         var swatch = Swatch.Load(System.IO.File.ReadAllBytes(path), Pixels)
-                     ?? throw new InvalidDataException("Diese Textur kann nicht gelesen werden. Möglich sind PNG, JPG, BMP, WEBP und DDS (BC1, BC3, BC7).");
+                     ?? throw new InvalidDataException(L.T("Diese Textur kann nicht gelesen werden. Möglich sind PNG, JPG, BMP, WEBP und DDS (BC1, BC3, BC7)."));
         var (width, height, rgba) = swatch.Picture();
         for (int i = 3; i < rgba.Length; i += 4) rgba[i] = 255;        // a ground texture is solid
         using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul));

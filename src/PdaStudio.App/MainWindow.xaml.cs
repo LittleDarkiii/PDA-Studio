@@ -1,3 +1,4 @@
+﻿using PdaStudio.Text;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -15,20 +16,19 @@ namespace PdaStudio.App;
 /// <summary>One line of the list in which the user says what a material shows.</summary>
 public sealed class MaterialRow
 {
-    public static readonly string[] All = ["Automatisch", "Straße", "Feldweg", "Wasser", "Normales Objekt"];
+    public static readonly string[] All = [L.T("Automatisch"), L.T("Straße"), L.T("Feldweg"), L.T("Wasser"), L.T("Normales Objekt")];
     public string[] Choices => All;
     public required string Name { get; init; }
     public required string Info { get; init; }
     public required string Choice { get; set; }
 
-    public static SurfaceKind? KindOf(string choice) => choice switch
-    {
-        "Straße" => SurfaceKind.Road, "Feldweg" => SurfaceKind.Track, "Wasser" => SurfaceKind.Water, "Normales Objekt" => SurfaceKind.None, _ => null,
-    };
+    public static SurfaceKind? KindOf(string choice) =>
+        choice == L.T("Straße") ? SurfaceKind.Road : choice == L.T("Feldweg") ? SurfaceKind.Track
+        : choice == L.T("Wasser") ? SurfaceKind.Water : choice == L.T("Normales Objekt") ? SurfaceKind.None : null;
 
     public static string ChoiceOf(SurfaceKind kind) => kind switch
     {
-        SurfaceKind.Road => "Straße", SurfaceKind.Track => "Feldweg", SurfaceKind.Water => "Wasser", _ => "Normales Objekt",
+        SurfaceKind.Road => L.T("Straße"), SurfaceKind.Track => L.T("Feldweg"), SurfaceKind.Water => L.T("Wasser"), _ => L.T("Normales Objekt"),
     };
 }
 
@@ -43,10 +43,16 @@ public partial class MainWindow : Window
     public MainWindow(string home)
     {
         InitializeComponent();
-        VersionText.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version!.ToString(3)}";
+        VersionText.Text = L.F($"Version {typeof(MainWindow).Assembly.GetName().Version!.ToString(3)}");
         _home = home;
         _session = new Session(home);
         _ui = UiSettings.Load(home);
+        // the captions above the parts of the sidebar
+        PageHome.Uid = L.T("START");
+        PageAnalysis.Uid = L.T("PROJEKT");
+        PageCreator.Uid = L.T("NEUE MAP");
+        LanguageGerman.IsChecked = !L.IsEnglish;
+        LanguageEnglish.IsChecked = L.IsEnglish;
         BuildShell();
         BuildEditor();
         BuildGenerator();
@@ -57,7 +63,7 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- opening
 
-    public Task Open(string path) => Run("Map wird gelesen (etwa 10 bis 20 Sekunden) …", async () =>
+    public Task Open(string path) => Run(L.T("Map wird gelesen (etwa 10 bis 20 Sekunden) …"), async () =>
     {
         if (path.EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase)) _session.OpenProject(path);
         else _session.OpenMap(path);
@@ -74,9 +80,9 @@ public partial class MainWindow : Window
         ShowModel(_session.Model);
         await Draw();
         if (!_session.Project.Generated && !_session.GameReadable)
-            _ = ShowError("Der Spielordner ist nicht lesbar. Deshalb fehlen auf der Karte Gebäude und Orte aus dem Grundspiel.\n\n" +
-                          "Wähle auf der Startseite den Installationsordner von Farming Simulator 25 und lies die Map neu ein. " +
-                          "Ist dein Spielordner nur eine Verknüpfung, wähle den echten Ordner.");
+            _ = ShowError(L.T("Der Spielordner ist nicht lesbar. Deshalb fehlen auf der Karte Gebäude und Orte aus dem Grundspiel.\n\n") +
+                          L.T("Wähle auf der Startseite den Installationsordner von Farming Simulator 25 und lies die Map neu ein. ") +
+                          L.T("Ist dein Spielordner nur eine Verknüpfung, wähle den echten Ordner."));
     }
 
     private async Task Draw()
@@ -110,11 +116,11 @@ public partial class MainWindow : Window
         try
         {
             await work();
-            if (Status.Text == status) Status.Text = "Fertig. Das Projekt ist gespeichert.";
+            if (Status.Text == status) Status.Text = L.T("Fertig. Das Projekt ist gespeichert.");
         }
         catch (Exception e)
         {
-            Status.Text = "Das hat nicht geklappt.";
+            Status.Text = L.T("Das hat nicht geklappt.");
             Fill();
             _ = ShowError(e.Message);
         }
@@ -158,25 +164,25 @@ public partial class MainWindow : Window
         var p = _session.Project;
         bool open = _session.ProjectPath is not null;
         Title = open ? $"{Title_} – {Path.GetFileNameWithoutExtension(_session.ProjectPath)}" : Title_;
-        var source = p.Generated ? "Erzeugte Karte (gespeichert neben dem Projekt)" : $"Map: {p.MapPath}";
-        ProjectInfo.Text = open ? $"{source}\nProjekt (wird automatisch gespeichert): {_session.ProjectPath}" : "Noch keine Map geöffnet.";
-        AgainText.Text = p.Generated ? "Karte neu laden" : "Map neu einlesen";
-        AnalysisTitle.Text = p.Generated ? "Erzeugte Karte" : "Bestehende Map";
-        AnalysisLead.Text = p.Generated ? "Das enthält deine erzeugte Karte." : "Das wurde in deiner Map gefunden. Prüfe die Hinweise, bevor du exportierst.";
-        FigRoadsNote.Text = p.Generated ? "Straßen und Feldwege" : "Modelle gelesen";
+        var source = p.Generated ? L.T("Erzeugte Karte (gespeichert neben dem Projekt)") : L.F($"Map: {p.MapPath}");
+        ProjectInfo.Text = open ? L.F($"{source}\nProjekt (wird automatisch gespeichert): {_session.ProjectPath}") : L.T("Noch keine Map geöffnet.");
+        AgainText.Text = p.Generated ? L.T("Karte neu laden") : L.T("Map neu einlesen");
+        AnalysisTitle.Text = p.Generated ? L.T("Erzeugte Karte") : L.T("Bestehende Map");
+        AnalysisLead.Text = p.Generated ? L.T("Das enthält deine erzeugte Karte.") : L.T("Das wurde in deiner Map gefunden. Prüfe die Hinweise, bevor du exportierst.");
+        FigRoadsNote.Text = p.Generated ? L.T("Straßen und Feldwege") : L.T("Modelle gelesen");
         MaterialCard.Visibility = TargetHint.Visibility = p.Generated ? Visibility.Collapsed : Visibility.Visible;
         // a generated map has no original mod: no test mod, but its own terrain data
         TestModButton.Visibility = p.Generated ? Visibility.Collapsed : Visibility.Visible;
         MapDataButton.Visibility = p.Generated ? Visibility.Visible : Visibility.Collapsed;
-        DdsText.Text = p.Generated ? "PDA-Datei (overview.dds)" : "Nur die PDA-Datei (DDS)";
+        DdsText.Text = p.Generated ? L.T("PDA-Datei (overview.dds)") : L.T("Nur die PDA-Datei (DDS)");
         GameHint.Text = p.Generated
-            ? "Die PDA-Datei mit 4096 × 4096 Pixeln für deine neue Map. Dazu die Daten für den GIANTS Editor: Höhenmodell, Hintergrund, Bauplan und Plan."
-            : "Der Test-Mod ist eine Kopie der Map mit deiner neuen PDA, als ZIP mit dem Zusatz _PDATest. Du kopierst sie selbst in deinen Mods-Ordner.";
+            ? L.T("Die PDA-Datei mit 4096 × 4096 Pixeln für deine neue Map. Dazu die Daten für den GIANTS Editor: Höhenmodell, Hintergrund, Bauplan und Plan.")
+            : L.T("Der Test-Mod ist eine Kopie der Map mit deiner neuen PDA, als ZIP mit dem Zusatz _PDATest. Du kopierst sie selbst in deinen Mods-Ordner.");
         TitleProject.Text = open ? System.IO.Path.GetFileNameWithoutExtension(_session.ProjectPath) : "";
         TitleChip.Visibility = CurrentPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         SaveAs.IsEnabled = Again.IsEnabled = open;
-        GameInfo.Text = _session.GameFolder ?? "Nicht gefunden. Ohne Spielordner fehlen Gebäude und Teile aus dem Grundspiel.";
-        GameState.Text = _session.GameFolder is null ? "nicht gefunden" : "verbunden";
+        GameInfo.Text = _session.GameFolder ?? L.T("Nicht gefunden. Ohne Spielordner fehlen Gebäude und Teile aus dem Grundspiel.");
+        GameState.Text = _session.GameFolder is null ? L.T("nicht gefunden") : "verbunden";
         GameDot.Fill = (Brush)FindResource(_session.GameFolder is null ? "Sand" : "Accent");
         FillDashboard();
 
@@ -191,7 +197,7 @@ public partial class MainWindow : Window
         ExportNumbers.IsChecked = p.ExportFieldNumbers;
         ExportSymbols.IsChecked = p.ExportSymbols;
         FillEditor();
-        Target.Text = p.ExportFolder ?? "Noch keiner gewählt.";
+        Target.Text = p.ExportFolder ?? L.T("Noch keiner gewählt.");
         ShowAssets();
 
         if (_session.Preview is { } png) ShowPicture(png);
@@ -208,7 +214,7 @@ public partial class MainWindow : Window
         AnalysisContent.Visibility = _session.ProjectPath is null ? Visibility.Collapsed : Visibility.Visible;
         FigFields.Text = model?.Fields.Count.ToString("N0") ?? "–";
         FigPlaces.Text = model?.Places.Count.ToString("N0") ?? "–";
-        FigRoads.Text = model is null ? "–" : $"{model.Report.Facts.GetValueOrDefault("Straßen-Modelle", "0")} + {model.Report.Facts.GetValueOrDefault("Weg-Modelle", "0")}";
+        FigRoads.Text = model is null ? "–" : $"{model.Report.Facts.GetValueOrDefault(L.T("Straßen-Modelle"), "0")} + {model.Report.Facts.GetValueOrDefault(L.T("Weg-Modelle"), "0")}";
         FigSize.Text = model?.Size.ToString("N0") ?? "–";
         Missing.ItemsSource = model?.Report.MissingObjects.Select(p => $"{p.Value}×  {p.Key}").ToList();
         FillMaterials(model);
@@ -231,19 +237,19 @@ public partial class MainWindow : Window
 
     private async void OnOpenZip(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "Map-Mod (*.zip)|*.zip", Title = "Map öffnen" };
+        var dialog = new OpenFileDialog { Filter = L.T("Map-Mod (*.zip)|*.zip"), Title = L.T("Map öffnen") };
         if (dialog.ShowDialog(this) == true) await Open(dialog.FileName);
     }
 
     private async void OnOpenFolder(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Map-Ordner öffnen (mit modDesc.xml)" };
+        var dialog = new OpenFolderDialog { Title = L.T("Map-Ordner öffnen (mit modDesc.xml)") };
         if (dialog.ShowDialog(this) == true) await Open(dialog.FolderName);
     }
 
     private async void OnOpenProject(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "PDA-Studio-Projekt (*.pdaproj)|*.pdaproj", InitialDirectory = Directory.Exists(_home) ? _home : "" };
+        var dialog = new OpenFileDialog { Filter = L.T("PDA-Studio-Projekt (*.pdaproj)|*.pdaproj"), InitialDirectory = Directory.Exists(_home) ? _home : "" };
         if (dialog.ShowDialog(this) == true) await Open(dialog.FileName);
     }
 
@@ -254,18 +260,18 @@ public partial class MainWindow : Window
 
     private async void OnSaveAs(object sender, RoutedEventArgs e)
     {
-        var dialog = new SaveFileDialog { Filter = "PDA-Studio-Projekt (*.pdaproj)|*.pdaproj", FileName = Path.GetFileName(_session.ProjectPath) };
+        var dialog = new SaveFileDialog { Filter = L.T("PDA-Studio-Projekt (*.pdaproj)|*.pdaproj"), FileName = Path.GetFileName(_session.ProjectPath) };
         if (dialog.ShowDialog(this) == true)
-            await Run("Projekt wird gespeichert …", () => { _session.SaveAs(dialog.FileName!); Fill(); Say("Projekt gespeichert."); return Task.CompletedTask; });
+            await Run(L.T("Projekt wird gespeichert …"), () => { _session.SaveAs(dialog.FileName!); Fill(); Say(L.T("Projekt gespeichert.")); return Task.CompletedTask; });
     }
 
-    private async void OnAnalyzeAgain(object sender, RoutedEventArgs e) => await Run("Map wird neu gelesen …", AnalyzeAndDraw);
+    private async void OnAnalyzeAgain(object sender, RoutedEventArgs e) => await Run(L.T("Map wird neu gelesen …"), AnalyzeAndDraw);
 
     private async void OnGameFolder(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Installationsordner von Farming Simulator 25" };
+        var dialog = new OpenFolderDialog { Title = L.T("Installationsordner von Farming Simulator 25") };
         if (dialog.ShowDialog(this) != true) return;
-        await Run("Spielordner wird übernommen …", async () =>
+        await Run(L.T("Spielordner wird übernommen …"), async () =>
         {
             _session.SetGameFolder(dialog.FolderName);
             Fill();
@@ -277,7 +283,7 @@ public partial class MainWindow : Window
 
     private void OnExportFolder(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Zielordner für den Export" };
+        var dialog = new OpenFolderDialog { Title = L.T("Zielordner für den Export") };
         if (dialog.ShowDialog(this) != true) return;
         _session.Project.ExportFolder = dialog.FolderName;
         _session.Save();
@@ -305,7 +311,7 @@ public partial class MainWindow : Window
         AssetBridge.IsChecked = p.AssetBridge;
         (AssetTrees.IsChecked, AssetLamps.IsChecked, AssetShrines.IsChecked) = (p.AssetTrees, p.AssetLamps, p.AssetShrines);
         AssetSettings.Visibility = p.Assets3D ? Visibility.Visible : Visibility.Collapsed;
-        AssetTarget.Text = _session.AssetTargetFolder ?? "Noch kein Ordner gewählt.";
+        AssetTarget.Text = _session.AssetTargetFolder ?? L.T("Noch kein Ordner gewählt.");
         bool ready = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack);
         var network = _session.AssetNetwork();
         AssetExport.IsEnabled = ready;
@@ -313,13 +319,13 @@ public partial class MainWindow : Window
         AssetNet.IsEnabled = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines) && network is not null;
         AssetShow.IsEnabled = network is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines);
         AssetNetworkHint.Text = network is null
-            ? p.Generated ? "Diese Karte ist noch nicht geladen." : "Auf vorhandenen Maps entstehen Modelle nur für selbst eingezeichnete Straßen. Noch ist keine eingezeichnet."
-            : p.Generated ? $"{network.Roads.Count} Straßen und Wege der erzeugten Karte." : $"{network.Roads.Count} von dir eingezeichnete Straßen und Wege.";
+            ? p.Generated ? L.T("Diese Karte ist noch nicht geladen.") : L.T("Auf vorhandenen Maps entstehen Modelle nur für selbst eingezeichnete Straßen. Noch ist keine eingezeichnet.")
+            : p.Generated ? L.F($"{network.Roads.Count} Straßen und Wege der erzeugten Karte.") : L.F($"{network.Roads.Count} von dir eingezeichnete Straßen und Wege.");
     }
 
     private void OnAssetFolder(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Ordner für die 3D-Assets" };
+        var dialog = new OpenFolderDialog { Title = L.T("Ordner für die 3D-Assets") };
         if (_session.ProjectPath is null || dialog.ShowDialog(this) != true) return;
         _session.Project.AssetFolder = dialog.FolderName;
         _session.Save();
@@ -335,22 +341,22 @@ public partial class MainWindow : Window
         try
         {
             I3dAssets.Prepared? prepared = null;
-            await Run("3D-Assets werden gebaut …", async () => prepared = await Task.Run(() => _session.PrepareAssets(net, only)));
+            await Run(L.T("3D-Assets werden gebaut …"), async () => prepared = await Task.Run(() => _session.PrepareAssets(net, only)));
             if (prepared is null) return;          // failed: Run has said why
             // files that would stay the same are kept, so only changed ones are asked about
             var replaced = prepared.Replaced;
-            if (replaced.Count > 0 && !await Ask("Dateien ersetzen?", "Diese Dateien gibt es schon mit anderem Inhalt:\n" + string.Join("\n", replaced), "Ersetzen", warning: true))
+            if (replaced.Count > 0 && !await Ask(L.T("Dateien ersetzen?"), L.T("Diese Dateien gibt es schon mit anderem Inhalt:\n") + string.Join("\n", replaced), L.T("Ersetzen"), warning: true))
             {
-                Status.Text = "Nicht exportiert.";
+                Status.Text = L.T("Nicht exportiert.");
                 return;
             }
             int? kept = null;
-            await Run("3D-Assets werden geschrieben …", async () => kept = await Task.Run(prepared.Write));
+            await Run(L.T("3D-Assets werden geschrieben …"), async () => kept = await Task.Run(prepared.Write));
             if (kept is null) return;
             _session.WriteSources(_session.AssetTargetFolder!);
             var notes = prepared.Notes.ToList();
-            if (kept > 0) notes.Add(kept == 1 ? "1 Datei war unverändert" : $"{kept} Dateien waren unverändert");
-            Status.Text = $"Gespeichert in {_session.AssetTargetFolder}" + (notes.Count > 0 ? " · " + string.Join(" · ", notes) : "");
+            if (kept > 0) notes.Add(kept == 1 ? L.T("1 Datei war unverändert") : L.F($"{kept} Dateien waren unverändert"));
+            Status.Text = L.F($"Gespeichert in {_session.AssetTargetFolder}") + (notes.Count > 0 ? " · " + string.Join(" · ", notes) : "");
         }
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -362,14 +368,14 @@ public partial class MainWindow : Window
     {
         if (_busy || _session.ProjectPath is null) return;
         AssetPreview.Result? result = null;
-        await Run("Vorschau wird gezeichnet …", async () => result = await Task.Run(_session.PreviewAssets));
+        await Run(L.T("Vorschau wird gezeichnet …"), async () => result = await Task.Run(_session.PreviewAssets));
         if (result is null) return;
         AssetPicture.Source = Load(result.Png);
         AssetRows.Children.Clear();
         foreach (var line in result.Lines)
         {
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var single = new Button { Content = "Nur diese exportieren", IsEnabled = line.Any && _session.Project.AssetFolder is not null };
+            var single = new Button { Content = L.T("Nur diese exportieren"), IsEnabled = line.Any && _session.Project.AssetFolder is not null };
             single.Click += async (_, _) => await ExportAssets(true, line.Kind);
             DockPanel.SetDock(single, Dock.Right);
             row.Children.Add(single);
@@ -383,26 +389,26 @@ public partial class MainWindow : Window
     {
         if (Directory.Exists(_session.Project.ExportFolder))
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Path.GetFullPath(_session.Project.ExportFolder!)}\""));
-        else Status.Text = "Den Ordner gibt es noch nicht. Er entsteht beim ersten Export.";
+        else Status.Text = L.T("Den Ordner gibt es noch nicht. Er entsteht beim ersten Export.");
     }
 
-    private async Task Export(Func<string> target, Func<string> write) => await Run("Export läuft …", async () =>
+    private async Task Export(Func<string> target, Func<string> write) => await Run(L.T("Export läuft …"), async () =>
     {
         var file = target();
         if (File.Exists(file))
         {
             Busy.Visibility = Visibility.Collapsed;
-            if (!await Ask("Datei ersetzen?", $"Diese Datei gibt es schon:\n{file}", "Ersetzen", warning: true))
+            if (!await Ask(L.T("Datei ersetzen?"), L.F($"Diese Datei gibt es schon:\n{file}"), L.T("Ersetzen"), warning: true))
             {
-                Status.Text = "Nicht exportiert.";
+                Status.Text = L.T("Nicht exportiert.");
                 return;
             }
             Busy.Visibility = Visibility.Visible;
         }
         var written = await Task.Run(write);
         _session.WriteSources(Path.GetDirectoryName(written)!);
-        Status.Text = $"Exportiert: {written}";
-        Say($"Fertig exportiert: {System.IO.Path.GetFileName(written)}");
+        Status.Text = L.F($"Exportiert: {written}");
+        Say(L.F($"Fertig exportiert: {System.IO.Path.GetFileName(written)}"));
     });
 
     private void OnCopySources(object sender, RoutedEventArgs e)
@@ -410,9 +416,9 @@ public partial class MainWindow : Window
         try
         {
             Clipboard.SetText(SourcesText.Text);
-            Status.Text = "Quellenangabe kopiert.";
+            Status.Text = L.T("Quellenangabe kopiert.");
         }
-        catch (System.Runtime.InteropServices.ExternalException) { Status.Text = "Die Zwischenablage ist gerade belegt. Bitte noch einmal."; }
+        catch (System.Runtime.InteropServices.ExternalException) { Status.Text = L.T("Die Zwischenablage ist gerade belegt. Bitte noch einmal."); }
     }
 
     private async void On3DView(object sender, RoutedEventArgs e)
@@ -425,7 +431,7 @@ public partial class MainWindow : Window
     private async Task<Preview3D?> Build3D(PdaStudio.Generator.WorldPlan plan)
     {
         Preview3D? view = null;
-        await Run("3D-Ansicht wird gebaut …", async () =>
+        await Run(L.T("3D-Ansicht wird gebaut …"), async () =>
         {
             var picture = Load(await Task.Run(() => _session.RenderExport(4096)));
             view = new Preview3D(plan, picture, System.IO.Path.GetFileNameWithoutExtension(_session.ProjectPath!)) { Owner = this };
@@ -433,12 +439,12 @@ public partial class MainWindow : Window
         return view;
     }
 
-    private async void OnMapData(object sender, RoutedEventArgs e) => await Run("Daten für den GIANTS Editor werden geschrieben …", async () =>
+    private async void OnMapData(object sender, RoutedEventArgs e) => await Run(L.T("Daten für den GIANTS Editor werden geschrieben …"), async () =>
     {
         var folder = await Task.Run(_session.ExportMapData);
         _session.WriteSources(folder);
-        Status.Text = $"Exportiert: {folder}";
-        Say($"Fertig exportiert: {Path.GetFileName(folder)}");
+        Status.Text = L.F($"Exportiert: {folder}");
+        Say(L.F($"Fertig exportiert: {Path.GetFileName(folder)}"));
     });
 
     private async void OnTestMod(object sender, RoutedEventArgs e) => await Export(_session.TestModTarget, () => _session.ExportTestMod(overwrite: true));

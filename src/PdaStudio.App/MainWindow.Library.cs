@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,8 +16,8 @@ public partial class MainWindow
 {
     private static readonly (string? Color, string Name)[] BadgeColors =
     [
-        (null, "Ohne Scheibe"), ("#B04834", "Rot"), ("#D68F14", "Orange"), ("#5C5496", "Violett"), ("#28282C", "Schwarz"),
-        ("#805832", "Braun"), ("#286EA0", "Blau"), ("#348048", "Grün"), ("#008C8C", "Türkis"), ("#6C7076", "Grau"), ("#FFFFFF", "Weiß"),
+        (null, L.T("Ohne Scheibe")), ("#B04834", L.T("Rot")), ("#D68F14", L.T("Orange")), ("#5C5496", L.T("Violett")), ("#28282C", L.T("Schwarz")),
+        ("#805832", L.T("Braun")), ("#286EA0", L.T("Blau")), ("#348048", L.T("Grün")), ("#008C8C", L.T("Türkis")), ("#6C7076", L.T("Grau")), ("#FFFFFF", L.T("Weiß")),
     ];
 
     private string? _iconId;                    // the symbol being looked at
@@ -28,7 +29,7 @@ public partial class MainWindow
     private static BitmapImage? Badge(CustomIcon icon) => Thumbnail(PlaceSymbols.Preview(icon, 96), 96);
 
     private static string Contents(Package p) =>
-        string.Join(" und ", new[] { p.Style is null ? null : "Kartenstil", p.Icons.Count == 0 ? null : p.Icons.Count == 1 ? "1 Symbol" : $"{p.Icons.Count} Symbole" }
+        string.Join(L.T(" und "), new[] { p.Style is null ? null : L.T("Kartenstil"), p.Icons.Count == 0 ? null : p.Icons.Count == 1 ? L.T("1 Symbol") : L.F($"{p.Icons.Count} Symbole") }
             .Where(x => x is not null));
 
     private void ShowLibrary()
@@ -59,16 +60,16 @@ public partial class MainWindow
             IconPreview.Source = Badge(chosen);
             var kinds = open ? _session.Project.Edits.KindIcons.Where(k => k.Value == chosen.Id && Enum.TryParse<PlaceKind>(k.Key, out _))
                 .Select(k => MapAnalyzer.NameOf(Enum.Parse<PlaceKind>(k.Key))).ToList() : [];
-            IconUse.Text = !open ? "Zum Zuweisen zuerst eine Map oder ein Projekt öffnen."
-                : kinds.Count == 0 ? "In diesem Projekt keiner Art zugewiesen. Einem einzelnen Standort gibst du es im PDA-Editor."
-                : "In diesem Projekt für: " + string.Join(", ", kinds);
+            IconUse.Text = !open ? L.T("Zum Zuweisen zuerst eine Map oder ein Projekt öffnen.")
+                : kinds.Count == 0 ? L.T("In diesem Projekt keiner Art zugewiesen. Einem einzelnen Standort gibst du es im PDA-Editor.")
+                : L.T("In diesem Projekt für: ") + string.Join(", ", kinds);
             IconAssign.IsEnabled = IconUnassign.IsEnabled = open;
         }
 
         PackageSave.IsEnabled = open;
         var templates = _session.Templates.List();
         TemplateList.ItemsSource = templates.Select(t => new TemplateRow(t.File, t.Package, t.Package.Info.Name,
-            $"Version {t.Package.Info.Version}{(t.Package.Info.Author.Length > 0 ? " · von " + t.Package.Info.Author : "")} · {Contents(t.Package)}",
+            L.F($"Version {t.Package.Info.Version}{(t.Package.Info.Author.Length > 0 ? L.T(" · von ") + t.Package.Info.Author : "")} · {Contents(t.Package)}"),
             t.Package.Info.Description, Thumbnail(t.Package.Preview, 160))).ToList();
         NoTemplates.Visibility = templates.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -77,7 +78,7 @@ public partial class MainWindow
         {
             var info = coming.Package.Info;
             IncomingTitle.Text = info.Name;
-            IncomingLine.Text = $"Version {info.Version} · Autor: {(info.Author.Length > 0 ? info.Author : "nicht angegeben")} · enthält {Contents(coming.Package)}";
+            IncomingLine.Text = L.F($"Version {info.Version} · Autor: {(info.Author.Length > 0 ? info.Author : L.T("nicht angegeben"))} · enthält {Contents(coming.Package)}");
             IncomingText.Text = info.Description;
             IncomingPicture.Source = Thumbnail(coming.Package.Preview, 400);
             IncomingIcons.ItemsSource = coming.Package.Icons.Select(Badge).ToList();
@@ -99,7 +100,7 @@ public partial class MainWindow
 
     private void OnImportIcons(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "Bilder (*.png;*.jpg;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.webp", Multiselect = true };
+        var dialog = new OpenFileDialog { Filter = L.T("Bilder (*.png;*.jpg;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.webp"), Multiselect = true };
         if (dialog.ShowDialog(this) == true) ImportIcons(dialog.FileNames);
     }
 
@@ -132,7 +133,7 @@ public partial class MainWindow
         var changed = icon with
         {
             Name = IconName.Text.Trim().Length > 0 ? IconName.Text.Trim() : icon.Name,
-            Category = IconCategory.Text.Trim().Length > 0 ? IconCategory.Text.Trim() : "Allgemein",
+            Category = IconCategory.Text.Trim().Length > 0 ? IconCategory.Text.Trim() : L.T("Allgemein"),
             Scale = (float)Math.Round(IconScale.Value, 2),
             Color = BadgeColors[Math.Max(0, IconColor.SelectedIndex)].Color,
             White = IconWhite.IsChecked == true,
@@ -152,7 +153,7 @@ public partial class MainWindow
         if (icon is not null && !_session.Project.Symbols) { _session.Project.Symbols = true; _session.Save(); Fill(); }
         ShowLibrary();
         await Redraw();
-        Say(icon is null ? "Zuweisung aufgehoben" : $"Alle Standorte dieser Art zeigen jetzt „{icon.Name}“");
+        Say(icon is null ? L.T("Zuweisung aufgehoben") : L.F($"Alle Standorte dieser Art zeigen jetzt „{icon.Name}“"));
     }
 
     private async void OnAssignKind(object sender, RoutedEventArgs e) { if (ChosenIcon is { } icon) await AssignKind(icon); }
@@ -161,7 +162,7 @@ public partial class MainWindow
     private async void OnDeleteIcon(object sender, RoutedEventArgs e)
     {
         if (ChosenIcon is not { } icon) return;
-        if (!await Ask("Symbol löschen?", $"„{icon.Name}“ wird aus deiner Bibliothek gelöscht. Projekte, die es schon benutzen, behalten es.", "Löschen", warning: true)) return;
+        if (!await Ask(L.T("Symbol löschen?"), L.F($"„{icon.Name}“ wird aus deiner Bibliothek gelöscht. Projekte, die es schon benutzen, behalten es."), L.T("Löschen"), warning: true)) return;
         Try(() => _session.Icons.Delete(icon.Id));
         _iconId = null;
         ShowLibrary();
@@ -172,8 +173,8 @@ public partial class MainWindow
     private void OnSavePackage(object sender, RoutedEventArgs e)
     {
         var name = PackageName.Text.Trim();
-        if (name.Length == 0) { _ = ShowError("Bitte dem Paket zuerst einen Namen geben."); return; }
-        var dialog = new SaveFileDialog { Filter = "PDA-Studio-Paket (*.pdapaket)|*.pdapaket", FileName = TemplateStore.SafeName(name) };
+        if (name.Length == 0) { _ = ShowError(L.T("Bitte dem Paket zuerst einen Namen geben.")); return; }
+        var dialog = new SaveFileDialog { Filter = L.T("PDA-Studio-Paket (*.pdapaket)|*.pdapaket"), FileName = TemplateStore.SafeName(name) };
         if (dialog.ShowDialog(this) == true) SavePackage(dialog.FileName);
     }
 
@@ -182,12 +183,12 @@ public partial class MainWindow
         _session.ExportPackage(file, new PackageInfo(PackageName.Text.Trim(), PackageAuthor.Text.Trim(),
             PackageVersion.Text.Trim().Length > 0 ? PackageVersion.Text.Trim() : "1.0", PackageText.Text.Trim()),
             PackageStyle.IsChecked == true, PackageIcons.IsChecked == true);
-        Say("Paket gespeichert");
+        Say(L.T("Paket gespeichert"));
     });
 
     private void OnOpenPackage(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "PDA-Studio-Paket (*.pdapaket)|*.pdapaket" };
+        var dialog = new OpenFileDialog { Filter = L.T("PDA-Studio-Paket (*.pdapaket)|*.pdapaket") };
         if (dialog.ShowDialog(this) == true) OpenPackage(dialog.FileName);
     }
 
@@ -209,7 +210,7 @@ public partial class MainWindow
             var known = library.List().Select(i => i.Id).ToHashSet();
             foreach (var icon in coming.Package.Icons.Where(i => !known.Contains(i.Id))) library.Save(icon);
             _incoming = null;
-            Say("In deine Vorlagen übernommen");
+            Say(L.T("In deine Vorlagen übernommen"));
         });
         ShowLibrary();
     }
@@ -221,15 +222,15 @@ public partial class MainWindow
     private async void OnApplyTemplate(object sender, RoutedEventArgs e)
     {
         if (TemplateOf(sender) is not { } row || _busy) return;
-        if (_session.ProjectPath is null) { _ = ShowError("Bitte zuerst eine Map oder ein Projekt öffnen."); return; }
-        if (!await Ask("Vorlage anwenden?", $"„{row.Name}“ setzt {Contents(row.Package)} auf das offene Projekt.\n"
-            + "Der jetzige Stand wird vorher als Version gespeichert.", "Anwenden")) return;
+        if (_session.ProjectPath is null) { _ = ShowError(L.T("Bitte zuerst eine Map oder ein Projekt öffnen.")); return; }
+        if (!await Ask(L.T("Vorlage anwenden?"), L.F($"„{row.Name}“ setzt {Contents(row.Package)} auf das offene Projekt.\n")
+            + L.T("Der jetzige Stand wird vorher als Version gespeichert."), L.T("Anwenden"))) return;
         await ApplyTemplate(row.Package);
     }
 
     private async Task ApplyTemplate(Package package)
     {
-        await Run("Vorlage wird angewendet …", async () =>
+        await Run(L.T("Vorlage wird angewendet …"), async () =>
         {
             _session.ApplyPackage(package);
             if (package.KindIcons.Count > 0 && !_session.Project.Symbols) { _session.Project.Symbols = true; _session.Save(); }
@@ -242,7 +243,7 @@ public partial class MainWindow
     private async void OnDeleteTemplate(object sender, RoutedEventArgs e)
     {
         if (TemplateOf(sender) is not { } row) return;
-        if (!await Ask("Vorlage löschen?", $"„{row.Name}“ wird aus deinen Vorlagen gelöscht. Projekte, die sie benutzen, bleiben unverändert.", "Löschen", warning: true)) return;
+        if (!await Ask(L.T("Vorlage löschen?"), L.F($"„{row.Name}“ wird aus deinen Vorlagen gelöscht. Projekte, die sie benutzen, bleiben unverändert."), L.T("Löschen"), warning: true)) return;
         Try(() => _session.Templates.Delete(row.File));
         ShowLibrary();
     }
@@ -259,7 +260,7 @@ public partial class MainWindow
     {
         var edits = _session.Project.Edits;
         var library = _session.Icons.List();
-        var choices = new List<IconChoice> { new("Wie alle dieser Art", null) };
+        var choices = new List<IconChoice> { new(L.T("Wie alle dieser Art"), null) };
         choices.AddRange(library.Concat(edits.Icons.Values.Where(i => library.All(l => l.Id != i.Id))).Select(i => new IconChoice(i.Name, i)));
         PlaceIcon.ItemsSource = choices;
         var own = edits.PlaceIcons.GetValueOrDefault(hit.Places[0]);

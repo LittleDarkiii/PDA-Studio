@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Buffers.Binary;
 using System.Numerics;
 using SkiaSharp;
@@ -12,14 +13,14 @@ public static class Dds
     public static (int Width, int Height) ReadDxt1Header(byte[] dds)
     {
         if (dds.Length < HeaderSize || !dds.AsSpan(0, 4).SequenceEqual("DDS "u8) || !dds.AsSpan(84, 4).SequenceEqual("DXT1"u8))
-            throw new InvalidDataException("Die PDA-Datei ist keine DXT1-DDS.");
+            throw new InvalidDataException(L.T("Die PDA-Datei ist keine DXT1-DDS."));
         return (BinaryPrimitives.ReadInt32LittleEndian(dds.AsSpan(16)), BinaryPrimitives.ReadInt32LittleEndian(dds.AsSpan(12)));
     }
 
     public static byte[] EncodeDxt1(SKBitmap image)
     {
         int w = image.Width, h = image.Height;
-        if (w % 4 != 0 || h % 4 != 0) throw new ArgumentException("Bildgröße muss durch 4 teilbar sein.");
+        if (w % 4 != 0 || h % 4 != 0) throw new ArgumentException(L.T("Bildgröße muss durch 4 teilbar sein."));
         var dds = new byte[HeaderSize + w * h / 2];
         WriteHeader(dds, w, h);
         var pixels = image.Pixels;      // SKColor, independent of the bitmap's channel order

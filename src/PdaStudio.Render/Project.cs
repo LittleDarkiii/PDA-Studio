@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -70,9 +71,9 @@ public static class ProjectFile
     public static (ProjectData Data, byte[]? Preview) Load(string path)
     {
         using var zip = ZipFile.OpenRead(path);
-        var entry = zip.GetEntry("project.json") ?? throw new InvalidDataException("Keine PDA-Studio-Projektdatei.");
+        var entry = zip.GetEntry("project.json") ?? throw new InvalidDataException(L.T("Keine PDA-Studio-Projektdatei."));
         ProjectData data;
-        using (var stream = entry.Open()) data = JsonSerializer.Deserialize<ProjectData>(stream, Json) ?? throw new InvalidDataException("Projektdatei ist leer.");
+        using (var stream = entry.Open()) data = JsonSerializer.Deserialize<ProjectData>(stream, Json) ?? throw new InvalidDataException(L.T("Projektdatei ist leer."));
         byte[]? preview = null;
         if (zip.GetEntry("preview.png") is { } image)
         {

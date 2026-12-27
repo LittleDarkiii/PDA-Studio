@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
@@ -42,19 +43,19 @@ public partial class MainWindow
     private async void OnRealFile(object sender, RoutedEventArgs e)
     {
         if (_area is not { } area) return;
-        var dialog = new OpenFileDialog { Title = "OpenStreetMap-Datei", Filter = "OpenStreetMap-Daten (*.osm)|*.osm" };
+        var dialog = new OpenFileDialog { Title = L.T("OpenStreetMap-Datei"), Filter = L.T("OpenStreetMap-Daten (*.osm)|*.osm") };
         if (dialog.ShowDialog(this) == true) await OpenOsmFile(area, dialog.FileName);
     }
 
     private Task OpenOsmFile(MapArea area, string file) => Fetch((progress, cancel) => Task.Run(() =>
     {
-        progress.Report("Datei wird gelesen …");
+        progress.Report(L.T("Datei wird gelesen …"));
         var corners = area.Corners(area.TerrainSize);
         using var stream = File.OpenRead(file);
         var features = OsmData.FromOsmFile(stream, new GeoPoint(corners.Min(c => c.Lat), corners.Min(c => c.Lon)),
             new GeoPoint(corners.Max(c => c.Lat), corners.Max(c => c.Lon)), cancel);
-        if (features.Count == 0) throw new InvalidDataException("In dieser Datei liegt nichts im gewählten Ausschnitt.");
-        return GeoData.Build(area, features, $"Datei {System.IO.Path.GetFileName(file)} vom {File.GetLastWriteTime(file):dd.MM.yyyy}");
+        if (features.Count == 0) throw new InvalidDataException(L.T("In dieser Datei liegt nichts im gewählten Ausschnitt."));
+        return GeoData.Build(area, features, L.F($"Datei {System.IO.Path.GetFileName(file)} vom {File.GetLastWriteTime(file):dd.MM.yyyy}"));
     }, cancel));
 
     private async Task Fetch(Func<IProgress<string>, CancellationToken, Task<GeoData>> load)
@@ -70,20 +71,20 @@ public partial class MainWindow
             var data = await load(progress, cancel.Token);
             ShowData(data);
             done = true;
-            RealProgress.Text = data.Features.Count == 0 ? "Für diesen Ausschnitt gibt es keine Daten." : "";
+            RealProgress.Text = data.Features.Count == 0 ? L.T("Für diesen Ausschnitt gibt es keine Daten.") : "";
         }
         catch (OperationCanceledException)
         {
             done = true;
-            RealProgress.Text = cancel.IsCancellationRequested ? "Abgebrochen." : "Der Server hat zu lange nicht geantwortet.";
+            RealProgress.Text = cancel.IsCancellationRequested ? L.T("Abgebrochen.") : L.T("Der Server hat zu lange nicht geantwortet.");
         }
         catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException or JsonException or XmlException
                                       or UnauthorizedAccessException or FormatException or KeyNotFoundException or OutOfMemoryException)
         {
             done = true;
-            RealProgress.Text = "Nicht geladen: " + (error is HttpRequestException { StatusCode: null }
-                ? "Der Server ist nicht erreichbar. Besteht eine Internetverbindung?"
-                : error is OutOfMemoryException ? "Der Arbeitsspeicher reicht für diesen Ausschnitt nicht. Wähle ihn kleiner." : error.Message);
+            RealProgress.Text = L.T("Nicht geladen: ") + (error is HttpRequestException { StatusCode: null }
+                ? L.T("Der Server ist nicht erreichbar. Besteht eine Internetverbindung?")
+                : error is OutOfMemoryException ? L.T("Der Arbeitsspeicher reicht für diesen Ausschnitt nicht. Wähle ihn kleiner.") : error.Message);
         }
         finally
         {
@@ -100,7 +101,7 @@ public partial class MainWindow
         ShowFindings(data);
         ShowTakeState();
         RealObject.Visibility = Visibility.Collapsed;
-        var german = CultureInfo.GetCultureInfo("de-DE");
+        var german = L.Culture;
         var counts = data.Features.GroupBy(f => f.Layer).ToDictionary(g => g.Key, g => g.Count());
         RealLayers.Children.Clear();
         // the list from roads down to the areas, the other way round than they are drawn
@@ -115,8 +116,8 @@ public partial class MainWindow
             RealLayers.Children.Add(box);
         }
         var missing = Enum.GetValues<GeoLayer>().Where(l => !counts.ContainsKey(l)).Select(l => l.Name()).ToList();
-        RealMissing.Text = missing.Count == 0 ? "" : "Nichts gefunden für: " + string.Join(", ", missing) + ".";
-        RealSource.Text = $"{data.Source}. {data.Features.Count.ToString("N0", german)} Objekte.";
+        RealMissing.Text = missing.Count == 0 ? "" : L.T("Nichts gefunden für: ") + string.Join(", ", missing) + ".";
+        RealSource.Text = L.F($"{data.Source}. {data.Features.Count.ToString("N0", german)} Objekte.");
         RealLayerCard.Visibility = Visibility.Visible;
         RealModeBox.Visibility = Visibility.Visible;
         RealModeLook.IsChecked = true;
@@ -145,16 +146,16 @@ public partial class MainWindow
         if (found is null)
         {
             if (height is null) return;
-            RealObjectName.Text = "Höhenpunkt";
-            RealObjectFacts.Text = $"Höhe       {height:0.0} m\nOrt        {point}";
+            RealObjectName.Text = L.T("Höhenpunkt");
+            RealObjectFacts.Text = L.F($"Höhe       {height:0.0} m\nOrt        {point}");
             return;
         }
-        var german = CultureInfo.GetCultureInfo("de-DE");
+        var german = L.Culture;
         var f = found.Source;
         RealObjectName.Text = f.Name.Length > 0 ? f.Name : found.Layer.Name();
-        var lines = new List<string> { $"Ebene      {found.Layer.Name()}" };
-        lines.Add(found.Layer.IsArea() ? $"Fläche     {found.Area().ToString("N0", german)} m²" : $"Länge      {found.Length().ToString("N0", german)} m");
-        if (height is not null) lines.Add($"Höhe hier  {height.Value.ToString("0.0", german)} m");
+        var lines = new List<string> { L.F($"Ebene      {found.Layer.Name()}") };
+        lines.Add(found.Layer.IsArea() ? L.F($"Fläche     {found.Area().ToString("N0", german)} m²") : L.F($"Länge      {found.Length().ToString("N0", german)} m"));
+        if (height is not null) lines.Add(L.F($"Höhe hier  {height.Value.ToString("0.0", german)} m"));
         lines.AddRange(f.Tags.Where(t => t.Key != "name").OrderBy(t => t.Key, StringComparer.Ordinal).Take(20).Select(t => $"{t.Key} = {t.Value}"));
         lines.Add($"OSM        {f.Id}");
         RealObjectFacts.Text = string.Join("\n", lines);

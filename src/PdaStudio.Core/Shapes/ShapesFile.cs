@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Buffers.Binary;
 using System.Text;
 
@@ -39,7 +40,7 @@ public sealed class ShapesFile
     {
         _file = file;
         if (file.Length < 8 || file[0] < 7 || file[0] > 10)
-            throw new NotSupportedException($"Nicht unterstützte Shapes-Version {(file.Length > 0 ? file[0] : -1)} (unterstützt: 7 bis 10).");
+            throw new NotSupportedException(L.F($"Nicht unterstützte Shapes-Version {(file.Length > 0 ? file[0] : -1)} (unterstützt: 7 bis 10)."));
         Version = file[0];
         int seed = file[2];
         Array.Copy(KeyTable.Words, seed << 4, _key, 0, 16);
@@ -49,7 +50,7 @@ public sealed class ShapesFile
         int pos = 4;
         ulong block = 0;
         int count = ReadInt(ref pos, ref block);
-        if (count < 0 || count > 1_000_000) throw new InvalidDataException("Shapes-Datei lässt sich nicht entschlüsseln.");
+        if (count < 0 || count > 1_000_000) throw new InvalidDataException(L.T("Shapes-Datei lässt sich nicht entschlüsseln."));
         EntityCount = count;
 
         Span<byte> head = stackalloc byte[256];
@@ -57,7 +58,7 @@ public sealed class ShapesFile
         {
             int type = ReadInt(ref pos, ref block);
             int size = ReadInt(ref pos, ref block);
-            if (size < 0 || pos + size > file.Length) throw new InvalidDataException($"Ungültige Eintragsgröße bei Eintrag {i}.");
+            if (size < 0 || pos + size > file.Length) throw new InvalidDataException(L.F($"Ungültige Eintragsgröße bei Eintrag {i}."));
             TypeCounts[type] = TypeCounts.GetValueOrDefault(type) + 1;
 
             if (type is 1 or 4 or 5 && size >= 8)   // meshes; 4/5 are tree variants
@@ -172,7 +173,7 @@ public sealed class ShapesFile
         for (int i = 0; i < positions.Length; i++) positions[i] = r.Float();
 
         foreach (int index in indices)
-            if ((uint)index >= (uint)vertexCount) throw new InvalidDataException($"Shape {name}: Index außerhalb des Bereichs.");
+            if ((uint)index >= (uint)vertexCount) throw new InvalidDataException(L.F($"Shape {name}: Index außerhalb des Bereichs."));
 
         // then, if flagged: normals (3 floats), tangents (4 floats), up to four UV sets (2 floats each),
         // vertex colours (4 floats) and, for merged models, one part number per vertex

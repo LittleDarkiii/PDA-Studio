@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using PdaStudio.Text;
+using System.Numerics;
 using PdaStudio.Core;
 
 namespace PdaStudio.Generator;
@@ -57,9 +58,9 @@ public static class AreaDesigner
     /// <summary>Length (along the road) and depth of a yard the user places, and what it is called.</summary>
     public static (float Length, float Depth, string Name) YardOf(SiteKind kind) => kind switch
     {
-        SiteKind.Farm => (145, 110, "Hof"), SiteKind.GrainTrade => (110, 80, "Getreidehandel"), SiteKind.Fuel => (56, 40, "Tankstelle"),
-        SiteKind.Dealer => (90, 68, "Landmaschinenhändler"), SiteKind.Dairy => (90, 68, "Molkerei"), SiteKind.Sawmill => (90, 68, "Sägewerk"),
-        SiteKind.Bakery => (46, 36, "Bäckerei"), _ => (60, 50, "Betrieb"),
+        SiteKind.Farm => (145, 110, L.T("Hof")), SiteKind.GrainTrade => (110, 80, L.T("Getreidehandel")), SiteKind.Fuel => (56, 40, L.T("Tankstelle")),
+        SiteKind.Dealer => (90, 68, L.T("Landmaschinenhändler")), SiteKind.Dairy => (90, 68, L.T("Molkerei")), SiteKind.Sawmill => (90, 68, L.T("Sägewerk")),
+        SiteKind.Bakery => (46, 36, L.T("Bäckerei")), _ => (60, 50, L.T("Betrieb")),
     };
 
     /// <summary>A building as it can be picked.</summary>
@@ -177,9 +178,9 @@ public static class AreaDesigner
                 };
                 if (edit.Dx != 0 || edit.Dz != 0 || edit.Add is not null)
                 {
-                    if (Math.Max(Math.Abs(centre.X), Math.Abs(centre.Y)) > half - 2) throw new InvalidOperationException("Das Gebäude läge außerhalb der Karte.");
-                    if (map.Roads.Any(r => Near(r.Points, centre) < r.Width / 2)) throw new InvalidOperationException("Dort läuft eine Straße.");
-                    if (LakeAt(lakeOf, map.LakeGrid, size, centre) > 0) throw new InvalidOperationException("Dort ist Wasser.");
+                    if (Math.Max(Math.Abs(centre.X), Math.Abs(centre.Y)) > half - 2) throw new InvalidOperationException(L.T("Das Gebäude läge außerhalb der Karte."));
+                    if (map.Roads.Any(r => Near(r.Points, centre) < r.Width / 2)) throw new InvalidOperationException(L.T("Dort läuft eine Straße."));
+                    if (LakeAt(lakeOf, map.LakeGrid, size, centre) > 0) throw new InvalidOperationException(L.T("Dort ist Wasser."));
                 }
             }
             houses.Add(house);
@@ -198,9 +199,9 @@ public static class AreaDesigner
             int same = sites.Count(s => s.Kind == kind);
             var site = new Site(kind, kind == SiteKind.Farm || same > 0 ? $"{name} {same + 1}" : name, centre, new Vector2(cos, sin), length, depth);
             Vector2[] ring = [.. new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) }.Select(c => centre + site.Along * (c.Item1 * length / 2) + site.Across * (c.Item2 * depth / 2))];
-            if (ring.Any(p => Math.Max(Math.Abs(p.X), Math.Abs(p.Y)) > half - 2)) throw new InvalidOperationException("Der Platz läge außerhalb der Karte.");
-            if (ring.Append(centre).Any(p => LakeAt(lakeOf, map.LakeGrid, size, p) > 0)) throw new InvalidOperationException("Dort ist Wasser.");
-            if (sites.Any(s => s.Distance(centre) < Math.Min(length, depth) / 2)) throw new InvalidOperationException("Dort liegt schon ein Hof oder Betrieb.");
+            if (ring.Any(p => Math.Max(Math.Abs(p.X), Math.Abs(p.Y)) > half - 2)) throw new InvalidOperationException(L.T("Der Platz läge außerhalb der Karte."));
+            if (ring.Append(centre).Any(p => LakeAt(lakeOf, map.LakeGrid, size, p) > 0)) throw new InvalidOperationException(L.T("Dort ist Wasser."));
+            if (sites.Any(s => s.Distance(centre) < Math.Min(length, depth) / 2)) throw new InvalidOperationException(L.T("Dort liegt schon ein Hof oder Betrieb."));
             sites.Add(site);
             placed.Add(site);
             trees = [.. trees.Where(t => site.Distance(t) > 2)];
@@ -240,7 +241,7 @@ public static class AreaDesigner
                 float scale = Math.Clamp(edit.Scale, 0.2f, 3);
                 var centre = wood.Centre + new Vector2(edit.Dx, edit.Dz);
                 var outline = RealWorldImport.Clip([.. wood.Outline.Select(p => centre + (p - wood.Centre) * scale)], half - 1);
-                if (outline.Length < 3) throw new InvalidOperationException("Der Wald läge außerhalb der Karte.");
+                if (outline.Length < 3) throw new InvalidOperationException(L.T("Der Wald läge außerhalb der Karte."));
                 wood = new Wood(Inside(centre), MapData.AreaOf(outline)) { Outline = outline };
                 trees = [.. trees, .. RealWorldImport.Trees([outline], map.Roads, houses, (int)size, out _)];
             }
@@ -256,14 +257,14 @@ public static class AreaDesigner
             float step = size / (n - 1f);
             var ring = Placed(edit);
             var mask = Enumerable.Range(0, lakeOf.Length).Where(c => Contains(ring, new Vector2(c % n * step - half, c / n * step - half))).ToList();
-            if (mask.Count == 0) throw new InvalidOperationException("Das Gewässer ist zu klein. Bitte größer zeichnen.");
-            if (mask.Any(c => lakeOf[c] > 0)) throw new InvalidOperationException("Dort liegt schon ein anderes Gewässer.");
+            if (mask.Count == 0) throw new InvalidOperationException(L.T("Das Gewässer ist zu klein. Bitte größer zeichnen."));
+            if (mask.Any(c => lakeOf[c] > 0)) throw new InvalidOperationException(L.T("Dort liegt schon ein anderes Gewässer."));
             lakes = [.. lakes];
             lakeOf = (int[])lakeOf.Clone();
             int number = lakes.Count + 1;
             foreach (var c in mask) lakeOf[c] = number;
-            if (map.Roads.Any(r => r.Points.Any(p => LakeAt(lakeOf, n, size, p) == number))) throw new InvalidOperationException("Dort läuft eine Straße.");
-            if (houses.Any(h => LakeAt(lakeOf, n, size, h.Centre) == number)) throw new InvalidOperationException("Dort steht ein Gebäude.");
+            if (map.Roads.Any(r => r.Points.Any(p => LakeAt(lakeOf, n, size, p) == number))) throw new InvalidOperationException(L.T("Dort läuft eine Straße."));
+            if (houses.Any(h => LakeAt(lakeOf, n, size, h.Centre) == number)) throw new InvalidOperationException(L.T("Dort steht ein Gebäude."));
             var dug = new Grid(heights.N, size);
             heights.H.CopyTo(dug.H, 0);
             var around = ring.Select(p => heights.At(p)).Order().ToList();
@@ -297,7 +298,7 @@ public static class AreaDesigner
         {
             var ring = Placed(edit);
             float area = MapData.AreaOf(ring);
-            if (area < 200) throw new InvalidOperationException("Das Feld ist zu klein. Bitte größer zeichnen.");
+            if (area < 200) throw new InvalidOperationException(L.T("Das Feld ist zu klein. Bitte größer zeichnen."));
             var label = ring.Aggregate(Vector2.Zero, (sum, p) => sum + p) / ring.Length;
             fields.Add(new Parcel(edit.Number, ring, label, area));
             items.Add(new AreaInfo(key, AreaItemKind.Field, ring, label) { Size = area });
@@ -363,15 +364,15 @@ public static class AreaDesigner
             for (int c = 0; c < now.Length; c++)
             {
                 if (LakeAt(map.LakeOf, cells, size, lake.Centre + (At(c) - centre) / scale) != i + 1) continue;
-                if (now[c] > 0) throw new InvalidOperationException("Dort liegt schon ein anderes Gewässer.");
+                if (now[c] > 0) throw new InvalidOperationException(L.T("Dort liegt schon ein anderes Gewässer."));
                 mask.Add(c);
             }
-            if (mask.Count == 0) throw new InvalidOperationException("Das Gewässer läge außerhalb der Karte.");
+            if (mask.Count == 0) throw new InvalidOperationException(L.T("Das Gewässer läge außerhalb der Karte."));
             foreach (var c in mask) now[c] = numbers[i];
             if (map.Roads.Any(r => r.Points.Any(p => LakeAt(now, cells, size, p) == numbers[i])))
-                throw new InvalidOperationException("Dort läuft eine Straße. Bitte das Gewässer daneben setzen.");
+                throw new InvalidOperationException(L.T("Dort läuft eine Straße. Bitte das Gewässer daneben setzen."));
             if (map.Houses.Where((_, n) => of($"h{n}")?.Removed != true).Any(h => LakeAt(now, cells, size, h.Centre) == numbers[i]))
-                throw new InvalidOperationException("Dort steht ein Gebäude. Bitte das Gewässer daneben setzen.");
+                throw new InvalidOperationException(L.T("Dort steht ein Gebäude. Bitte das Gewässer daneben setzen."));
 
             // the water lies at the low side of its new shore
             var shore = mask.Where(c => c < cells || c >= now.Length - cells || now[c - 1] != now[c] || now[c + 1] != now[c] || now[c - cells] != now[c] || now[c + cells] != now[c])

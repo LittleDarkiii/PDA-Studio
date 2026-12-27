@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Buffers.Binary;
 using System.IO.Compression;
 
@@ -102,11 +103,11 @@ public sealed class MapSource : IDisposable
 
     public byte[] Read(string path)
     {
-        if (path.StartsWith("$data")) return File.ReadAllBytes(GamePath(path) ?? throw new FileNotFoundException("Spielordner unbekannt: " + path));
+        if (path.StartsWith("$data")) return File.ReadAllBytes(GamePath(path) ?? throw new FileNotFoundException(L.T("Spielordner unbekannt: ") + path));
         if (path.StartsWith("$mod/"))
         {
             var (mod, rest) = Split(path);
-            return mod?.Read(rest) ?? throw new FileNotFoundException("Mod nicht installiert: " + path);
+            return mod?.Read(rest) ?? throw new FileNotFoundException(L.T("Mod nicht installiert: ") + path);
         }
         if (_zip is null) return File.ReadAllBytes(_files[path]);
         lock (_lock)
@@ -140,7 +141,7 @@ public static class Grle
 {
     public static Raster8 Decode(byte[] b)
     {
-        if (b.Length < 21 || b[0] != 'G' || b[1] != 'R' || b[2] != 'L' || b[3] != 'E') throw new InvalidDataException("Keine GRLE-Datei.");
+        if (b.Length < 21 || b[0] != 'G' || b[1] != 'R' || b[2] != 'L' || b[3] != 'E') throw new InvalidDataException(L.T("Keine GRLE-Datei."));
         int w = BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(6)) * 256;
         int h = BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(10)) * 256;
         var o = new byte[w * h];
@@ -177,7 +178,7 @@ public static class Png
         int h = BinaryPrimitives.ReadInt32BigEndian(b.AsSpan(20));
         int depth = b[24], colorType = b[25], interlace = b[28];
         if (colorType != 0 || depth is not (8 or 16) || interlace != 0)
-            throw new NotSupportedException($"PNG-Format nicht unterstützt (Typ {colorType}, {depth} Bit).");
+            throw new NotSupportedException(L.F($"PNG-Format nicht unterstützt (Typ {colorType}, {depth} Bit)."));
 
         using var idat = new MemoryStream();
         for (int p = 8; p + 8 <= b.Length;)

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -39,14 +40,14 @@ public partial class MainWindow
             {
                 ToolSelect.IsChecked = true;
                 Select(hit);
-                if (hit.Label is null) Item("Name als Beschriftung", () => { OnNameToLabel(this, new RoutedEventArgs()); return Task.CompletedTask; });
-                Item(hit.Label is null ? "Symbol löschen" : "Beschriftung löschen", Delete, gesture: "Entf");
+                if (hit.Label is null) Item(L.T("Name als Beschriftung"), () => { OnNameToLabel(this, new RoutedEventArgs()); return Task.CompletedTask; });
+                Item(hit.Label is null ? L.T("Symbol löschen") : L.T("Beschriftung löschen"), Delete, gesture: L.T("Entf"));
                 Line();
             }
             else if (_session.FieldAt(at.X, at.Y) is { } field)
             {
                 var number = _session.Project.Edits.Fields.GetValueOrDefault(field.Key)?.Number ?? field.Number;
-                Item($"Feld {number} bearbeiten", () =>
+                Item(L.F($"Feld {number} bearbeiten"), () =>
                 {
                     ToolField.IsChecked = true;
                     _field = field;
@@ -56,12 +57,12 @@ public partial class MainWindow
                 });
                 Line();
             }
-            Item("Beschriftung hier setzen", async () =>
+            Item(L.T("Beschriftung hier setzen"), async () =>
             {
                 ToolLabel.IsChecked = true;
                 await Down(Map.TranslatePoint(new Point(at.X * Map.ActualWidth, at.Y * Map.ActualHeight), View));
             });
-            var symbols = new MenuItem { Header = "Symbol hier setzen" };
+            var symbols = new MenuItem { Header = L.T("Symbol hier setzen") };
             menu.Items.Add(symbols);
             foreach (var kind in Enum.GetValues<PlaceKind>())
                 Item(MapAnalyzer.NameOf(kind), async () =>
@@ -72,8 +73,8 @@ public partial class MainWindow
                 }, symbols);
             Line();
         }
-        Item("Ganze Karte zeigen", () => { ResetView(); return Task.CompletedTask; });
-        Item("Rückgängig", Undo, gesture: "Strg+Z").IsEnabled = _session.CanUndo;
+        Item(L.T("Ganze Karte zeigen"), () => { ResetView(); return Task.CompletedTask; });
+        Item(L.T("Rückgängig"), Undo, gesture: L.T("Strg+Z")).IsEnabled = _session.CanUndo;
         _menu = menu;
         menu.IsOpen = true;
         return Task.CompletedTask;

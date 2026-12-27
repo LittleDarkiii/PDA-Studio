@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.Text.Json;
 using System.Xml;
@@ -15,12 +16,12 @@ public static class GeoLayers
 {
     public static string Name(this GeoLayer layer) => layer switch
     {
-        GeoLayer.Residential => "Wohngebiete", GeoLayer.Industrial => "Industriegebiete", GeoLayer.Commercial => "Gewerbegebiete",
-        GeoLayer.Farmland => "Äcker", GeoLayer.Meadow => "Wiesen", GeoLayer.OtherLand => "Sonstige Flächen", GeoLayer.Forest => "Wälder",
-        GeoLayer.WaterArea => "Seen und Wasserflächen", GeoLayer.Boundary => "Ortsgrenzen", GeoLayer.Stream => "Bäche und Gräben",
-        GeoLayer.River => "Flüsse", GeoLayer.Footway => "Fußwege", GeoLayer.ForestTrack => "Waldwege", GeoLayer.Track => "Feld- und Wirtschaftswege",
-        GeoLayer.Driveway => "Zufahrten", GeoLayer.VillageRoad => "Dorfstraßen", GeoLayer.SideRoad => "Nebenstraßen",
-        GeoLayer.MainRoad => "Hauptstraßen", _ => "Gebäude",
+        GeoLayer.Residential => L.T("Wohngebiete"), GeoLayer.Industrial => L.T("Industriegebiete"), GeoLayer.Commercial => L.T("Gewerbegebiete"),
+        GeoLayer.Farmland => L.T("Äcker"), GeoLayer.Meadow => "Wiesen", GeoLayer.OtherLand => L.T("Sonstige Flächen"), GeoLayer.Forest => L.T("Wälder"),
+        GeoLayer.WaterArea => L.T("Seen und Wasserflächen"), GeoLayer.Boundary => L.T("Ortsgrenzen"), GeoLayer.Stream => L.T("Bäche und Gräben"),
+        GeoLayer.River => L.T("Flüsse"), GeoLayer.Footway => L.T("Fußwege"), GeoLayer.ForestTrack => L.T("Waldwege"), GeoLayer.Track => L.T("Feld- und Wirtschaftswege"),
+        GeoLayer.Driveway => L.T("Zufahrten"), GeoLayer.VillageRoad => L.T("Dorfstraßen"), GeoLayer.SideRoad => L.T("Nebenstraßen"),
+        GeoLayer.MainRoad => L.T("Hauptstraßen"), _ => L.T("Gebäude"),
     };
 
     public static bool IsArea(this GeoLayer layer) => layer is <= GeoLayer.WaterArea or GeoLayer.Building;
@@ -75,7 +76,7 @@ public static class OsmData
     {
         using var document = JsonDocument.Parse(json);
         if (document.RootElement.TryGetProperty("remark", out var remark) && remark.GetString() is { } r && r.Contains("error", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Der Server hat die Daten nicht vollständig geliefert: " + r);
+            throw new InvalidDataException(L.T("Der Server hat die Daten nicht vollständig geliefert: ") + r);
         var features = new List<GeoFeature>();
         static GeoPoint[] Line(JsonElement geometry) =>
             [.. geometry.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object)
@@ -105,7 +106,7 @@ public static class OsmData
         var relations = new List<(long Id, List<long> Ways, Dictionary<string, string> Tags)>();
         using var reader = XmlReader.Create(xml, new XmlReaderSettings { IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Prohibit });
         reader.MoveToContent();
-        if (reader.Name != "osm") throw new InvalidDataException("Das ist keine .osm-Datei.");
+        if (reader.Name != "osm") throw new InvalidDataException(L.T("Das ist keine .osm-Datei."));
         reader.Read();
         int count = 0;
         while (!reader.EOF)

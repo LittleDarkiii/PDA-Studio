@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using PdaStudio.Geo;
 
 namespace PdaStudio.Generator;
@@ -35,13 +36,13 @@ public static class ImportCheck
             if (cases.Count > 0) result.Add(new ImportFinding(id, title, explanation, fix, suggested, cases));
         }
 
-        Add(Broken, "Unbrauchbare Objekte", "Gebäude ohne Fläche oder Wege ohne Länge.", "weglassen", true, [.. BrokenOnes(data).Select(Case)]);
-        Add(Double, "Doppelte Objekte", "Dasselbe Gebäude oder derselbe Weg ist zweimal eingetragen.", "nur einmal übernehmen", true, [.. Doubles(data).Select(Case)]);
-        Add(Gap, "Lücken im Straßennetz", $"Eine Straße endet höchstens {GapReach:0} m vor einer anderen, ohne sie zu berühren.", "verbinden", true,
+        Add(Broken, L.T("Unbrauchbare Objekte"), L.T("Gebäude ohne Fläche oder Wege ohne Länge."), "weglassen", true, [.. BrokenOnes(data).Select(Case)]);
+        Add(Double, L.T("Doppelte Objekte"), L.T("Dasselbe Gebäude oder derselbe Weg ist zweimal eingetragen."), L.T("nur einmal übernehmen"), true, [.. Doubles(data).Select(Case)]);
+        Add(Gap, L.T("Lücken im Straßennetz"), L.F($"Eine Straße endet höchstens {GapReach:0} m vor einer anderen, ohne sie zu berühren."), "verbinden", true,
             [.. Gaps(data).Select(g => new ImportCase(g.Way, g.From.X, g.From.Z))]);
-        Add(OnRoad, "Gebäude auf der Straße", "Die Mitte liegt auf einer Fahrbahn. Das kann eine echte Durchfahrt sein.", "Gebäude weglassen", false,
+        Add(OnRoad, L.T("Gebäude auf der Straße"), L.T("Die Mitte liegt auf einer Fahrbahn. Das kann eine echte Durchfahrt sein."), L.T("Gebäude weglassen"), false,
             [.. HousesOnRoads(data).Select(Case)]);
-        Add(Outside, "Außerhalb des Ausschnitts", "Der Server liefert auch Objekte, die ganz außerhalb liegen. Sie kommen nicht in die Karte.", "", false,
+        Add(Outside, L.T("Außerhalb des Ausschnitts"), L.T("Der Server liefert auch Objekte, die ganz außerhalb liegen. Sie kommen nicht in die Karte."), "", false,
             [.. data.Features.Where(f => f.Layer != GeoLayer.Boundary && (f.MinX > half || f.MaxX < -half || f.MinZ > half || f.MaxZ < -half)).Select(Case)]);
         return result;
     }

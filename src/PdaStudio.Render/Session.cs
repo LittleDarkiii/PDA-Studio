@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 using PdaStudio.Analysis;
@@ -48,7 +49,7 @@ public sealed class Session
     public void SetGameFolder(string folder)
     {
         if (!Directory.Exists(Path.Combine(folder, "data")))
-            throw new ArgumentException("In diesem Ordner gibt es keinen Unterordner \"data\". Bitte den Installationsordner des Spiels wählen.");
+            throw new ArgumentException(L.T("In diesem Ordner gibt es keinen Unterordner \"data\". Bitte den Installationsordner des Spiels wählen."));
         GameFolder = Project.GameFolder = folder;
         SaveSettings();
         Save();
@@ -109,20 +110,20 @@ public sealed class Session
 
     private static void CheckIsMap(string path)
     {
-        const string choose = " Bitte die ZIP-Datei oder den Ordner eines Map-Mods wählen.";
+        var choose = L.T(" Bitte die ZIP-Datei oder den Ordner eines Map-Mods wählen.");
         try
         {
             using var source = new MapSource(path, null);
-            if (!source.Exists("modDesc.xml")) throw new InvalidDataException("Hier gibt es keine modDesc.xml." + choose);
+            if (!source.Exists("modDesc.xml")) throw new InvalidDataException(L.T("Hier gibt es keine modDesc.xml.") + choose);
             using var stream = new MemoryStream(source.Read("modDesc.xml"));
             if (XDocument.Load(stream).Root?.Element("maps")?.Element("map") is null)
-                throw new InvalidDataException("Dieser Mod enthält keine Map." + choose);
+                throw new InvalidDataException(L.T("Dieser Mod enthält keine Map.") + choose);
         }
         catch (InvalidDataException e) when (!e.Message.EndsWith(choose))
         {
-            throw new InvalidDataException("Die Datei ist keine lesbare ZIP-Datei." + choose);
+            throw new InvalidDataException(L.T("Die Datei ist keine lesbare ZIP-Datei.") + choose);
         }
-        catch (System.Xml.XmlException) { throw new InvalidDataException("Die modDesc.xml ist nicht lesbar."); }
+        catch (System.Xml.XmlException) { throw new InvalidDataException(L.T("Die modDesc.xml ist nicht lesbar.")); }
     }
 
     private static ProjectData? TryLoad(string path)
@@ -289,7 +290,7 @@ public sealed class Session
             _opened = null;
             var newest = VersionStore.List(ProjectPath).FirstOrDefault();
             if (newest is null || VersionStore.Fingerprint(newest.Data) != VersionStore.Fingerprint(opened.Data))
-                VersionStore.Add(ProjectPath, opened.Data, opened.Preview, opened.OwnStyle, new VersionInfo("Stand beim Öffnen", DateTime.Now, Automatic: true));
+                VersionStore.Add(ProjectPath, opened.Data, opened.Preview, opened.OwnStyle, new VersionInfo(L.T("Stand beim Öffnen"), DateTime.Now, Automatic: true));
         }
         // a new project has its first picture only after the map was read
         else if (_opened is { Preview: null } unseen && _preview is not null) _opened = (unseen.Data, _preview, unseen.OwnStyle);
@@ -302,14 +303,14 @@ public sealed class Session
 
     private void Watch() => _opened = (VersionStore.Copy(Project), _preview, VersionStore.OwnStyleOf(Project));
 
-    private string Open => ProjectPath ?? throw new InvalidOperationException("Es ist kein Projekt geöffnet.");
+    private string Open => ProjectPath ?? throw new InvalidOperationException(L.T("Es ist kein Projekt geöffnet."));
 
     public List<MapVersion> Versions() => ProjectPath is null ? [] : VersionStore.List(ProjectPath);
 
     public void CreateVersion(string name)
     {
         name = name.Trim();
-        if (name.Length == 0) name = $"Stand vom {DateTime.Now:dd.MM.yyyy HH:mm}";
+        if (name.Length == 0) name = L.F($"Stand vom {DateTime.Now:dd.MM.yyyy HH:mm}");
         VersionStore.Add(Open, VersionStore.Copy(Project), _preview, VersionStore.OwnStyleOf(Project), new VersionInfo(name, DateTime.Now, Automatic: false));
     }
 
@@ -321,7 +322,7 @@ public sealed class Session
         var old = version.Data;
         if (VersionStore.Fingerprint(old) == VersionStore.Fingerprint(Project)) return false;
         VersionStore.Add(Open, VersionStore.Copy(Project), _preview, VersionStore.OwnStyleOf(Project),
-            new VersionInfo($"Vor dem Zurückholen von „{version.Info.Name}“", DateTime.Now, Automatic: true));
+            new VersionInfo(L.F($"Vor dem Zurückholen von „{version.Info.Name}“"), DateTime.Now, Automatic: true));
         _opened = null;
 
         bool materials = !old.Edits.Materials.OrderBy(m => m.Key).SequenceEqual(Project.Edits.Materials.OrderBy(m => m.Key));
@@ -354,7 +355,7 @@ public sealed class Session
     {
         var lines = VersionStore.Changes(version.Data, Project, Model);
         if (version.OwnStyle is not null && version.Data.Style == Project.Style && VersionStore.OwnStyleOf(Project) != version.OwnStyle)
-            lines.Add("Die eigene Stil-Datei wurde seither geändert");
+            lines.Add(L.T("Die eigene Stil-Datei wurde seither geändert"));
         return lines;
     }
 
@@ -380,7 +381,7 @@ public sealed class Session
     private MapSource OpenSource()
     {
         if (!File.Exists(Project.MapPath) && !Directory.Exists(Project.MapPath))
-            throw new FileNotFoundException($"Die Map wurde nicht gefunden: {Project.MapPath}");
+            throw new FileNotFoundException(L.F($"Die Map wurde nicht gefunden: {Project.MapPath}"));
         return new MapSource(Project.MapPath, Project.GameFolder ?? GameFolder);
     }
 
@@ -393,7 +394,7 @@ public sealed class Session
         if (Project.Generated)
         {
             var file = PlanPath;
-            if (!File.Exists(file)) throw new FileNotFoundException($"Die Datei mit der erzeugten Karte fehlt: {file}");
+            if (!File.Exists(file)) throw new FileNotFoundException(L.F($"Die Datei mit der erzeugten Karte fehlt: {file}"));
             var stored = PlanStore.Load(file);
             var built = Built(stored, Project.Edits.Roads);
             plan = built.Plan;
@@ -419,25 +420,25 @@ public sealed class Session
     {
         var model = MapGenerator.ToModel(plan);
         model.Name = name;
-        model.Report.Facts["Herkunft"] = plan.Settings.RealPlace is { } realPlace ? $"echte Daten: {realPlace} (OpenStreetMap und Höhenmodell)" : $"erzeugt, Seed {plan.Settings.Seed}";
-        model.Report.Facts["Mapgröße"] = $"{model.Size:0} m";
-        model.Report.Facts["Felder"] = model.Fields.Count.ToString();
-        model.Report.Facts["Straßen-Modelle"] = model.Roads.Count.ToString();
-        model.Report.Facts["Weg-Modelle"] = model.Tracks.Count.ToString();
+        model.Report.Facts[L.T("Herkunft")] = plan.Settings.RealPlace is { } realPlace ? L.F($"echte Daten: {realPlace} (OpenStreetMap und Höhenmodell)") : L.F($"erzeugt, Seed {plan.Settings.Seed}");
+        model.Report.Facts[L.T("Mapgröße")] = $"{model.Size:0} m";
+        model.Report.Facts[L.T("Felder")] = model.Fields.Count.ToString();
+        model.Report.Facts[L.T("Straßen-Modelle")] = model.Roads.Count.ToString();
+        model.Report.Facts[L.T("Weg-Modelle")] = model.Tracks.Count.ToString();
         foreach (var place in model.Places) model.Report.Places.Add($"{MapAnalyzer.NameOf(place.Kinds[0])}: {place.Name}");
         return model;
     }
 
     /// <summary>The open map as the common description that statistics, checks and exports work with.</summary>
     public MapData Data() => MapDataBuilder.Build(
-        Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert."), Plan, Project.Edits);
+        Model ?? throw new InvalidOperationException(L.T("Die Map wurde noch nicht analysiert.")), Plan, Project.Edits);
 
     public List<Statistic> Statistics() => MapStatistics.Of(Data());
 
     /// <summary>The quality checks; for a large generated map this takes a few seconds.</summary>
     public List<Finding> Check()
     {
-        var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
+        var model = Model ?? throw new InvalidOperationException(L.T("Die Map wurde noch nicht analysiert."));
         var report = model.Report;
         return QualityCheck.Run(Data(), new CheckInput
         {
@@ -477,7 +478,7 @@ public sealed class Session
     public string TerrainTarget(TerrainMode mode)
     {
         var (model, folder) = ForExport();
-        var name = mode switch { TerrainMode.Slope => "Steigung", TerrainMode.Position => "Taeler", _ => "Hoehen" };
+        var name = mode switch { TerrainMode.Slope => L.T("Steigung"), TerrainMode.Position => "Taeler", _ => "Hoehen" };
         return Path.Combine(folder, $"{model.Name}_Gelaende_{name}.png");
     }
 
@@ -503,8 +504,8 @@ public sealed class Session
 
     private string AssetFolderChecked()
     {
-        if (!Project.Assets3D) throw new InvalidOperationException("Die 3D-Assets sind in diesem Projekt ausgeschaltet.");
-        if (string.IsNullOrWhiteSpace(Project.AssetFolder)) throw new InvalidOperationException("Bitte zuerst einen Ordner für die 3D-Assets wählen.");
+        if (!Project.Assets3D) throw new InvalidOperationException(L.T("Die 3D-Assets sind in diesem Projekt ausgeschaltet."));
+        if (string.IsNullOrWhiteSpace(Project.AssetFolder)) throw new InvalidOperationException(L.T("Bitte zuerst einen Ordner für die 3D-Assets wählen."));
         var folder = AssetTargetFolder!;
         return Project.Generated ? Path.GetFullPath(folder) : PdaExporter.CheckTarget(Project.MapPath, folder);
     }
@@ -528,7 +529,7 @@ public sealed class Session
     }
 
     private I3dAssets.Network? NetworkFor(bool network) =>
-        !network ? null : AssetNetwork() ?? throw new InvalidOperationException("Es gibt keine Straßen, aus denen Modelle entstehen können.");
+        !network ? null : AssetNetwork() ?? throw new InvalidOperationException(L.T("Es gibt keine Straßen, aus denen Modelle entstehen können."));
 
     /// <summary>The files an asset export would replace.</summary>
     public List<string> AssetsThere(bool network = false) =>
@@ -584,14 +585,26 @@ public sealed class Session
         var yardsPlaced = new Dictionary<string, int>();
         foreach (var item in items.Where(i => i.Kind == AreaItemKind.Yard))
             if (changed.Sites.FirstOrDefault(s => s.Centre == item.Centre) is { } site) yardsPlaced[site.Name] = areas[item.Key].After;
-        var (plan, roads) = RoadDesigner.Build(changed, edits, moved, placed, shaped, yardsPlaced);
+        // the fields as the map and the user's drawings have them, for the roads to cut them
+        var history = new Dictionary<int, (System.Numerics.Vector2[], AreaEdit, int)>();
+        foreach (var (key, edit) in areas)
+            if (edit.Add is null && edit.Changes && key[0] == 'p' && int.Parse(key[1..]) is var index && index < stored.Fields.Count)
+                history[stored.Fields[index].Number] = (stored.Fields[index].Outline, edit, 0);
+            else if (edit.Add == AreaItemKind.Field && !edit.Removed && changed.Fields.FirstOrDefault(f => f.Number == edit.Number) is { } drawn)
+                history[drawn.Number] = (drawn.Outline, edit, edit.After);
+        var pieces = new Dictionary<Parcel, string>(ReferenceEqualityComparer.Instance);
+        var (plan, roads) = RoadDesigner.Build(changed, edits, moved, placed, shaped, yardsPlaced,
+            new FieldHistory(history, areas, stored.Fields.Select(f => f.Number).DefaultIfEmpty(0).Max(), stored.Heights.Size / 2), pieces);
         // what has gone along with a road is picked where it is now, what a road has swept away not at all
         var houses = plan.Houses.ToHashSet(ReferenceEqualityComparer.Instance);
-        var list = items.Select(i => i.House is { } h && moved.TryGetValue(h, out var now) ? AreaDesigner.Info(i.Key, now) : i)
+        IEnumerable<AreaInfo> picked = items.Select(i => i.House is { } h && moved.TryGetValue(h, out var now) ? AreaDesigner.Info(i.Key, now) : i)
             // a field is picked by the outline it has after the roads
             .Select(i => i.Kind != AreaItemKind.Field ? i : changed.Fields.FirstOrDefault(f => ReferenceEquals(f.Outline, i.Line)) is { } was
                 && plan.Fields.FirstOrDefault(f => f.Number == was.Number) is { } after ? i with { Line = after.Outline, Centre = after.Label } : i)
             .Where(i => i.House is null || houses.Contains(i.House));
+        // the parts a road has cut off a field are fields like the others
+        List<AreaInfo> list = [.. picked, .. plan.Fields.Where(pieces.ContainsKey)
+            .Select(f => new AreaInfo(pieces[f], AreaItemKind.Field, f.Outline, f.Label) { Size = f.Area })];
         return new BuiltRoads(stored, text, plan, roads, [.. list]);
     }
 
@@ -604,7 +617,7 @@ public sealed class Session
     /// <summary>What the project would be with the chosen parts new. Nothing is changed yet.</summary>
     public PlanUpdate PrepareUpdate(WorldPlan fresh, UpdateParts parts)
     {
-        if (!SamePlace(fresh)) throw new InvalidOperationException("Das offene Projekt gehört nicht zu diesem Ausschnitt.");
+        if (!SamePlace(fresh)) throw new InvalidOperationException(L.T("Das offene Projekt gehört nicht zu diesem Ausschnitt."));
         var update = PlanUpdate.Merge(_stored!, fresh, Project.Edits, parts);
         // the user's roads and changes have to fit onto the new ground
         var (changed, _) = AreaDesigner.Build(update.Plan, update.Edits.Areas);
@@ -633,12 +646,14 @@ public sealed class Session
     /// <summary>Changes one building, water or wood. Where it cannot be, an error says why and nothing changes.</summary>
     public void ChangeArea(string key, Action<AreaEdit> change)
     {
-        var stored = _stored ?? throw new InvalidOperationException("Gebäude, Gewässer und Wälder lassen sich nur auf erzeugten Karten ändern.");
+        var stored = _stored ?? throw new InvalidOperationException(L.T("Gebäude, Gewässer und Wälder lassen sich nur auf erzeugten Karten ändern."));
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
         var edit = next.TryGetValue(key, out var old) ? old : next[key] = new AreaEdit();
         var points = edit.Points;
         change(edit);
-        if (!ReferenceEquals(points, edit.Points) && edit.Points is not null) edit.After = Project.Edits.Roads.Count;
+        if (!ReferenceEquals(points, edit.Points) && edit.Points is not null
+            // a field is cut by the roads in turn: every change to one is remembered with its place among them
+            || edit.Add is null && key[0] is 'p' or 'c') edit.After = Project.Edits.Roads.Count;
         // what the user drew is simply gone when removed
         if (!edit.Changes || edit.Add is not null && edit.Removed) next.Remove(key);
         _tried = Built(stored, Project.Edits.Roads, next);       // fails here, before anything is taken over
@@ -718,8 +733,8 @@ public sealed class Session
     /// <summary>All these buildings in one step: the ground is worked out once, and one undo takes them all back.</summary>
     public void AddHouses(IReadOnlyList<HouseSpot> spots)
     {
-        var stored = _stored ?? throw new InvalidOperationException("Neu zeichnen geht nur auf erzeugten Karten.");
-        if (spots.Count == 0) throw new InvalidOperationException("Dort ist kein Platz für ein Haus: nicht auf Straßen, Wasser oder andere Häuser setzen.");
+        var stored = _stored ?? throw new InvalidOperationException(L.T("Neu zeichnen geht nur auf erzeugten Karten."));
+        if (spots.Count == 0) throw new InvalidOperationException(L.T("Dort ist kein Platz für ein Haus: nicht auf Straßen, Wasser oder andere Häuser setzen."));
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
         // a few sizes in turn, so that a row does not look stamped
         (float Length, float Depth, float Height)[] sizes = [(12, 9, 7), (10, 8, 6.5f), (13, 8.5f, 7.5f), (9, 8, 6)];
@@ -779,8 +794,8 @@ public sealed class Session
     /// <summary>Farms, shops or works placed in one step.</summary>
     public void AddYards(IReadOnlyList<HouseSpot> spots, SiteKind kind)
     {
-        var stored = _stored ?? throw new InvalidOperationException("Neu zeichnen geht nur auf erzeugten Karten.");
-        if (spots.Count == 0) throw new InvalidOperationException("Dort ist kein Platz: nicht auf Straßen, Wasser oder andere Höfe setzen.");
+        var stored = _stored ?? throw new InvalidOperationException(L.T("Neu zeichnen geht nur auf erzeugten Karten."));
+        if (spots.Count == 0) throw new InvalidOperationException(L.T("Dort ist kein Platz: nicht auf Straßen, Wasser oder andere Höfe setzen."));
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
         foreach (var spot in spots)
             next["n" + Guid.NewGuid().ToString("N")[..10]] = new AreaEdit
@@ -796,13 +811,13 @@ public sealed class Session
     /// <returns>Its key.</returns>
     public string AddArea(AreaItemKind kind, IReadOnlyList<System.Numerics.Vector2> points)
     {
-        var stored = _stored ?? throw new InvalidOperationException("Neu zeichnen geht nur auf erzeugten Karten.");
+        var stored = _stored ?? throw new InvalidOperationException(L.T("Neu zeichnen geht nur auf erzeugten Karten."));
         var edit = new AreaEdit { Add = kind, Points = [.. points.Select(p => new[] { p.X, p.Y })], After = Project.Edits.Roads.Count };
         var built = Built(stored, Project.Edits.Roads);
         if (kind == AreaItemKind.Field)
         {
             edit.Number = built.Plan.Fields.Select(f => f.Number).DefaultIfEmpty(0).Max() + 1;
-            if (edit.Number > 250) throw new InvalidOperationException("Mehr als 250 Felder kann das Spiel nicht.");
+            if (edit.Number > 250) throw new InvalidOperationException(L.T("Mehr als 250 Felder kann das Spiel nicht."));
         }
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
         var key = "n" + Guid.NewGuid().ToString("N")[..10];
@@ -851,7 +866,7 @@ public sealed class Session
     {
         if (Project.Generated)
         {
-            var stored = _stored ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
+            var stored = _stored ?? throw new InvalidOperationException(L.T("Die Map wurde noch nicht analysiert."));
             var next = JsonSerializer.Deserialize<List<RoadEdit>>(Text(Project.Edits.Roads), ProjectFile.Json)!;
             change(next);
             _tried = Built(stored, next);       // fails here, before anything is taken over
@@ -885,12 +900,12 @@ public sealed class Session
     /// <summary>The open project's look as a package: the style as it is drawn now, and the symbols of its kinds.</summary>
     public void ExportPackage(string path, PackageInfo info, bool style, bool symbols)
     {
-        if (ProjectPath is null) throw new InvalidOperationException("Bitte zuerst ein Projekt öffnen.");
-        if (string.IsNullOrWhiteSpace(info.Name)) throw new InvalidOperationException("Bitte dem Paket einen Namen geben.");
+        if (ProjectPath is null) throw new InvalidOperationException(L.T("Bitte zuerst ein Projekt öffnen."));
+        if (string.IsNullOrWhiteSpace(info.Name)) throw new InvalidOperationException(L.T("Bitte dem Paket einen Namen geben."));
         var edits = Project.Edits;
         // symbols of the library belong to a symbol set even where no kind uses them yet
         var icons = symbols ? Icons.List().Where(i => !edits.Icons.ContainsKey(i.Id)).Concat(edits.Icons.Values).ToList() : [];
-        if (!style && icons.Count == 0) throw new InvalidOperationException("Das Paket wäre leer: es gibt noch keine eigenen Symbole.");
+        if (!style && icons.Count == 0) throw new InvalidOperationException(L.T("Das Paket wäre leer: es gibt noch keine eigenen Symbole."));
         var package = new Package(info)
         {
             Style = style ? MapStyle.FileText(edits.Apply(MapStyle.Load(Project.Style))) : null,
@@ -912,8 +927,8 @@ public sealed class Session
     /// <summary>Puts a package's style and symbols on the open project; the state before is kept as a version.</summary>
     public void ApplyPackage(Package package)
     {
-        if (ProjectPath is null) throw new InvalidOperationException("Bitte zuerst ein Projekt öffnen.");
-        CreateVersion($"Vor der Vorlage „{package.Info.Name}“");
+        if (ProjectPath is null) throw new InvalidOperationException(L.T("Bitte zuerst ein Projekt öffnen."));
+        CreateVersion(L.F($"Vor der Vorlage „{package.Info.Name}“"));
         var library = Icons;
         var known = library.List().Select(i => i.Id).ToHashSet();
         foreach (var icon in package.Icons.Where(i => !known.Contains(i.Id))) library.Save(icon);
@@ -940,7 +955,7 @@ public sealed class Session
     public Func<byte[]> PreparePreview(int pixels = 2048)
     {
         Rebuild();
-        var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
+        var model = Model ?? throw new InvalidOperationException(L.T("Die Map wurde noch nicht analysiert."));
         var edits = JsonSerializer.Deserialize<MapEdits>(JsonSerializer.Serialize(Project.Edits, ProjectFile.Json), ProjectFile.Json)!;
         var options = new RenderOptions(pixels, Project.FieldNumbers, Project.FarmlandBorders, Project.Symbols, MapStyle.Load(Project.Style), edits, _layers,
             Project.Generated ? null : PlannedRoads(edits.Roads));
@@ -957,7 +972,7 @@ public sealed class Session
     /// <summary>The picture as an export would show it.</summary>
     public byte[] RenderExport(int pixels = 2048)
     {
-        using var image = MapRenderer.Render(Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert."), ExportOptions(pixels));
+        using var image = MapRenderer.Render(Model ?? throw new InvalidOperationException(L.T("Die Map wurde noch nicht analysiert.")), ExportOptions(pixels));
         return Png(image);
     }
 
@@ -972,8 +987,8 @@ public sealed class Session
 
     private (MapModel Model, string Folder) ForExport()
     {
-        var model = Model ?? throw new InvalidOperationException("Die Map wurde noch nicht analysiert.");
-        if (string.IsNullOrWhiteSpace(Project.ExportFolder)) throw new InvalidOperationException("Bitte zuerst einen Zielordner wählen.");
+        var model = Model ?? throw new InvalidOperationException(L.T("Die Map wurde noch nicht analysiert."));
+        if (string.IsNullOrWhiteSpace(Project.ExportFolder)) throw new InvalidOperationException(L.T("Bitte zuerst einen Zielordner wählen."));
         // a generated map has no original that could be touched
         return (model, Project.Generated ? Path.GetFullPath(Project.ExportFolder) : PdaExporter.CheckTarget(Project.MapPath, Project.ExportFolder));
     }
@@ -985,11 +1000,11 @@ public sealed class Session
     {
         var (model, folder) = ForExport();
         if (Project.Generated) return Path.Combine(folder, model.Name, "overview.dds");
-        return Path.Combine(folder, model.Name, model.PdaImagePath ?? throw new InvalidOperationException("Diese Map bringt keine eigene PDA-Datei mit."));
+        return Path.Combine(folder, model.Name, model.PdaImagePath ?? throw new InvalidOperationException(L.T("Diese Map bringt keine eigene PDA-Datei mit.")));
     }
 
     public string TestModTarget() => Project.Generated
-        ? throw new InvalidOperationException("Ein Test-Mod braucht eine vorhandene Map.")
+        ? throw new InvalidOperationException(L.T("Ein Test-Mod braucht eine vorhandene Map."))
         : Path.Combine(ForExport().Folder, PdaExporter.TestModName(Project.MapPath) + ".zip");
 
     /// <summary>The size of the PDA image for a generated map, the one most maps of the game use.</summary>
@@ -999,15 +1014,15 @@ public sealed class Session
     public string MapDataTarget()
     {
         var (model, folder) = ForExport();
-        var target = Path.Combine(folder, model.Name + " Mapdaten");
-        for (int i = 2; Directory.Exists(target) || File.Exists(target); i++) target = Path.Combine(folder, $"{model.Name} Mapdaten ({i})");
+        var target = Path.Combine(folder, model.Name + L.T(" Mapdaten"));
+        for (int i = 2; Directory.Exists(target) || File.Exists(target); i++) target = Path.Combine(folder, L.F($"{model.Name} Mapdaten ({i})"));
         return target;
     }
 
     /// <summary>The files for the GIANTS Editor; the picture among them carries the corrections.</summary>
     public string ExportMapData()
     {
-        var plan = Plan ?? throw new InvalidOperationException("Nur erzeugte Karten haben ein eigenes Höhenmodell.");
+        var plan = Plan ?? throw new InvalidOperationException(L.T("Nur erzeugte Karten haben ein eigenes Höhenmodell."));
         var target = MapDataTarget();
         using var image = MapRenderer.Render(ForExport().Model, ExportOptions());
         GeneratedMap.Write(plan, target, Png(image));
@@ -1020,7 +1035,7 @@ public sealed class Session
 
     /// <summary>Whom to name when a map of a real place is passed on; null for every other map.</summary>
     public string? Sources => Plan?.Settings is { Credit: { } credit } settings
-        ? $"Echter Ort: {settings.RealPlace}\nWer die Map oder ihre Bilder weitergibt, nennt diese Quellen:\n{credit}"
+        ? L.F($"Echter Ort: {settings.RealPlace}\nWer die Map oder ihre Bilder weitergibt, nennt diese Quellen:\n{credit}")
         : null;
 
     /// <summary>Puts the sources beside exported files; does nothing where there are none to name.</summary>

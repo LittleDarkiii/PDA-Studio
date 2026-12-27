@@ -4,6 +4,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PdaStudio.Text\PdaStudio.Text.csproj" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PdaStudio.Core\PdaStudio.Core.csproj" />
     <ProjectReference Include="..\PdaStudio.Geo\PdaStudio.Geo.csproj" />

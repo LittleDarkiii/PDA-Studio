@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,7 +15,7 @@ public partial class MainWindow
 {
     private const double RoadReach = 9;                     // pixels within which a click means a road or a point
     private static readonly (RoadKind Kind, string Name)[] RoadKinds =
-        [(RoadKind.Main, "Hauptstraße"), (RoadKind.Street, "Straße"), (RoadKind.Track, "Feldweg")];
+        [(RoadKind.Main, L.T("Hauptstraße")), (RoadKind.Street, L.T("Straße")), (RoadKind.Track, L.T("Feldweg"))];
 
     private readonly List<Vector2> _draft = [];             // control points of the road being drawn
     private RoadLineInfo? _road;                            // the picked road
@@ -230,7 +231,7 @@ public partial class MainWindow
 
     private async Task FinishDraft()
     {
-        if (_draft.Count < 2) { Status.Text = "Eine Straße braucht mindestens zwei Punkte."; return; }
+        if (_draft.Count < 2) { Status.Text = L.T("Eine Straße braucht mindestens zwei Punkte."); return; }
         var edit = EditOf(Guid.NewGuid().ToString("N"), ChosenKind, ChosenWidth, 0, _draft);
         // the points stay if the ground does not allow the road, so that they can be corrected
         if (await BuildRoad(edit)) { _draft.Clear(); RefreshRoadPanel(); DrawRoads(); }
@@ -249,7 +250,7 @@ public partial class MainWindow
     {
         bool done = false;
         _problem = [];
-        await Run(_session.Project.Generated ? "Gelände wird an die Straße angepasst …" : "Straße wird eingezeichnet …", async () =>
+        await Run(_session.Project.Generated ? L.T("Gelände wird an die Straße angepasst …") : L.T("Straße wird eingezeichnet …"), async () =>
         {
             try { await Task.Run(change); }
             catch (RoadProblem p) { _problem = p.Spots; throw; }
@@ -346,8 +347,8 @@ public partial class MainWindow
     private void RefreshRoadTexts()
     {
         if (RoundText is null || RoadWidthText is null) return;
-        RoadWidthText.Text = $"Breite: {Math.Round(RoadWidth.Value * 2) / 2:0.#} m";
-        RoundText.Text = $"Halbmesser: {Math.Round(RoundRadius.Value):0} m";
+        RoadWidthText.Text = L.F($"Breite: {Math.Round(RoadWidth.Value * 2) / 2:0.#} m");
+        RoundText.Text = L.F($"Halbmesser: {Math.Round(RoundRadius.Value):0} m");
     }
 
     private void RefreshRoadPanel()
@@ -374,7 +375,7 @@ public partial class MainWindow
         RefreshRoadTexts();
 
         bool ring = _road is { Radius: > 0 };
-        RoadTitle.Text = picked ? ring ? "Kreisverkehr" : "Gewählte Straße" : round ? "Neuer Kreisverkehr" : "Neue Straße";
+        RoadTitle.Text = picked ? ring ? L.T("Kreisverkehr") : L.T("Gewählte Straße") : round ? L.T("Neuer Kreisverkehr") : L.T("Neue Straße");
         RoadShape.Visibility = !round && !ring ? Visibility.Visible : Visibility.Collapsed;
         RoundShape.Visibility = round ? Visibility.Visible : Visibility.Collapsed;
         RoadFinish.Visibility = drawing ? Visibility.Visible : Visibility.Collapsed;
@@ -382,13 +383,13 @@ public partial class MainWindow
         RoadCancel.Visibility = drawing && _draft.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         RoadDelete.Visibility = picked ? Visibility.Visible : Visibility.Collapsed;
         SelectHint.Visibility = picked || drawing || round ? Visibility.Collapsed : SelectHint.Visibility;
-        RoadHelp.Text = drawing ? "Jeder Klick setzt einen Punkt. Gesetzte Punkte lassen sich ziehen, ein Klick auf die Linie fügt einen ein, Rechtsklick auf einen Punkt entfernt ihn. Enter oder „Straße bauen“ baut die Straße. Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab. Nahe an einer Straße wird angeschlossen."
-            : round ? "Klicke dorthin, wo der Kreisverkehr liegen soll. Straßen, die hineinlaufen, enden an seinem Rand."
-            : ring ? "Entf löscht den Kreisverkehr. Zum Verschieben löschen und neu setzen."
-            : "Punkte ziehen ändert den Verlauf. Ein Klick auf die Linie setzt einen neuen Punkt, Rechtsklick auf einen Punkt entfernt ihn. Entf löscht die Straße.";
+        RoadHelp.Text = drawing ? L.T("Jeder Klick setzt einen Punkt. Gesetzte Punkte lassen sich ziehen, ein Klick auf die Linie fügt einen ein, Rechtsklick auf einen Punkt entfernt ihn. Enter oder „Straße bauen“ baut die Straße. Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab. Nahe an einer Straße wird angeschlossen.")
+            : round ? L.T("Klicke dorthin, wo der Kreisverkehr liegen soll. Straßen, die hineinlaufen, enden an seinem Rand.")
+            : ring ? L.T("Entf löscht den Kreisverkehr. Zum Verschieben löschen und neu setzen.")
+            : L.T("Punkte ziehen ändert den Verlauf. Ein Klick auf die Linie setzt einen neuen Punkt, Rechtsklick auf einen Punkt entfernt ihn. Entf löscht die Straße.");
         RoadNote.Text = _session.Project.Generated
-            ? "Das Gelände passt sich an, über Wasser entsteht eine Brücke. Wird eine Straße verschoben, ziehen Häuser, Bäume und Feldränder mit; was sonst im Weg steht, verschwindet."
-            : "Auf einer vorhandenen Map ist das nur eine Planung: eine pinke Linie in der Vorschau (Feldwege gestrichelt), nicht im Export. Die Map selbst wird nicht geändert.";
+            ? L.T("Das Gelände passt sich an, über Wasser entsteht eine Brücke. Wird eine Straße verschoben, ziehen Häuser, Bäume und Feldränder mit; was sonst im Weg steht, verschwindet.")
+            : L.T("Auf einer vorhandenen Map ist das nur eine Planung: eine pinke Linie in der Vorschau (Feldwege gestrichelt), nicht im Export. Die Map selbst wird nicht geändert.");
     }
 
     private void DrawRoads()

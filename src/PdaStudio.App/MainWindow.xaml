@@ -61,18 +61,18 @@
         <Border Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Style="{StaticResource Caption}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMinimize" ToolTip="Minimieren">
+                    <Button Style="{StaticResource Caption}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMinimize" ToolTip="{app:T 'Minimieren'}">
                         <Path Data="M0,0 L10,0" Stroke="{DynamicResource Muted}" StrokeThickness="1"/>
                     </Button>
-                    <Button Style="{StaticResource Caption}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMaximize" ToolTip="Maximieren">
+                    <Button Style="{StaticResource Caption}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMaximize" ToolTip="{app:T 'Maximieren'}">
                         <Path Data="M0,0 L9,0 L9,9 L0,9 Z" Stroke="{DynamicResource Muted}" StrokeThickness="1"/>
                     </Button>
-                    <Button Style="{StaticResource Caption}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="OnClose" ToolTip="Schließen">
+                    <Button Style="{StaticResource Caption}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="OnClose" ToolTip="{app:T 'Schließen'}">
                         <Path Data="M0,0 L9,9 M9,0 L0,9" Stroke="{DynamicResource Muted}" StrokeThickness="1"/>
                     </Button>
                 </StackPanel>
                 <Button x:Name="SideToggle" Style="{StaticResource IconButton}" Height="32" Width="40" Margin="14,0,8,0" shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                        Click="OnSideToggle" ToolTip="Seitenleiste ein- oder ausklappen" AutomationProperties.Name="Seitenleiste ein- oder ausklappen">
+                        Click="OnSideToggle" ToolTip="{app:T 'Seitenleiste ein- oder ausklappen'}" AutomationProperties.Name="{app:T 'Seitenleiste ein- oder ausklappen'}">
                     <app:Icon Data="{StaticResource I.Menu}" Size="17"/>
                 </Button>
                 <Image x:Name="TitleMark" Width="18" Height="18" Margin="4,0,10,0"/>
@@ -94,9 +94,9 @@
                     <StackPanel x:Name="Dashboard" Margin="32,24,32,16" MaxWidth="1180">
                         <Border x:Name="UpdateNotice" Style="{StaticResource Card}" BorderBrush="{DynamicResource Accent}" Visibility="Collapsed">
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="OnGetUpdate" Margin="16,0,0,0" VerticalAlignment="Center" Content="Herunterladen"/>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="OnGetUpdate" Margin="16,0,0,0" VerticalAlignment="Center" Content="{app:T 'Herunterladen'}"/>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource Heading}" Text="Update verfügbar" Margin="0"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Update verfügbar'}" Margin="0"/>
                                     <TextBlock x:Name="UpdateText" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
                                 </StackPanel>
                             </DockPanel>
@@ -105,13 +105,13 @@
                             <Grid ClipToBounds="True">
                                 <Canvas x:Name="Contours" IsHitTestVisible="False" HorizontalAlignment="Right" Width="560" Height="230"/>
                                 <StackPanel Margin="34,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="Greeting" Foreground="{DynamicResource Accent}" FontFamily="{StaticResource UiSemi}" Text="Willkommen"/>
-                                    <TextBlock Text="Von der Map zur Karte." FontFamily="{StaticResource Display}" FontSize="34" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="Greeting" Foreground="{DynamicResource Accent}" FontFamily="{StaticResource UiSemi}" Text="{app:T 'Willkommen'}"/>
+                                    <TextBlock Text="{app:T 'Von der Map zur Karte.'}" FontFamily="{StaticResource Display}" FontSize="34" Margin="0,8,0,0"/>
                                     <TextBlock Style="{StaticResource Hint}" FontSize="14" LineHeight="21" MaxWidth="440" Margin="0,8,0,18" HorizontalAlignment="Left"
-                                               Text="Lies deine LS25-Map ein und gestalte ihre PDA, oder erzeuge eine neue Landschaft. Deine Originaldateien bleiben unverändert."/>
+                                               Text="{app:T 'Lies deine LS25-Map ein und gestalte ihre PDA, oder erzeuge eine neue Landschaft. Deine Originaldateien bleiben unverändert.'}"/>
                                     <WrapPanel Margin="0,0,0,-8">
-                                        <Button Click="OnOpenZip" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Zip}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Map öffnen" VerticalAlignment="Center"/></StackPanel></Button>
-                                        <Button Click="OnOpenFolder"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Map-Ordner" VerticalAlignment="Center"/></StackPanel></Button>
+                                        <Button Click="OnOpenZip" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Zip}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Map öffnen'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                        <Button Click="OnOpenFolder"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Map-Ordner'}" VerticalAlignment="Center"/></StackPanel></Button>
                                     </WrapPanel>
                                 </StackPanel>
                             </Grid>
@@ -124,8 +124,8 @@
             <app:Icon Data="{StaticResource I.Spark}" Size="22" Foreground="{DynamicResource Moss}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Margin="14,1,0,0">
-            <TextBlock Text="Neue Map erzeugen" FontFamily="{StaticResource Display}" FontSize="15"/>
-            <TextBlock Text="Gelände, Gewässer, Orte und Felder nach deinen Vorgaben" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock Text="{app:T 'Neue Map erzeugen'}" FontFamily="{StaticResource Display}" FontSize="15"/>
+            <TextBlock Text="{app:T 'Gelände, Gewässer, Orte und Felder nach deinen Vorgaben'}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
     </DockPanel>
 </Button>
@@ -135,8 +135,8 @@
             <app:Icon Data="{StaticResource I.File}" Size="22" Foreground="{DynamicResource Water}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Margin="14,1,0,0">
-            <TextBlock Text="Projekt öffnen" FontFamily="{StaticResource Display}" FontSize="15"/>
-            <TextBlock Text="An einer gespeicherten .pdaproj-Datei weiterarbeiten" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock Text="{app:T 'Projekt öffnen'}" FontFamily="{StaticResource Display}" FontSize="15"/>
+            <TextBlock Text="{app:T 'An einer gespeicherten .pdaproj-Datei weiterarbeiten'}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
     </DockPanel>
 </Button>
@@ -146,19 +146,19 @@
             <app:Icon Data="{StaticResource I.Editor}" Size="22" Foreground="{DynamicResource Sand}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Margin="14,1,0,0">
-            <TextBlock Text="Zum PDA-Editor" FontFamily="{StaticResource Display}" FontSize="15"/>
-            <TextBlock Text="Ebenen, Farben, Symbole und Beschriftungen" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock Text="{app:T 'Zum PDA-Editor'}" FontFamily="{StaticResource Display}" FontSize="15"/>
+            <TextBlock Text="{app:T 'Ebenen, Farben, Symbole und Beschriftungen'}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
     </DockPanel>
 </Button>
                         </UniformGrid>
 
                         <DockPanel Margin="0,0,0,12">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Margin="0" MinHeight="28" Content="Alle Projekte" Click="OnGoProjects"/>
-                            <TextBlock Style="{StaticResource Heading}" Text="Zuletzt geöffnet" Margin="0" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Margin="0" MinHeight="28" Content="{app:T 'Alle Projekte'}" Click="OnGoProjects"/>
+                            <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Zuletzt geöffnet'}" Margin="0" VerticalAlignment="Center"/>
                         </DockPanel>
                         <Border x:Name="NoProjects" Style="{StaticResource Card}" Padding="20,28">
-                            <TextBlock Style="{StaticResource Hint}" HorizontalAlignment="Center" Text="Noch kein Projekt. Öffne oben deine erste Map oder zieh sie auf das Fenster."/>
+                            <TextBlock Style="{StaticResource Hint}" HorizontalAlignment="Center" Text="{app:T 'Noch kein Projekt. Öffne oben deine erste Map oder zieh sie auf das Fenster.'}"/>
                         </Border>
                         <ItemsControl x:Name="Cards">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Margin="0,4,-16,0"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -182,11 +182,11 @@
                         <Border x:Name="CurrentPanel" Style="{StaticResource Card}" Margin="0,4,0,0">
                             <DockPanel>
                                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,-8,-8">
-                                    <Button x:Name="SaveAs" Click="OnSaveAs" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Save}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Speichern unter" VerticalAlignment="Center"/></StackPanel></Button>
-                                    <Button x:Name="Again" Click="OnAnalyzeAgain" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock x:Name="AgainText" Text="Map neu einlesen" VerticalAlignment="Center"/></StackPanel></Button>
+                                    <Button x:Name="SaveAs" Click="OnSaveAs" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Save}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Speichern unter'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                    <Button x:Name="Again" Click="OnAnalyzeAgain" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock x:Name="AgainText" Text="{app:T 'Map neu einlesen'}" VerticalAlignment="Center"/></StackPanel></Button>
                                 </WrapPanel>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource Label}" Text="Aktuelles Projekt" Margin="0,0,0,4"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Aktuelles Projekt'}" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="ProjectInfo" Style="{StaticResource Hint}" FontSize="12"/>
                                 </StackPanel>
                             </DockPanel>
@@ -196,21 +196,21 @@
             </TabItem>
 
             <!-- ============ projects ============ -->
-            <TabItem x:Name="PageProjects" Uid="" Header="Projekte" Tag="{StaticResource I.Projects}" ToolTip="Projekte" AutomationProperties.Name="Projekte" Style="{StaticResource NavItem}" >
+            <TabItem x:Name="PageProjects" Uid="" Header="{app:T 'Projekte'}" Tag="{StaticResource I.Projects}" ToolTip="{app:T 'Projekte'}" AutomationProperties.Name="{app:T 'Projekte'}" Style="{StaticResource NavItem}" >
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="32,24,32,16" MaxWidth="1180">
                         <DockPanel Margin="0,0,0,20">
-    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom"><Button Click="OnOpenProject" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Projektdatei öffnen" VerticalAlignment="Center"/></StackPanel></Button></StackPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom"><Button Click="OnOpenProject" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Projektdatei öffnen'}" VerticalAlignment="Center"/></StackPanel></Button></StackPanel>
     <StackPanel>
-        <TextBlock Style="{StaticResource PageTitle}" Text="Projekte"/>
-        <TextBlock Style="{StaticResource Lead}" Text="Alle Projekte, die du zuletzt bearbeitet hast."/>
+        <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Projekte'}"/>
+        <TextBlock Style="{StaticResource Lead}" Text="{app:T 'Alle Projekte, die du zuletzt bearbeitet hast.'}"/>
     </StackPanel>
 </DockPanel>
                         <Grid Margin="0,0,0,16" MaxWidth="360" HorizontalAlignment="Left" Width="360">
-                            <TextBox x:Name="Search" TextChanged="OnSearch" AutomationProperties.Name="Projekte durchsuchen"/>
+                            <TextBox x:Name="Search" TextChanged="OnSearch" AutomationProperties.Name="{app:T 'Projekte durchsuchen'}"/>
                             <StackPanel x:Name="SearchHint" Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                                 <app:Icon Data="{StaticResource I.Search}" Size="14" Foreground="{DynamicResource Faint}" Margin="0,0,8,0"/>
-                                <TextBlock Text="Projekt suchen" Foreground="{DynamicResource Faint}"/>
+                                <TextBlock Text="{app:T 'Projekt suchen'}" Foreground="{DynamicResource Faint}"/>
                             </StackPanel>
                         </Grid>
                         <TextBlock x:Name="NoMatches" Style="{StaticResource Hint}" Visibility="Collapsed"/>
@@ -237,19 +237,19 @@
             </TabItem>
 
             <!-- ============ existing map: what was read ============ -->
-            <TabItem x:Name="PageAnalysis" Uid="PROJEKT" Header="Bestehende Map" Tag="{StaticResource I.Scan}" ToolTip="Bestehende Map" AutomationProperties.Name="Bestehende Map" Style="{StaticResource NavItem}" >
+            <TabItem x:Name="PageAnalysis" Uid="PROJEKT" Header="{app:T 'Bestehende Map'}" Tag="{StaticResource I.Scan}" ToolTip="{app:T 'Bestehende Map'}" AutomationProperties.Name="{app:T 'Bestehende Map'}" Style="{StaticResource NavItem}" >
                 <Grid x:Name="AnalysisPanel">
                     <Border x:Name="AnalysisEmpty" Margin="32" MaxWidth="620" MaxHeight="380" CornerRadius="16" Background="{DynamicResource Bg1}">
                         <Grid>
                             <Rectangle RadiusX="16" RadiusY="16" Stroke="{DynamicResource Surface3}" StrokeThickness="1.5" StrokeDashArray="5 4"/>
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="30">
                                 <Image x:Name="DropMark" Width="56" Height="56" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Map hierher ziehen" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+                                <TextBlock Text="{app:T 'Map hierher ziehen'}" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
                                 <TextBlock Style="{StaticResource Hint}" TextAlignment="Center" MaxWidth="400" Margin="0,8,0,20"
-                                           Text="ZIP-Datei oder Ordner eines LS25-Map-Mods. Die Map wird nur gelesen, nie verändert."/>
+                                           Text="{app:T 'ZIP-Datei oder Ordner eines LS25-Map-Mods. Die Map wird nur gelesen, nie verändert.'}"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Click="OnOpenZip" Style="{StaticResource Primary}" Margin="0,0,8,0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Zip}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="ZIP wählen" VerticalAlignment="Center"/></StackPanel></Button>
-                                    <Button Click="OnOpenFolder" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Ordner wählen" VerticalAlignment="Center"/></StackPanel></Button>
+                                    <Button Click="OnOpenZip" Style="{StaticResource Primary}" Margin="0,0,8,0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Zip}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'ZIP wählen'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                    <Button Click="OnOpenFolder" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Ordner wählen'}" VerticalAlignment="Center"/></StackPanel></Button>
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
@@ -259,32 +259,32 @@
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <DockPanel Margin="0,0,0,20">
-    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom"><Button Click="OnAnalyzeAgain"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Neu einlesen" VerticalAlignment="Center"/></StackPanel></Button><Button Click="OnGoEditor" Style="{StaticResource Primary}" Margin="0,0,0,8"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Arrow}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Zum Editor" VerticalAlignment="Center"/></StackPanel></Button></StackPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom"><Button Click="OnAnalyzeAgain"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Neu einlesen'}" VerticalAlignment="Center"/></StackPanel></Button><Button Click="OnGoEditor" Style="{StaticResource Primary}" Margin="0,0,0,8"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Arrow}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Zum Editor'}" VerticalAlignment="Center"/></StackPanel></Button></StackPanel>
     <StackPanel>
-        <TextBlock Style="{StaticResource PageTitle}" x:Name="AnalysisTitle" Text="Bestehende Map"/>
-        <TextBlock x:Name="AnalysisLead" Style="{StaticResource Lead}" Text="Das wurde in deiner Map gefunden. Prüfe die Hinweise, bevor du exportierst."/>
+        <TextBlock Style="{StaticResource PageTitle}" x:Name="AnalysisTitle" Text="{app:T 'Bestehende Map'}"/>
+        <TextBlock x:Name="AnalysisLead" Style="{StaticResource Lead}" Text="{app:T 'Das wurde in deiner Map gefunden. Prüfe die Hinweise, bevor du exportierst.'}"/>
     </StackPanel>
 </DockPanel>
                         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,-12,16">
                             <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel>
-    <TextBlock Style="{StaticResource Label}" Text="Felder" Margin="0,0,0,4"/>
+    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Felder'}" Margin="0,0,0,4"/>
     <TextBlock x:Name="FigFields" Style="{StaticResource Figure}" Text="–"/>
-    <TextBlock Text="mit Grenzen und Nummer" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap"/>
+    <TextBlock Text="{app:T 'mit Grenzen und Nummer'}" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap"/>
 </StackPanel></Border>
                             <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel>
-    <TextBlock Style="{StaticResource Label}" Text="Orte" Margin="0,0,0,4"/>
+    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Orte'}" Margin="0,0,0,4"/>
     <TextBlock x:Name="FigPlaces" Style="{StaticResource Figure}" Text="–"/>
-    <TextBlock Text="mit Funktion erkannt" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap"/>
+    <TextBlock Text="{app:T 'mit Funktion erkannt'}" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap"/>
 </StackPanel></Border>
                             <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel>
-    <TextBlock Style="{StaticResource Label}" Text="Straßen und Wege" Margin="0,0,0,4"/>
+    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Straßen und Wege'}" Margin="0,0,0,4"/>
     <TextBlock x:Name="FigRoads" Style="{StaticResource Figure}" Text="–"/>
-    <TextBlock x:Name="FigRoadsNote" Text="Modelle gelesen" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap"/>
+    <TextBlock x:Name="FigRoadsNote" Text="{app:T 'Modelle gelesen'}" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap"/>
 </StackPanel></Border>
                             <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel>
-    <TextBlock Style="{StaticResource Label}" Text="Mapgröße" Margin="0,0,0,4"/>
+    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Mapgröße'}" Margin="0,0,0,4"/>
     <TextBlock x:Name="FigSize" Style="{StaticResource Figure}" Text="–"/>
-    <TextBlock Text="Meter Kantenlänge" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap"/>
+    <TextBlock Text="{app:T 'Meter Kantenlänge'}" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap"/>
 </StackPanel></Border>
                         </UniformGrid>
                         <Grid Grid.Row="2">
@@ -292,7 +292,7 @@
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="16"/><RowDefinition/></Grid.RowDefinitions>
                             <Border Style="{StaticResource Card}" Margin="0">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Ergebnis im Einzelnen"/>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="{app:T 'Ergebnis im Einzelnen'}"/>
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <ItemsControl x:Name="Facts">
                                     <ItemsControl.ItemTemplate>
@@ -314,7 +314,7 @@
                             </Border>
                             <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Hinweise – bitte prüfen"/>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="{app:T 'Hinweise – bitte prüfen'}"/>
                                     <ListBox x:Name="Warnings">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
@@ -331,17 +331,17 @@
                             <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0">
                                 <Grid>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="2*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <TextBlock Style="{StaticResource Label}" Text="Erkannte Orte"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Erkannte Orte'}"/>
                                     <ListBox x:Name="Places" Grid.Row="1"/>
-                                    <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Nicht lesbare Modelle" Margin="0,10,0,8"/>
+                                    <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{app:T 'Nicht lesbare Modelle'}" Margin="0,10,0,8"/>
                                     <ListBox x:Name="Missing" Grid.Row="3"/>
                                 </Grid>
                             </Border>
                             <Border x:Name="MaterialCard" Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Margin="0">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Materialien zuordnen" Margin="0,0,0,4"/>
-                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,8" Text="Fehlt eine Straße oder ein Weg? Wähle beim Material, was es zeigt."/>
-                                    <Button DockPanel.Dock="Bottom" Content="Übernehmen und neu einlesen" Margin="0,10,0,0" Click="OnApplyMaterials"/>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="{app:T 'Materialien zuordnen'}" Margin="0,0,0,4"/>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,8" Text="{app:T 'Fehlt eine Straße oder ein Weg? Wähle beim Material, was es zeigt.'}"/>
+                                    <Button DockPanel.Dock="Bottom" Content="{app:T 'Übernehmen und neu einlesen'}" Margin="0,10,0,0" Click="OnApplyMaterials"/>
                                     <ListBox x:Name="Materials">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
@@ -364,7 +364,7 @@
             </TabItem>
 
             <!-- ============ editor ============ -->
-            <TabItem x:Name="PageEditor" Uid="" Header="PDA-Editor" Tag="{StaticResource I.Editor}" ToolTip="PDA-Editor" AutomationProperties.Name="PDA-Editor" Style="{StaticResource NavItem}" >
+            <TabItem x:Name="PageEditor" Uid="" Header="{app:T 'PDA-Editor'}" Tag="{StaticResource I.Editor}" ToolTip="{app:T 'PDA-Editor'}" AutomationProperties.Name="{app:T 'PDA-Editor'}" Style="{StaticResource NavItem}" >
                 <Grid x:Name="Editor">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MinWidth="420"/>
@@ -376,8 +376,8 @@
                             MouseMove="OnMove" MouseLeftButtonUp="OnUp" MouseRightButtonUp="OnMapMenu" SizeChanged="OnViewSize">
                         <Grid>
                             <StackPanel x:Name="NoMap" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="Noch keine Karte" Style="{StaticResource Heading}" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Öffne zuerst eine Map, dann erscheint hier die Vorschau." Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{app:T 'Noch keine Karte'}" Style="{StaticResource Heading}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{app:T 'Öffne zuerst eine Map, dann erscheint hier die Vorschau.'}" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/>
                             </StackPanel>
                             <Image x:Name="Map" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="64,20,20,64"/>
                             <Canvas x:Name="RoadOverlay" IsHitTestVisible="False"/>
@@ -392,15 +392,15 @@
                     <!-- floating over the map: tools, readouts, zoom -->
                     <Border Style="{StaticResource Float}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14">
                         <StackPanel>
-                            <RadioButton x:Name="ToolSelect" Style="{StaticResource Tool}" ToolTip="Auswählen und verschieben" AutomationProperties.Name="Auswählen und verschieben" IsChecked="True" Checked="OnTool"><app:Icon Data="{StaticResource I.Cursor}"/></RadioButton>
-                            <RadioButton x:Name="ToolLabel" Style="{StaticResource Tool}" ToolTip="Beschriftung setzen" AutomationProperties.Name="Beschriftung setzen" Checked="OnTool"><app:Icon Data="{StaticResource I.Text}"/></RadioButton>
-                            <RadioButton x:Name="ToolSymbol" Style="{StaticResource Tool}" ToolTip="Symbol setzen" AutomationProperties.Name="Symbol setzen" Checked="OnTool"><app:Icon Data="{StaticResource I.Pin}"/></RadioButton>
-                            <RadioButton x:Name="ToolField" Style="{StaticResource Tool}" ToolTip="Feld bearbeiten" AutomationProperties.Name="Feld bearbeiten" Checked="OnTool"><app:Icon Data="{StaticResource I.Field}"/></RadioButton>
-                            <RadioButton x:Name="ToolRoad" Style="{StaticResource Tool}" ToolTip="Straße zeichnen" AutomationProperties.Name="Straße zeichnen" Checked="OnTool"><app:Icon Data="{StaticResource I.Road}"/></RadioButton>
-                            <RadioButton x:Name="ToolRound" Style="{StaticResource Tool}" ToolTip="Kreisverkehr setzen" AutomationProperties.Name="Kreisverkehr setzen" Checked="OnTool"><app:Icon Data="{StaticResource I.Roundabout}"/></RadioButton>
-                            <RadioButton x:Name="ToolArea" Style="{StaticResource Tool}" ToolTip="Gebäude, Felder, Gewässer und Wälder zeichnen und bearbeiten (nur erzeugte Karten)" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Gebäude, Gewässer und Wälder bearbeiten" Checked="OnTool"><app:Icon Data="{StaticResource I.Home}"/></RadioButton>
+                            <RadioButton x:Name="ToolSelect" Style="{StaticResource Tool}" ToolTip="{app:T 'Auswählen und verschieben'}" AutomationProperties.Name="{app:T 'Auswählen und verschieben'}" IsChecked="True" Checked="OnTool"><app:Icon Data="{StaticResource I.Cursor}"/></RadioButton>
+                            <RadioButton x:Name="ToolLabel" Style="{StaticResource Tool}" ToolTip="{app:T 'Beschriftung setzen'}" AutomationProperties.Name="{app:T 'Beschriftung setzen'}" Checked="OnTool"><app:Icon Data="{StaticResource I.Text}"/></RadioButton>
+                            <RadioButton x:Name="ToolSymbol" Style="{StaticResource Tool}" ToolTip="{app:T 'Symbol setzen'}" AutomationProperties.Name="{app:T 'Symbol setzen'}" Checked="OnTool"><app:Icon Data="{StaticResource I.Pin}"/></RadioButton>
+                            <RadioButton x:Name="ToolField" Style="{StaticResource Tool}" ToolTip="{app:T 'Feld bearbeiten'}" AutomationProperties.Name="{app:T 'Feld bearbeiten'}" Checked="OnTool"><app:Icon Data="{StaticResource I.Field}"/></RadioButton>
+                            <RadioButton x:Name="ToolRoad" Style="{StaticResource Tool}" ToolTip="{app:T 'Straße zeichnen'}" AutomationProperties.Name="{app:T 'Straße zeichnen'}" Checked="OnTool"><app:Icon Data="{StaticResource I.Road}"/></RadioButton>
+                            <RadioButton x:Name="ToolRound" Style="{StaticResource Tool}" ToolTip="{app:T 'Kreisverkehr setzen'}" AutomationProperties.Name="{app:T 'Kreisverkehr setzen'}" Checked="OnTool"><app:Icon Data="{StaticResource I.Roundabout}"/></RadioButton>
+                            <RadioButton x:Name="ToolArea" Style="{StaticResource Tool}" ToolTip="{app:T 'Gebäude, Felder, Gewässer und Wälder zeichnen und bearbeiten (nur erzeugte Karten)'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{app:T 'Gebäude, Gewässer und Wälder bearbeiten'}" Checked="OnTool"><app:Icon Data="{StaticResource I.Home}"/></RadioButton>
                             <Border Height="1" Background="{DynamicResource Surface3}" Margin="7,5"/>
-                            <Button x:Name="UndoButton" Style="{StaticResource IconButton}" ToolTip="Rückgängig (Strg+Z)" AutomationProperties.Name="Rückgängig (Strg+Z)" Click="OnUndo"><app:Icon Data="{StaticResource I.Undo}"/></Button>
+                            <Button x:Name="UndoButton" Style="{StaticResource IconButton}" ToolTip="{app:T 'Rückgängig (Strg+Z)'}" AutomationProperties.Name="{app:T 'Rückgängig (Strg+Z)'}" Click="OnUndo"><app:Icon Data="{StaticResource I.Undo}"/></Button>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Float}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14" Padding="12,0" Height="40" IsHitTestVisible="False">
@@ -412,30 +412,30 @@
                     </Border>
                     <Border Style="{StaticResource Float}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="14" Height="40" Padding="3,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource IconButton}" Height="32" Width="32" ToolTip="Verkleinern" AutomationProperties.Name="Verkleinern" Click="OnZoomOut"><app:Icon Data="{StaticResource I.Minus}" Size="16"/></Button>
+                            <Button Style="{StaticResource IconButton}" Height="32" Width="32" ToolTip="{app:T 'Verkleinern'}" AutomationProperties.Name="{app:T 'Verkleinern'}" Click="OnZoomOut"><app:Icon Data="{StaticResource I.Minus}" Size="16"/></Button>
                             <TextBlock x:Name="ZoomText" FontFamily="{StaticResource Mono}" FontSize="11.5" Width="46" TextAlignment="Center" VerticalAlignment="Center" Text="100 %"/>
-                            <Button Style="{StaticResource IconButton}" Height="32" Width="32" ToolTip="Vergrößern" AutomationProperties.Name="Vergrößern" Click="OnZoomIn"><app:Icon Data="{StaticResource I.Plus}" Size="16"/></Button>
-                            <Button Style="{StaticResource IconButton}" Height="32" Width="32" ToolTip="Ganze Karte zeigen" AutomationProperties.Name="Ganze Karte zeigen" Click="OnFit"><app:Icon Data="{StaticResource I.Fit}" Size="16"/></Button>
-                            <Button Style="{StaticResource IconButton}" Height="32" Width="32" ToolTip="Eigenschaften ein- und ausblenden" AutomationProperties.Name="Eigenschaften ein- und ausblenden" Click="OnInspector"><app:Icon Data="{StaticResource I.Panel}" Size="16"/></Button>
+                            <Button Style="{StaticResource IconButton}" Height="32" Width="32" ToolTip="{app:T 'Vergrößern'}" AutomationProperties.Name="{app:T 'Vergrößern'}" Click="OnZoomIn"><app:Icon Data="{StaticResource I.Plus}" Size="16"/></Button>
+                            <Button Style="{StaticResource IconButton}" Height="32" Width="32" ToolTip="{app:T 'Ganze Karte zeigen'}" AutomationProperties.Name="{app:T 'Ganze Karte zeigen'}" Click="OnFit"><app:Icon Data="{StaticResource I.Fit}" Size="16"/></Button>
+                            <Button Style="{StaticResource IconButton}" Height="32" Width="32" ToolTip="{app:T 'Eigenschaften ein- und ausblenden'}" AutomationProperties.Name="{app:T 'Eigenschaften ein- und ausblenden'}" Click="OnInspector"><app:Icon Data="{StaticResource I.Panel}" Size="16"/></Button>
                         </StackPanel>
                     </Border>
                     <Border x:Name="Drawing" Style="{StaticResource Float}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="14" Padding="14,8" Visibility="Collapsed" IsHitTestVisible="False">
                         <StackPanel Orientation="Horizontal">
                             <app:Spinner Width="14" Height="14" Margin="0,0,9,0"/>
-                            <TextBlock Text="Karte wird gezeichnet" FontSize="12"/>
+                            <TextBlock Text="{app:T 'Karte wird gezeichnet'}" FontSize="12"/>
                         </StackPanel>
                     </Border>
 
                     <GridSplitter x:Name="InspectorGrip" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="{DynamicResource Line}" Cursor="SizeWE"
-                                  ResizeBehavior="PreviousAndNext" ToolTip="Breite der Eigenschaften ziehen"/>
+                                  ResizeBehavior="PreviousAndNext" ToolTip="{app:T 'Breite der Eigenschaften ziehen'}"/>
 
                     <Border x:Name="Inspector" Grid.Column="2" Background="{DynamicResource Bg1}">
                         <DockPanel>
                             <Border DockPanel.Dock="Top" Margin="12,12,12,6" Padding="3" CornerRadius="10" Background="{DynamicResource Surface1}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
                                 <UniformGrid Columns="3">
-                                    <RadioButton x:Name="SegSelect" Style="{StaticResource Segment}" Content="Auswahl" GroupName="inspector" IsChecked="True" Checked="OnSegment"/>
-                                    <RadioButton x:Name="SegLayers" Style="{StaticResource Segment}" Content="Ebenen" GroupName="inspector" Checked="OnSegment"/>
-                                    <RadioButton x:Name="SegStyle" Style="{StaticResource Segment}" Content="Stil" GroupName="inspector" Checked="OnSegment"/>
+                                    <RadioButton x:Name="SegSelect" Style="{StaticResource Segment}" Content="{app:T 'Auswahl'}" GroupName="inspector" IsChecked="True" Checked="OnSegment"/>
+                                    <RadioButton x:Name="SegLayers" Style="{StaticResource Segment}" Content="{app:T 'Ebenen'}" GroupName="inspector" Checked="OnSegment"/>
+                                    <RadioButton x:Name="SegStyle" Style="{StaticResource Segment}" Content="{app:T 'Stil'}" GroupName="inspector" Checked="OnSegment"/>
                                 </UniformGrid>
                             </Border>
                             <ScrollViewer x:Name="Side" VerticalScrollBarVisibility="Auto">
@@ -443,25 +443,25 @@
                                     <StackPanel x:Name="SelectionPage" Margin="16,8,16,16">
                                         <TextBlock x:Name="SelectHint" Style="{StaticResource Hint}"/>
                                         <StackPanel x:Name="NewSymbolPanel" Visibility="Collapsed" Margin="0,12,0,0">
-                                            <TextBlock Text="Art des neuen Symbols" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{app:T 'Art des neuen Symbols'}" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                                             <ComboBox x:Name="NewKind"/>
                                         </StackPanel>
                                         <StackPanel x:Name="SymbolPanel" Visibility="Collapsed">
                                             <TextBlock x:Name="SymbolName" FontFamily="{StaticResource Display}" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12"/>
                                             <ComboBox x:Name="Kind" SelectionChanged="OnKind" Margin="0,0,0,12"/>
                                             <StackPanel x:Name="PlaceIconRow" Margin="0,0,0,12">
-                                                <TextBlock Text="Eigenes Symbol" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
+                                                <TextBlock Text="{app:T 'Eigenes Symbol'}" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                                                 <ComboBox x:Name="PlaceIcon" SelectionChanged="OnPlaceIcon"/>
                                             </StackPanel>
-                                            <Button Click="OnNameToLabel"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Text}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Name als Beschriftung" VerticalAlignment="Center"/></StackPanel></Button>
-                                            <Button Click="OnDelete" Style="{StaticResource Ghost}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Trash}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Symbol löschen" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button Click="OnNameToLabel"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Text}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Name als Beschriftung'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button Click="OnDelete" Style="{StaticResource Ghost}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Trash}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Symbol löschen'}" VerticalAlignment="Center"/></StackPanel></Button>
                                         </StackPanel>
                                         <StackPanel x:Name="LabelPanel" Visibility="Collapsed">
-                                            <TextBlock Text="Text (Enter übernimmt)" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{app:T 'Text (Enter übernimmt)'}" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                                             <TextBox x:Name="LabelText" LostFocus="OnLabelText" KeyDown="OnEnter" Margin="0,0,0,14"/>
-                                            <TextBlock Text="Schriftgröße" Foreground="{DynamicResource Muted}"/>
+                                            <TextBlock Text="{app:T 'Schriftgröße'}" Foreground="{DynamicResource Muted}"/>
                                             <Slider x:Name="LabelSize" Minimum="0.5" Maximum="3" ValueChanged="OnSlider" Margin="0,0,0,14"/>
-                                            <Button Click="OnDelete" Style="{StaticResource Ghost}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Trash}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Beschriftung löschen" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button Click="OnDelete" Style="{StaticResource Ghost}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Trash}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Beschriftung löschen'}" VerticalAlignment="Center"/></StackPanel></Button>
                                         </StackPanel>
                                         <StackPanel x:Name="RoadPanel" Visibility="Collapsed">
                                             <TextBlock x:Name="RoadTitle" FontFamily="{StaticResource Display}" FontSize="16" Margin="0,0,0,12"/>
@@ -474,30 +474,30 @@
                                                 <TextBlock x:Name="RoundText" Foreground="{DynamicResource Muted}"/>
                                                 <Slider x:Name="RoundRadius" Minimum="12" Maximum="40" Value="18" ValueChanged="OnRoundRadius" Margin="0,0,0,14"/>
                                             </StackPanel>
-                                            <Button x:Name="RoadFinish" Content="Straße bauen" Click="OnRoadFinish"/>
-                                            <Button x:Name="RoadCancel" Content="Abbrechen" Style="{StaticResource Ghost}" Click="OnRoadCancel"/>
-                                            <Button x:Name="RoadDelete" Content="Löschen" Style="{StaticResource Ghost}" Click="OnRoadDelete"/>
+                                            <Button x:Name="RoadFinish" Content="{app:T 'Straße bauen'}" Click="OnRoadFinish"/>
+                                            <Button x:Name="RoadCancel" Content="{app:T 'Abbrechen'}" Style="{StaticResource Ghost}" Click="OnRoadCancel"/>
+                                            <Button x:Name="RoadDelete" Content="{app:T 'Löschen'}" Style="{StaticResource Ghost}" Click="OnRoadDelete"/>
                                             <TextBlock x:Name="RoadHelp" Style="{StaticResource Hint}" FontSize="12" Margin="0,14,0,0"/>
                                             <TextBlock x:Name="RoadNote" Style="{StaticResource Hint}" FontSize="12" Foreground="{DynamicResource Faint}" Margin="0,10,0,0"/>
                                         </StackPanel>
                                         <StackPanel x:Name="AreaNew" Visibility="Collapsed" Margin="0,14,0,0">
-                                            <TextBlock Style="{StaticResource Label}" Text="Neu zeichnen" Margin="0,0,0,8"/>
+                                            <TextBlock Style="{StaticResource Label}" Text="{app:T 'Neu zeichnen'}" Margin="0,0,0,8"/>
                                             <WrapPanel Margin="0,0,-8,6">
-                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewHouse" Content="Haus" Tag="House" Margin="0,0,8,8" Click="OnDrawKind"/>
-                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewRow" Content="Häuserzeile" Tag="Row" Margin="0,0,8,8" Click="OnDrawKind"/>
-                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewYard" Content="Hof / Betrieb / Shop" Tag="Yard" Margin="0,0,8,8" Click="OnDrawKind"/>
-                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewField" Content="Feld" Tag="Field" Margin="0,0,8,8" Click="OnDrawKind"/>
-                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewWood" Content="Wald" Tag="Wood" Margin="0,0,8,8" Click="OnDrawKind"/>
-                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewLake" Content="See" Tag="Lake" Margin="0,0,8,8" Click="OnDrawKind"/>
-                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewRiver" Content="Bach / Fluss" Tag="River" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewHouse" Content="{app:T 'Haus'}" Tag="House" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewRow" Content="{app:T 'Häuserzeile'}" Tag="Row" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewYard" Content="{app:T 'Hof / Betrieb / Shop'}" Tag="Yard" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewField" Content="{app:T 'Feld'}" Tag="Field" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewWood" Content="{app:T 'Wald'}" Tag="Wood" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewLake" Content="{app:T 'See'}" Tag="Lake" Margin="0,0,8,8" Click="OnDrawKind"/>
+                                                <ToggleButton Style="{StaticResource Pick}" x:Name="NewRiver" Content="{app:T 'Bach / Fluss'}" Tag="River" Margin="0,0,8,8" Click="OnDrawKind"/>
                                             </WrapPanel>
-                                            <ComboBox x:Name="YardBox" SelectionChanged="OnYardKind" Visibility="Collapsed" Margin="0,0,0,12" AutomationProperties.Name="Art des Platzes"/>
+                                            <ComboBox x:Name="YardBox" SelectionChanged="OnYardKind" Visibility="Collapsed" Margin="0,0,0,12" AutomationProperties.Name="{app:T 'Art des Platzes'}"/>
                                             <StackPanel x:Name="RowOptions" Visibility="Collapsed">
-                                                <TextBlock x:Name="RowSpacingText" Text="Abstand der Häuser: 18 m" Foreground="{DynamicResource Muted}"/>
+                                                <TextBlock x:Name="RowSpacingText" Text="{app:T 'Abstand der Häuser: 18 m'}" Foreground="{DynamicResource Muted}"/>
                                                 <Slider x:Name="RowSpacing" Minimum="12" Maximum="50" Value="18" ValueChanged="OnRowSpacing" Margin="0,0,0,14"/>
                                             </StackPanel>
-                                            <Button x:Name="ShapeFinish" Content="Fertig" Click="OnShapeFinish"/>
-                                            <Button x:Name="ShapeCancel" Content="Abbrechen" Style="{StaticResource Ghost}" Click="OnShapeCancel"/>
+                                            <Button x:Name="ShapeFinish" Content="{app:T 'Fertig'}" Click="OnShapeFinish"/>
+                                            <Button x:Name="ShapeCancel" Content="{app:T 'Abbrechen'}" Style="{StaticResource Ghost}" Click="OnShapeCancel"/>
                                             <TextBlock x:Name="ShapeHelp" Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0"/>
                                         </StackPanel>
                                         <StackPanel x:Name="AreaPanel" Visibility="Collapsed">
@@ -521,68 +521,68 @@
                                                 <TextBlock x:Name="AreaRiverText" Foreground="{DynamicResource Muted}"/>
                                                 <Slider x:Name="AreaRiver" Minimum="1" Maximum="40" ValueChanged="OnAreaSlider" Margin="0,0,0,14"/>
                                             </StackPanel>
-                                            <Button x:Name="AreaReset" Content="Original wiederherstellen" Style="{StaticResource Ghost}" Click="OnAreaReset"/>
-                                            <Button x:Name="AreaDelete" Content="Löschen" Style="{StaticResource Ghost}" Click="OnAreaDelete"/>
-                                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,14,0,0" Text="Ziehen verschiebt. Weiße Punkte ziehen ändert die Form, ein Klick auf die Linie setzt einen Punkt dazu, Rechtsklick auf einen Punkt entfernt ihn. Entf löscht, Strg+Z nimmt zurück."/>
+                                            <Button x:Name="AreaReset" Content="{app:T 'Original wiederherstellen'}" Style="{StaticResource Ghost}" Click="OnAreaReset"/>
+                                            <Button x:Name="AreaDelete" Content="{app:T 'Löschen'}" Style="{StaticResource Ghost}" Click="OnAreaDelete"/>
+                                            <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,14,0,0" Text="{app:T 'Ziehen verschiebt. Weiße Punkte ziehen ändert die Form, ein Klick auf die Linie setzt einen Punkt dazu, Rechtsklick auf einen Punkt entfernt ihn. Entf löscht, Strg+Z nimmt zurück.'}"/>
                                         </StackPanel>
                                         <StackPanel x:Name="FieldPanel" Visibility="Collapsed">
                                             <TextBlock x:Name="FieldTitle" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,0,0,12"/>
-                                            <TextBlock Text="Angezeigte Nummer (Enter übernimmt)" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{app:T 'Angezeigte Nummer (Enter übernimmt)'}" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                                             <TextBox x:Name="FieldNumber" LostFocus="OnFieldNumber" KeyDown="OnEnter" Margin="0,0,0,14"/>
-                                            <CheckBox x:Name="FieldHidden" Content="Feld ausblenden" Click="OnFieldHidden" Margin="0"/>
+                                            <CheckBox x:Name="FieldHidden" Content="{app:T 'Feld ausblenden'}" Click="OnFieldHidden" Margin="0"/>
                                         </StackPanel>
-                                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Foreground="{DynamicResource Faint}" Margin="0,22,0,0" Text="Rechtsklick auf die Karte öffnet das Kontextmenü."/>
+                                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Foreground="{DynamicResource Faint}" Margin="0,22,0,0" Text="{app:T 'Rechtsklick auf die Karte öffnet das Kontextmenü.'}"/>
                                     </StackPanel>
                                     <StackPanel x:Name="LayersPage" Margin="16,8,16,16" Visibility="Collapsed">
                                         <StackPanel x:Name="LayerList"/>
-                                        <CheckBox x:Name="Symbols" Content="Symbole der Orte" Click="OnOption"/>
-                                        <CheckBox x:Name="Numbers" Content="Feldnummern" Click="OnOption"/>
-                                        <CheckBox x:Name="Borders" Content="Grundstücksgrenzen" Click="OnOption"/>
-                                        <CheckBox x:Name="Textures" Content="Echte Texturen (Straßen, Wege, Höfe)" Click="OnTextures"/>
-                                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0" Text="Ebenen und Beschriftungen gelten auch im Export. Symbole und Feldnummern nur, wenn du sie dort einschaltest."/>
+                                        <CheckBox x:Name="Symbols" Content="{app:T 'Symbole der Orte'}" Click="OnOption"/>
+                                        <CheckBox x:Name="Numbers" Content="{app:T 'Feldnummern'}" Click="OnOption"/>
+                                        <CheckBox x:Name="Borders" Content="{app:T 'Grundstücksgrenzen'}" Click="OnOption"/>
+                                        <CheckBox x:Name="Textures" Content="{app:T 'Echte Texturen (Straßen, Wege, Höfe)'}" Click="OnTextures"/>
+                                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0" Text="{app:T 'Ebenen und Beschriftungen gelten auch im Export. Symbole und Feldnummern nur, wenn du sie dort einschaltest.'}"/>
                                     </StackPanel>
                                     <StackPanel x:Name="StylePage" Margin="0,8,0,16" Visibility="Collapsed">
                                         <StackPanel Margin="16,0,16,12">
-                                            <TextBlock Style="{StaticResource Label}" Text="Kartenstil"/>
+                                            <TextBlock Style="{StaticResource Label}" Text="{app:T 'Kartenstil'}"/>
                                             <ComboBox x:Name="Styles" SelectionChanged="OnStyle" Margin="0,0,0,10"/>
                                             <WrapPanel Margin="0,0,-8,-8">
-                                                <Button Content="Eigene Datei" Click="OnStyleFile"/>
-                                                <Button Content="Neue Vorlage" Click="OnStyleTemplate"/>
-                                                <Button Content="Neu laden" Style="{StaticResource Ghost}" Click="OnReload"/>
+                                                <Button Content="{app:T 'Eigene Datei'}" Click="OnStyleFile"/>
+                                                <Button Content="{app:T 'Neue Vorlage'}" Click="OnStyleTemplate"/>
+                                                <Button Content="{app:T 'Neu laden'}" Style="{StaticResource Ghost}" Click="OnReload"/>
                                             </WrapPanel>
                                         </StackPanel>
-                                        <Expander Header="Eigene Texturen" x:Name="TextureSection" IsExpanded="False">
+                                        <Expander Header="{app:T 'Eigene Texturen'}" x:Name="TextureSection" IsExpanded="False">
                                             <StackPanel>
-                                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,10" Text="Am besten eine nahtlos kachelbare Textur. Die Atlas-Texturen des Spiels mit Markierungen eignen sich nicht."/>
-                                                <TextBlock Text="Straßen" Foreground="{DynamicResource Muted}"/>
+                                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,10" Text="{app:T 'Am besten eine nahtlos kachelbare Textur. Die Atlas-Texturen des Spiels mit Markierungen eignen sich nicht.'}"/>
+                                                <TextBlock Text="{app:T 'Straßen'}" Foreground="{DynamicResource Muted}"/>
                                                 <TextBlock x:Name="RoadTextureName" TextTrimming="CharacterEllipsis" Margin="0,2,0,6"/>
                                                 <WrapPanel Margin="0,0,-8,0">
-                                                    <Button Content="Datei wählen" Tag="road" Click="OnTextureFile"/>
-                                                    <Button x:Name="RoadTextureClear" Content="Entfernen" Tag="road" Style="{StaticResource Ghost}" Click="OnTextureClear"/>
+                                                    <Button Content="{app:T 'Datei wählen'}" Tag="road" Click="OnTextureFile"/>
+                                                    <Button x:Name="RoadTextureClear" Content="{app:T 'Entfernen'}" Tag="road" Style="{StaticResource Ghost}" Click="OnTextureClear"/>
                                                 </WrapPanel>
-                                                <Slider x:Name="RoadTextureMetres" Minimum="2" Maximum="40" ValueChanged="OnSlider" AutomationProperties.Name="Kachelgröße Straßen" Margin="0,0,0,12"/>
-                                                <TextBlock Text="Feldwege" Foreground="{DynamicResource Muted}"/>
+                                                <Slider x:Name="RoadTextureMetres" Minimum="2" Maximum="40" ValueChanged="OnSlider" AutomationProperties.Name="{app:T 'Kachelgröße Straßen'}" Margin="0,0,0,12"/>
+                                                <TextBlock Text="{app:T 'Feldwege'}" Foreground="{DynamicResource Muted}"/>
                                                 <TextBlock x:Name="TrackTextureName" TextTrimming="CharacterEllipsis" Margin="0,2,0,6"/>
                                                 <WrapPanel Margin="0,0,-8,0">
-                                                    <Button Content="Datei wählen" Tag="track" Click="OnTextureFile"/>
-                                                    <Button x:Name="TrackTextureClear" Content="Entfernen" Tag="track" Style="{StaticResource Ghost}" Click="OnTextureClear"/>
+                                                    <Button Content="{app:T 'Datei wählen'}" Tag="track" Click="OnTextureFile"/>
+                                                    <Button x:Name="TrackTextureClear" Content="{app:T 'Entfernen'}" Tag="track" Style="{StaticResource Ghost}" Click="OnTextureClear"/>
                                                 </WrapPanel>
-                                                <Slider x:Name="TrackTextureMetres" Minimum="2" Maximum="40" ValueChanged="OnSlider" AutomationProperties.Name="Kachelgröße Feldwege"/>
+                                                <Slider x:Name="TrackTextureMetres" Minimum="2" Maximum="40" ValueChanged="OnSlider" AutomationProperties.Name="{app:T 'Kachelgröße Feldwege'}"/>
                                             </StackPanel>
                                         </Expander>
-                                        <Expander Header="Farben" x:Name="ColorSection">
+                                        <Expander Header="{app:T 'Farben'}" x:Name="ColorSection">
                                             <StackPanel>
                                                 <StackPanel x:Name="ColorList"/>
-                                                <Button Content="Farben zurücksetzen" Style="{StaticResource Ghost}" Click="OnResetColors" Margin="0,6,0,0"/>
+                                                <Button Content="{app:T 'Farben zurücksetzen'}" Style="{StaticResource Ghost}" Click="OnResetColors" Margin="0,6,0,0"/>
                                             </StackPanel>
                                         </Expander>
-                                        <Expander Header="Größen, Linien, Schrift" x:Name="SizeSection" IsExpanded="False">
+                                        <Expander Header="{app:T 'Größen, Linien, Schrift'}" x:Name="SizeSection" IsExpanded="False">
                                             <StackPanel>
-                                                <TextBlock Text="Symbole" Foreground="{DynamicResource Muted}"/><Slider x:Name="SymbolSize" Minimum="0.5" Maximum="2.5" ValueChanged="OnSlider" Margin="0,0,0,10"/>
-                                                <TextBlock Text="Feldnummern" Foreground="{DynamicResource Muted}"/><Slider x:Name="NumberSize" Minimum="0.5" Maximum="2.5" ValueChanged="OnSlider" Margin="0,0,0,10"/>
-                                                <TextBlock Text="Straßenrand" Foreground="{DynamicResource Muted}"/><Slider x:Name="RoadLine" Minimum="0" Maximum="3" ValueChanged="OnSlider" Margin="0,0,0,10"/>
-                                                <TextBlock Text="Feldrand" Foreground="{DynamicResource Muted}"/><Slider x:Name="FieldLine" Minimum="0" Maximum="3" ValueChanged="OnSlider" Margin="0,0,0,10"/>
-                                                <TextBlock Text="Schriftart auf der Karte" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
+                                                <TextBlock Text="{app:T 'Symbole'}" Foreground="{DynamicResource Muted}"/><Slider x:Name="SymbolSize" Minimum="0.5" Maximum="2.5" ValueChanged="OnSlider" Margin="0,0,0,10"/>
+                                                <TextBlock Text="{app:T 'Feldnummern'}" Foreground="{DynamicResource Muted}"/><Slider x:Name="NumberSize" Minimum="0.5" Maximum="2.5" ValueChanged="OnSlider" Margin="0,0,0,10"/>
+                                                <TextBlock Text="{app:T 'Straßenrand'}" Foreground="{DynamicResource Muted}"/><Slider x:Name="RoadLine" Minimum="0" Maximum="3" ValueChanged="OnSlider" Margin="0,0,0,10"/>
+                                                <TextBlock Text="{app:T 'Feldrand'}" Foreground="{DynamicResource Muted}"/><Slider x:Name="FieldLine" Minimum="0" Maximum="3" ValueChanged="OnSlider" Margin="0,0,0,10"/>
+                                                <TextBlock Text="{app:T 'Schriftart auf der Karte'}" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                                                 <ComboBox x:Name="Fonts" SelectionChanged="OnFont"/>
                                             </StackPanel>
                                         </Expander>
@@ -595,18 +595,18 @@
             </TabItem>
 
             <!-- ============ export ============ -->
-            <TabItem x:Name="PageTerrain" Uid="" Header="Gelände" Tag="{StaticResource I.Terrain}" ToolTip="Gelände" AutomationProperties.Name="Gelände" Style="{StaticResource NavItem}">
+            <TabItem x:Name="PageTerrain" Uid="" Header="{app:T 'Gelände'}" Tag="{StaticResource I.Terrain}" ToolTip="{app:T 'Gelände'}" AutomationProperties.Name="{app:T 'Gelände'}" Style="{StaticResource NavItem}">
                 <Grid>
                     <TextBlock x:Name="TerrainEmpty" Style="{StaticResource Hint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Grid x:Name="TerrainContent">
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="352"/></Grid.ColumnDefinitions>
                         <DockPanel Margin="24,20,12,16">
                             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                                <TextBlock Style="{StaticResource PageTitle}" Text="Gelände"/>
-                                <TextBlock Style="{StaticResource Lead}" Text="Alles hier stammt aus dem Höhenmodell. Zieh eine Linie auf der Karte für ein Höhenprofil."/>
-                                <Button x:Name="View3DTerrain" Content="3D-Ansicht öffnen" Click="On3DView" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Gelände'}"/>
+                                <TextBlock Style="{StaticResource Lead}" Text="{app:T 'Alles hier stammt aus dem Höhenmodell. Zieh eine Linie auf der Karte für ein Höhenprofil.'}"/>
+                                <Button x:Name="View3DTerrain" Content="{app:T '3D-Ansicht öffnen'}" Click="On3DView" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                             </StackPanel>
-                            <TextBlock x:Name="TerrainReadout" DockPanel.Dock="Bottom" Margin="0,10,0,0" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Text="Zeig auf die Karte, um Höhe und Steigung zu lesen."/>
+                            <TextBlock x:Name="TerrainReadout" DockPanel.Dock="Bottom" Margin="0,10,0,0" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Text="{app:T 'Zeig auf die Karte, um Höhe und Steigung zu lesen.'}"/>
                             <Grid>
                                 <Viewbox Stretch="Uniform">
                                     <Grid x:Name="TerrainBoard" Width="1000" Height="1000" Cursor="Cross" Background="Transparent" MouseLeftButtonDown="OnTerrainDown" MouseMove="OnTerrainMove" MouseLeftButtonUp="OnTerrainUp" MouseLeave="OnTerrainLeave">
@@ -615,28 +615,28 @@
                                         <Canvas x:Name="TerrainLines" IsHitTestVisible="False"/>
                                     </Grid>
                                 </Viewbox>
-                                <TextBlock x:Name="TerrainWait" Text="Wird gezeichnet …" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8" Padding="10,4" Background="{DynamicResource Surface2}" Visibility="Collapsed"/>
+                                <TextBlock x:Name="TerrainWait" Text="{app:T 'Wird gezeichnet …'}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8" Padding="10,4" Background="{DynamicResource Surface2}" Visibility="Collapsed"/>
                             </Grid>
                         </DockPanel>
                         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="0,20,16,16">
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Label}" Text="Darstellung"/>
-                                        <ComboBox x:Name="TerrainModes" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="Höhen"/><ComboBoxItem Content="Steigung"/><ComboBoxItem Content="Täler und Kuppen"/></ComboBox>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Darstellung'}"/>
+                                        <ComboBox x:Name="TerrainModes" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="{app:T 'Höhen'}"/><ComboBoxItem Content="{app:T 'Steigung'}"/><ComboBoxItem Content="{app:T 'Täler und Kuppen'}"/></ComboBox>
                                         <StackPanel x:Name="TerrainScaleBox">
-                                            <TextBlock Style="{StaticResource Label}" Text="Farbskala"/>
-                                            <ComboBox x:Name="TerrainScales" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="Landschaft"/><ComboBoxItem Content="Graustufen"/><ComboBoxItem Content="Blau bis Rot"/></ComboBox>
+                                            <TextBlock Style="{StaticResource Label}" Text="{app:T 'Farbskala'}"/>
+                                            <ComboBox x:Name="TerrainScales" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="{app:T 'Landschaft'}"/><ComboBoxItem Content="{app:T 'Graustufen'}"/><ComboBoxItem Content="{app:T 'Blau bis Rot'}"/></ComboBox>
                                         </StackPanel>
-                                        <TextBlock Style="{StaticResource Label}" Text="Höhenlinien"/>
-                                        <ComboBox x:Name="TerrainContours" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="Automatisch"/><ComboBoxItem Content="Keine"/><ComboBoxItem Content="alle 1 m"/><ComboBoxItem Content="alle 2 m"/><ComboBoxItem Content="alle 5 m"/><ComboBoxItem Content="alle 10 m"/></ComboBox>
-                                        <CheckBox x:Name="TerrainShade" IsChecked="True" Content="Schattierung" Click="OnTerrainChoice"/>
-                                        <CheckBox x:Name="TerrainOverlay" Content="Karte durchscheinen lassen" Click="OnTerrainUnder"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Höhenlinien'}"/>
+                                        <ComboBox x:Name="TerrainContours" SelectedIndex="0" SelectionChanged="OnTerrainChoice" Margin="0,0,0,10"><ComboBoxItem Content="{app:T 'Automatisch'}"/><ComboBoxItem Content="{app:T 'Keine'}"/><ComboBoxItem Content="{app:T 'alle 1 m'}"/><ComboBoxItem Content="{app:T 'alle 2 m'}"/><ComboBoxItem Content="{app:T 'alle 5 m'}"/><ComboBoxItem Content="{app:T 'alle 10 m'}"/></ComboBox>
+                                        <CheckBox x:Name="TerrainShade" IsChecked="True" Content="{app:T 'Schattierung'}" Click="OnTerrainChoice"/>
+                                        <CheckBox x:Name="TerrainOverlay" Content="{app:T 'Karte durchscheinen lassen'}" Click="OnTerrainUnder"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Legende"/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Legende'}"/>
                                         <ItemsControl x:Name="TerrainLegend">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -652,8 +652,8 @@
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Höhenprofil"/>
-                                        <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Text="Drück auf der Karte am Anfang (A), zieh bis zum Ende (B) und lass los."/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Höhenprofil'}"/>
+                                        <TextBlock x:Name="ProfileHint" Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Text="{app:T 'Drück auf der Karte am Anfang (A), zieh bis zum Ende (B) und lass los.'}"/>
                                         <StackPanel x:Name="ProfileBox" Visibility="Collapsed">
                                             <TextBlock x:Name="ProfileTop" FontSize="11" Foreground="{DynamicResource Faint}"/>
                                             <Canvas x:Name="ProfileChart" Width="292" Height="110" HorizontalAlignment="Left" ClipToBounds="True"/>
@@ -662,24 +662,24 @@
                                                 <TextBlock x:Name="ProfileBottom" FontSize="11" Foreground="{DynamicResource Faint}"/>
                                             </DockPanel>
                                             <TextBlock x:Name="ProfileFacts" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
-                                            <Button Content="Linie löschen" Style="{StaticResource Ghost}" Click="OnClearProfile" HorizontalAlignment="Left"/>
+                                            <Button Content="{app:T 'Linie löschen'}" Style="{StaticResource Ghost}" Click="OnClearProfile" HorizontalAlignment="Left"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
-                                <Button Click="OnSaveTerrain" HorizontalAlignment="Stretch"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Ansicht als Bild speichern" VerticalAlignment="Center"/></StackPanel></Button>
+                                <Button Click="OnSaveTerrain" HorizontalAlignment="Stretch"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Ansicht als Bild speichern'}" VerticalAlignment="Center"/></StackPanel></Button>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
                 </Grid>
             </TabItem>
-            <TabItem x:Name="PageStatistics" Uid="" Header="Statistik" Tag="{StaticResource I.Chart}" ToolTip="Statistik" AutomationProperties.Name="Statistik" Style="{StaticResource NavItem}">
+            <TabItem x:Name="PageStatistics" Uid="" Header="{app:T 'Statistik'}" Tag="{StaticResource I.Chart}" ToolTip="{app:T 'Statistik'}" AutomationProperties.Name="{app:T 'Statistik'}" Style="{StaticResource NavItem}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="32,24,32,16" MaxWidth="1180">
                         <StackPanel Margin="0,0,0,20">
-                            <TextBlock Style="{StaticResource PageTitle}" Text="Statistik"/>
-                            <TextBlock Style="{StaticResource Lead}" Text="Zahlen zu deiner Karte, mit Herkunft. Was die Daten nicht hergeben, steht als unbekannt da."/>
+                            <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Statistik'}"/>
+                            <TextBlock Style="{StaticResource Lead}" Text="{app:T 'Zahlen zu deiner Karte, mit Herkunft. Was die Daten nicht hergeben, steht als unbekannt da.'}"/>
                         </StackPanel>
-                        <TextBlock x:Name="StatisticEmpty" Style="{StaticResource Hint}" Text="Öffne zuerst eine Map oder ein Projekt." Visibility="Collapsed"/>
+                        <TextBlock x:Name="StatisticEmpty" Style="{StaticResource Hint}" Text="{app:T 'Öffne zuerst eine Map oder ein Projekt.'}" Visibility="Collapsed"/>
                         <ItemsControl x:Name="StatisticCards">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Margin="0,0,-16,0"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
@@ -709,14 +709,14 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem x:Name="PageQuality" Uid="" Header="Qualität" Tag="{StaticResource I.Shield}" ToolTip="Qualität" AutomationProperties.Name="Qualität" Style="{StaticResource NavItem}">
+            <TabItem x:Name="PageQuality" Uid="" Header="{app:T 'Qualität'}" Tag="{StaticResource I.Shield}" ToolTip="{app:T 'Qualität'}" AutomationProperties.Name="{app:T 'Qualität'}" Style="{StaticResource NavItem}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="32,24,32,16" MaxWidth="1180">
                         <DockPanel Margin="0,0,0,20">
-                            <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Click="OnCheckAgain"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Neu prüfen" VerticalAlignment="Center"/></StackPanel></Button>
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Click="OnCheckAgain"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Refresh}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Neu prüfen'}" VerticalAlignment="Center"/></StackPanel></Button>
                             <StackPanel>
-                                <TextBlock Style="{StaticResource PageTitle}" Text="Qualität"/>
-                                <TextBlock Style="{StaticResource Lead}" Text="Mögliche Fehler in deiner Karte, jeweils mit Begründung."/>
+                                <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Qualität'}"/>
+                                <TextBlock Style="{StaticResource Lead}" Text="{app:T 'Mögliche Fehler in deiner Karte, jeweils mit Begründung.'}"/>
                             </StackPanel>
                         </DockPanel>
                         <TextBlock x:Name="CheckSummary" Style="{StaticResource Heading}"/>
@@ -725,9 +725,9 @@
                                 <DataTemplate>
                                     <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
                                         <DockPanel>
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Auf der Karte zeigen" Click="OnShowFinding" Visibility="{Binding Show}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Ablehnen" ToolTip="Diesen Fund nicht mehr anzeigen" Click="OnIgnoreWay" Visibility="{Binding Dismissable}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                            <Button DockPanel.Dock="Right" Content="{Binding FixText}" ToolTip="Vorschlag übernehmen (mit Rückgängig widerrufbar)" Click="OnMendWay" Visibility="{Binding Mendable}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="{app:T 'Auf der Karte zeigen'}" Click="OnShowFinding" Visibility="{Binding Show}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="{app:T 'Ablehnen'}" ToolTip="{app:T 'Diesen Fund nicht mehr anzeigen'}" Click="OnIgnoreWay" Visibility="{Binding Dismissable}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <Button DockPanel.Dock="Right" Content="{Binding FixText}" ToolTip="{app:T 'Vorschlag übernehmen (mit Rückgängig widerrufbar)'}" Click="OnMendWay" Visibility="{Binding Mendable}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                                             <Ellipse Width="10" Height="10" Fill="{Binding Dot}" VerticalAlignment="Top" Margin="0,5,14,0"/>
                                             <StackPanel>
                                                 <TextBlock TextWrapping="Wrap"><Run Text="{Binding Kind, Mode=OneWay}" Foreground="{Binding Dot}"/><Run Text=" · " Foreground="{DynamicResource Faint}"/><Run Text="{Binding Title, Mode=OneWay}"/></TextBlock>
@@ -741,25 +741,25 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem x:Name="PageVersions" Uid="" Header="Versionen" Tag="{StaticResource I.History}" ToolTip="Versionen" AutomationProperties.Name="Versionen" Style="{StaticResource NavItem}">
+            <TabItem x:Name="PageVersions" Uid="" Header="{app:T 'Versionen'}" Tag="{StaticResource I.History}" ToolTip="{app:T 'Versionen'}" AutomationProperties.Name="{app:T 'Versionen'}" Style="{StaticResource NavItem}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="32,24,32,16" MaxWidth="1180">
                         <StackPanel Margin="0,0,0,20">
-                            <TextBlock Style="{StaticResource PageTitle}" Text="Versionen"/>
-                            <TextBlock Style="{StaticResource Lead}" Text="Halte Stände fest und hol sie zurück: Stil, Ebenen und deine Änderungen. Die Map selbst gehört nicht dazu."/>
+                            <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Versionen'}"/>
+                            <TextBlock Style="{StaticResource Lead}" Text="{app:T 'Halte Stände fest und hol sie zurück: Stil, Ebenen und deine Änderungen. Die Map selbst gehört nicht dazu.'}"/>
                         </StackPanel>
-                        <TextBlock x:Name="VersionEmpty" Style="{StaticResource Hint}" Text="Öffne zuerst eine Map oder ein Projekt."/>
+                        <TextBlock x:Name="VersionEmpty" Style="{StaticResource Hint}" Text="{app:T 'Öffne zuerst eine Map oder ein Projekt.'}"/>
                         <Grid x:Name="VersionContent">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
                             <StackPanel>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Label}" Text="Name (freiwillig)"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Name (freiwillig)'}"/>
                                         <TextBox x:Name="VersionName" Margin="0,0,0,10" MaxLength="80"/>
-                                        <Button Click="OnCreateVersion" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Save}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Jetzigen Stand speichern" VerticalAlignment="Center"/></StackPanel></Button>
+                                        <Button Click="OnCreateVersion" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Save}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Jetzigen Stand speichern'}" VerticalAlignment="Center"/></StackPanel></Button>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock x:Name="NoVersions" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="Noch keine Version. Beim ersten Ändern nach dem Öffnen wird der Stand davor von selbst gesichert."/>
+                                <TextBlock x:Name="NoVersions" Style="{StaticResource Hint}" TextWrapping="Wrap" Text="{app:T 'Noch keine Version. Beim ersten Ändern nach dem Öffnen wird der Stand davor von selbst gesichert.'}"/>
                                 <ItemsControl x:Name="VersionList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -770,9 +770,9 @@
                                                         <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
                                                         <TextBlock Text="{Binding Line}" FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,2,0,6"/>
                                                         <WrapPanel>
-                                                            <Button Style="{StaticResource Ghost}" Content="Vergleichen" Click="OnCompareVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
-                                                            <Button Style="{StaticResource Ghost}" Content="Zurückholen" Click="OnRestoreVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
-                                                            <Button Style="{StaticResource Ghost}" Content="Löschen" Click="OnDeleteVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
+                                                            <Button Style="{StaticResource Ghost}" Content="{app:T 'Vergleichen'}" Click="OnCompareVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
+                                                            <Button Style="{StaticResource Ghost}" Content="{app:T 'Zurückholen'}" Click="OnRestoreVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
+                                                            <Button Style="{StaticResource Ghost}" Content="{app:T 'Löschen'}" Click="OnDeleteVersion" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0"/>
                                                         </WrapPanel>
                                                     </StackPanel>
                                                 </DockPanel>
@@ -786,16 +786,16 @@
                                     <TextBlock x:Name="CompareTitle" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
                                     <Grid Margin="0,0,0,14">
                                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                        <StackPanel><TextBlock Style="{StaticResource Label}" Text="Damals"/><Image x:Name="CompareBefore"/></StackPanel>
-                                        <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="Jetzt"/><Image x:Name="CompareAfter"/></StackPanel>
+                                        <StackPanel><TextBlock Style="{StaticResource Label}" Text="{app:T 'Damals'}"/><Image x:Name="CompareBefore"/></StackPanel>
+                                        <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="{app:T 'Jetzt'}"/><Image x:Name="CompareAfter"/></StackPanel>
                                     </Grid>
-                                    <TextBlock Style="{StaticResource Label}" Text="Geändert seither"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Geändert seither'}"/>
                                     <ItemsControl x:Name="CompareChanges" Margin="0,4,0,14">
                                         <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Margin="0,2"/></DataTemplate></ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Style="{StaticResource Label}" Text="Name dieser Version"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Name dieser Version'}"/>
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="Umbenennen" Click="OnRenameVersion" Margin="8,0,0,0"/>
+                                        <Button DockPanel.Dock="Right" Content="{app:T 'Umbenennen'}" Click="OnRenameVersion" Margin="8,0,0,0"/>
                                         <TextBox x:Name="CompareName" MaxLength="80"/>
                                     </DockPanel>
                                 </StackPanel>
@@ -804,20 +804,20 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem x:Name="PageLibrary" Uid="" Header="Symbole &amp; Vorlagen" Tag="{StaticResource I.Palette}" ToolTip="Symbole und Vorlagen" AutomationProperties.Name="Symbole und Vorlagen" Style="{StaticResource NavItem}">
+            <TabItem x:Name="PageLibrary" Uid="" Header="{app:T 'Symbole &amp; Vorlagen'}" Tag="{StaticResource I.Palette}" ToolTip="{app:T 'Symbole und Vorlagen'}" AutomationProperties.Name="{app:T 'Symbole und Vorlagen'}" Style="{StaticResource NavItem}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="32,24,32,16" MaxWidth="1180">
                         <StackPanel Margin="0,0,0,20">
-                            <TextBlock Style="{StaticResource PageTitle}" Text="Symbole &amp; Vorlagen"/>
-                            <TextBlock Style="{StaticResource Lead}" Text="Eigene Kartensymbole und Stil-Pakete zum Weitergeben. Alles bleibt auf deinem Rechner."/>
+                            <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Symbole &amp; Vorlagen'}"/>
+                            <TextBlock Style="{StaticResource Lead}" Text="{app:T 'Eigene Kartensymbole und Stil-Pakete zum Weitergeben. Alles bleibt auf deinem Rechner.'}"/>
                         </StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <StackPanel>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Eigene Symbole"/>
-                                        <TextBlock x:Name="NoIcons" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,10" Text="Noch keine. Am besten eignen sich quadratische PNG-Bilder mit durchsichtigem Hintergrund."/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Eigene Symbole'}"/>
+                                        <TextBlock x:Name="NoIcons" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,10" Text="{app:T 'Noch keine. Am besten eignen sich quadratische PNG-Bilder mit durchsichtigem Hintergrund.'}"/>
                                         <ListBox x:Name="IconList" SelectionChanged="OnIconPicked" Background="Transparent" BorderThickness="0" MaxHeight="260" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,10">
                                             <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
                                             <ListBox.ItemTemplate>
@@ -830,7 +830,7 @@
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>
                                         </ListBox>
-                                        <Button Content="Bild importieren" Click="OnImportIcons" HorizontalAlignment="Left" Margin="0"/>
+                                        <Button Content="{app:T 'Bild importieren'}" Click="OnImportIcons" HorizontalAlignment="Left" Margin="0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border x:Name="IconEditor" Style="{StaticResource Card}" Visibility="Collapsed">
@@ -838,23 +838,23 @@
                                         <DockPanel Margin="0,0,0,10">
                                             <Image x:Name="IconPreview" DockPanel.Dock="Right" Width="72" Height="72" Margin="12,0,0,0" VerticalAlignment="Top"/>
                                             <StackPanel>
-                                                <TextBlock Style="{StaticResource Label}" Text="Name"/>
+                                                <TextBlock Style="{StaticResource Label}" Text="{app:T 'Name'}"/>
                                                 <TextBox x:Name="IconName" LostFocus="OnIconChanged" MaxLength="60" Margin="0,0,0,8"/>
-                                                <TextBlock Style="{StaticResource Label}" Text="Gruppe"/>
+                                                <TextBlock Style="{StaticResource Label}" Text="{app:T 'Gruppe'}"/>
                                                 <TextBox x:Name="IconCategory" LostFocus="OnIconChanged" MaxLength="40"/>
                                             </StackPanel>
                                         </DockPanel>
-                                        <TextBlock Style="{StaticResource Label}" Text="Größe"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Größe'}"/>
                                         <Slider x:Name="IconScale" Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="OnIconChanged" Margin="0,0,0,8"/>
-                                        <TextBlock Style="{StaticResource Label}" Text="Scheibe dahinter"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Scheibe dahinter'}"/>
                                         <ComboBox x:Name="IconColor" SelectionChanged="OnIconChanged" Margin="0,0,0,8"/>
-                                        <CheckBox x:Name="IconWhite" Content="Bild weiß einfärben" Click="OnIconChanged" Margin="0,0,0,12"/>
-                                        <TextBlock Style="{StaticResource Label}" Text="Allen Standorten einer Art geben"/>
+                                        <CheckBox x:Name="IconWhite" Content="{app:T 'Bild weiß einfärben'}" Click="OnIconChanged" Margin="0,0,0,12"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Allen Standorten einer Art geben'}"/>
                                         <ComboBox x:Name="IconKind" Margin="0,0,0,8"/>
                                         <WrapPanel>
-                                            <Button x:Name="IconAssign" Content="Zuweisen" Click="OnAssignKind"/>
-                                            <Button x:Name="IconUnassign" Content="Aufheben" Style="{StaticResource Ghost}" Click="OnUnassignKind"/>
-                                            <Button Content="Symbol löschen" Style="{StaticResource Ghost}" Click="OnDeleteIcon"/>
+                                            <Button x:Name="IconAssign" Content="{app:T 'Zuweisen'}" Click="OnAssignKind"/>
+                                            <Button x:Name="IconUnassign" Content="{app:T 'Aufheben'}" Style="{StaticResource Ghost}" Click="OnUnassignKind"/>
+                                            <Button Content="{app:T 'Symbol löschen'}" Style="{StaticResource Ghost}" Click="OnDeleteIcon"/>
                                         </WrapPanel>
                                         <TextBlock x:Name="IconUse" Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                     </StackPanel>
@@ -863,8 +863,8 @@
                             <StackPanel Grid.Column="2">
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Meine Vorlagen"/>
-                                        <TextBlock x:Name="NoTemplates" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,10" Text="Noch keine. Lies ein Paket ein, das du bekommen oder selbst gespeichert hast."/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Meine Vorlagen'}"/>
+                                        <TextBlock x:Name="NoTemplates" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,10" Text="{app:T 'Noch keine. Lies ein Paket ein, das du bekommen oder selbst gespeichert hast.'}"/>
                                         <ItemsControl x:Name="TemplateList" Margin="0,0,0,6">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -875,15 +875,15 @@
                                                             <TextBlock Text="{Binding Line}" FontSize="11" Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                                             <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                                                             <WrapPanel Margin="0,4,0,0">
-                                                                <Button Style="{StaticResource Ghost}" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0" Content="Anwenden" Click="OnApplyTemplate"/>
-                                                                <Button Style="{StaticResource Ghost}" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0" Content="Löschen" Click="OnDeleteTemplate"/>
+                                                                <Button Style="{StaticResource Ghost}" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0" Content="{app:T 'Anwenden'}" Click="OnApplyTemplate"/>
+                                                                <Button Style="{StaticResource Ghost}" Padding="8,3" MinHeight="0" Height="28" Margin="0,0,2,0" Content="{app:T 'Löschen'}" Click="OnDeleteTemplate"/>
                                                             </WrapPanel>
                                                         </StackPanel>
                                                     </DockPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <Button Content="Paket einlesen" Click="OnOpenPackage" HorizontalAlignment="Left" Margin="0"/>
+                                        <Button Content="{app:T 'Paket einlesen'}" Click="OnOpenPackage" HorizontalAlignment="Left" Margin="0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border x:Name="Incoming" Style="{StaticResource Card}" Visibility="Collapsed">
@@ -897,25 +897,25 @@
                                             <ItemsControl.ItemTemplate><DataTemplate><Image Source="{Binding}" Width="36" Height="36" Margin="0,0,6,6"/></DataTemplate></ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <WrapPanel>
-                                            <Button Content="In meine Vorlagen übernehmen" Style="{StaticResource Primary}" Click="OnTakePackage"/>
-                                            <Button Content="Verwerfen" Style="{StaticResource Ghost}" Click="OnDropPackage"/>
+                                            <Button Content="{app:T 'In meine Vorlagen übernehmen'}" Style="{StaticResource Primary}" Click="OnTakePackage"/>
+                                            <Button Content="{app:T 'Verwerfen'}" Style="{StaticResource Ghost}" Click="OnDropPackage"/>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Als Paket weitergeben"/>
-                                        <TextBlock Style="{StaticResource Label}" Text="Name"/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Als Paket weitergeben'}"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Name'}"/>
                                         <TextBox x:Name="PackageName" MaxLength="60" Margin="0,0,0,8"/>
-                                        <TextBlock Style="{StaticResource Label}" Text="Autor (freiwillig)"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Autor (freiwillig)'}"/>
                                         <TextBox x:Name="PackageAuthor" MaxLength="60" Margin="0,0,0,8"/>
-                                        <TextBlock Style="{StaticResource Label}" Text="Version"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Version'}"/>
                                         <TextBox x:Name="PackageVersion" Text="1.0" MaxLength="20" Margin="0,0,0,8"/>
-                                        <TextBlock Style="{StaticResource Label}" Text="Beschreibung (freiwillig)"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Beschreibung (freiwillig)'}"/>
                                         <TextBox x:Name="PackageText" MaxLength="300" Margin="0,0,0,10"/>
-                                        <CheckBox x:Name="PackageStyle" Content="Kartenstil dieses Projekts" IsChecked="True"/>
-                                        <CheckBox x:Name="PackageIcons" Content="Eigene Symbole" IsChecked="True" Margin="0,0,0,10"/>
-                                        <Button x:Name="PackageSave" Content="Paket speichern" Click="OnSavePackage" HorizontalAlignment="Left" Margin="0"/>
+                                        <CheckBox x:Name="PackageStyle" Content="{app:T 'Kartenstil dieses Projekts'}" IsChecked="True"/>
+                                        <CheckBox x:Name="PackageIcons" Content="{app:T 'Eigene Symbole'}" IsChecked="True" Margin="0,0,0,10"/>
+                                        <Button x:Name="PackageSave" Content="{app:T 'Paket speichern'}" Click="OnSavePackage" HorizontalAlignment="Left" Margin="0"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -923,14 +923,14 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem x:Name="PageExport" Uid="" Header="Export" Tag="{StaticResource I.Export}" ToolTip="Export" AutomationProperties.Name="Export" Style="{StaticResource NavItem}" >
+            <TabItem x:Name="PageExport" Uid="" Header="{app:T 'Export'}" Tag="{StaticResource I.Export}" ToolTip="{app:T 'Export'}" AutomationProperties.Name="{app:T 'Export'}" Style="{StaticResource NavItem}" >
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="ExportPanel" Margin="32,24,32,16" MaxWidth="1180">
                         <DockPanel Margin="0,0,0,20">
     
     <StackPanel>
-        <TextBlock Style="{StaticResource PageTitle}" Text="Export"/>
-        <TextBlock Style="{StaticResource Lead}" Text="Bring deine Karte ins Spiel oder speichere sie als Bild."/>
+        <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Export'}"/>
+        <TextBlock Style="{StaticResource Lead}" Text="{app:T 'Bring deine Karte ins Spiel oder speichere sie als Bild.'}"/>
     </StackPanel>
 </DockPanel>
                         <Grid>
@@ -938,63 +938,63 @@
                             <StackPanel>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Für das Spiel"/>
-                                        <TextBlock x:Name="GameHint" Style="{StaticResource Hint}" Margin="0,0,0,14" Text="Der Test-Mod ist eine Kopie der Map mit deiner neuen PDA, als ZIP mit dem Zusatz _PDATest. Du kopierst sie selbst in deinen Mods-Ordner."/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Für das Spiel'}"/>
+                                        <TextBlock x:Name="GameHint" Style="{StaticResource Hint}" Margin="0,0,0,14" Text="{app:T 'Der Test-Mod ist eine Kopie der Map mit deiner neuen PDA, als ZIP mit dem Zusatz _PDATest. Du kopierst sie selbst in deinen Mods-Ordner.'}"/>
                                         <WrapPanel Margin="0,0,0,-8">
-                                            <Button x:Name="TestModButton" Click="OnTestMod" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Game}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Test-Mod bauen" VerticalAlignment="Center"/></StackPanel></Button>
-                                            <Button Click="OnDds"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock x:Name="DdsText" Text="Nur die PDA-Datei (DDS)" VerticalAlignment="Center"/></StackPanel></Button>
-                                            <Button x:Name="MapDataButton" Click="OnMapData" Visibility="Collapsed"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Export}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Höhenmodell, Hintergrund und Plan" VerticalAlignment="Center"/></StackPanel></Button>
-                                            <Button x:Name="View3DButton" Content="3D-Ansicht" Click="On3DView" Visibility="Collapsed"/>
+                                            <Button x:Name="TestModButton" Click="OnTestMod" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Game}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Test-Mod bauen'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button Click="OnDds"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock x:Name="DdsText" Text="{app:T 'Nur die PDA-Datei (DDS)'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button x:Name="MapDataButton" Click="OnMapData" Visibility="Collapsed"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Export}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Höhenmodell, Hintergrund und Plan'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button x:Name="View3DButton" Content="{app:T '3D-Ansicht'}" Click="On3DView" Visibility="Collapsed"/>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Als Bild"/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Als Bild'}"/>
                                         <WrapPanel Margin="0,0,0,-8">
-                                            <Button Click="OnPng4096"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="PNG 4096 × 4096" VerticalAlignment="Center"/></StackPanel></Button>
-                                            <Button x:Name="Png2048" Click="OnPng2048"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="PNG 2048 × 2048" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button Click="OnPng4096"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'PNG 4096 × 4096'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button x:Name="Png2048" Click="OnPng2048"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Image}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'PNG 2048 × 2048'}" VerticalAlignment="Center"/></StackPanel></Button>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
                                 <Border x:Name="SourcesCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Quellenangabe (echter Ort)"/>
-                                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Text="Gehört in die Beschreibung deiner Map, wenn du sie weitergibst. Beim Export liegt sie zusätzlich als PDAStudio_quellen.txt neben den Dateien."/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Quellenangabe (echter Ort)'}"/>
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Text="{app:T 'Gehört in die Beschreibung deiner Map, wenn du sie weitergibst. Beim Export liegt sie zusätzlich als PDAStudio_quellen.txt neben den Dateien.'}"/>
                                         <TextBox x:Name="SourcesText" IsReadOnly="True" TextWrapping="Wrap" Height="132" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10"/>
-                                        <Button Content="Text kopieren" Click="OnCopySources" HorizontalAlignment="Left" Margin="0"/>
+                                        <Button Content="{app:T 'Text kopieren'}" Click="OnCopySources" HorizontalAlignment="Left" Margin="0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Für die Planung"/>
-                                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14" Text="Der Blueprint ist eine Datei mit den Planungsdaten: Koordinaten, Felder, Standorte, bei erzeugten Karten auch Straßen und Gewässer. Ein eigenes Format von PDA Studio, nicht für den GIANTS Editor."/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Für die Planung'}"/>
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14" Text="{app:T 'Der Blueprint ist eine Datei mit den Planungsdaten: Koordinaten, Felder, Standorte, bei erzeugten Karten auch Straßen und Gewässer. Ein eigenes Format von PDA Studio, nicht für den GIANTS Editor.'}"/>
                                         <WrapPanel Margin="0,0,0,-8">
-                                            <Button x:Name="BlueprintButton" Click="OnBlueprint"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Blueprint speichern (JSON)" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button x:Name="BlueprintButton" Click="OnBlueprint"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.File}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Blueprint speichern (JSON)'}" VerticalAlignment="Center"/></StackPanel></Button>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="3D-Assets (optional)"/>
-                                        <CheckBox x:Name="Assets3D" Content="3D-Assets generieren (GIANTS I3D)" Click="OnAssetOption"/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T '3D-Assets (optional)'}"/>
+                                        <CheckBox x:Name="Assets3D" Content="{app:T '3D-Assets generieren (GIANTS I3D)'}" Click="OnAssetOption"/>
                                         <StackPanel x:Name="AssetSettings" Visibility="Collapsed">
-                                            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,8" Text="Straßen und Feldwege sind ebene Flächen auf Höhe 0 (Terrain-Decals, ohne Kollision), in Kacheln von 256 m. Du legst sie im GIANTS Editor auf dein Gelände. Brücken, Bäume, Laternen und Bildstöcke sind eigene Dateien und stehen auf der richtigen Höhe. Teststücke sind 4 m breit und liegen auf Höhe 0."/>
+                                            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,8" Text="{app:T 'Straßen und Feldwege sind ebene Flächen auf Höhe 0 (Terrain-Decals, ohne Kollision), in Kacheln von 256 m. Du legst sie im GIANTS Editor auf dein Gelände. Brücken, Bäume, Laternen und Bildstöcke sind eigene Dateien und stehen auf der richtigen Höhe. Teststücke sind 4 m breit und liegen auf Höhe 0.'}"/>
                                             <TextBlock x:Name="AssetNetworkHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,8"/>
-                                            <CheckBox x:Name="AssetRoad" Content="Asphaltstraße" Click="OnAssetOption"/>
-                                            <CheckBox x:Name="AssetTrack" Content="Feldweg" Click="OnAssetOption"/>
-                                            <CheckBox x:Name="AssetBridge" Content="Brücken (mit Kollision, nur im Straßennetz)" Click="OnAssetOption"/>
-                                            <CheckBox x:Name="AssetTrees" Content="Bäume (Modelle des Spiels, nur im Straßennetz)" Click="OnAssetOption"/>
-                                            <CheckBox x:Name="AssetLamps" Content="Straßenlaternen in den Orten (nur im Straßennetz)" Click="OnAssetOption"/>
-                                            <CheckBox x:Name="AssetShrines" Content="Bildstöcke an Feldweg-Abzweigen (nur im Straßennetz)" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetRoad" Content="{app:T 'Asphaltstraße'}" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetTrack" Content="{app:T 'Feldweg'}" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetBridge" Content="{app:T 'Brücken (mit Kollision, nur im Straßennetz)'}" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetTrees" Content="{app:T 'Bäume (Modelle des Spiels, nur im Straßennetz)'}" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetLamps" Content="{app:T 'Straßenlaternen in den Orten (nur im Straßennetz)'}" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetShrines" Content="{app:T 'Bildstöcke an Feldweg-Abzweigen (nur im Straßennetz)'}" Click="OnAssetOption"/>
                                             <Border Background="{DynamicResource Bg0}" CornerRadius="8" Padding="12,9" Margin="0,8,0,12">
                                                 <TextBlock x:Name="AssetTarget" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{DynamicResource Muted}"/>
                                             </Border>
                                             <WrapPanel Margin="0,0,0,-8">
-                                                <Button Content="Ordner wählen" Click="OnAssetFolder"/>
-                                                <Button x:Name="AssetNet" Content="Straßennetz exportieren" Tag="net" Click="OnAssetExport"/>
-                                                <Button x:Name="AssetShow" Content="Vorschau" Click="OnAssetPreview"/>
-                                                <Button x:Name="AssetExport" Content="Teststücke exportieren" Style="{StaticResource Ghost}" Click="OnAssetExport"/>
+                                                <Button Content="{app:T 'Ordner wählen'}" Click="OnAssetFolder"/>
+                                                <Button x:Name="AssetNet" Content="{app:T 'Straßennetz exportieren'}" Tag="net" Click="OnAssetExport"/>
+                                                <Button x:Name="AssetShow" Content="{app:T 'Vorschau'}" Click="OnAssetPreview"/>
+                                                <Button x:Name="AssetExport" Content="{app:T 'Teststücke exportieren'}" Style="{StaticResource Ghost}" Click="OnAssetExport"/>
                                             </WrapPanel>
                                             <StackPanel x:Name="AssetPreviewPanel" Visibility="Collapsed" Margin="0,16,0,0">
                                                 <Image x:Name="AssetPicture" Stretch="Uniform" MaxHeight="460" HorizontalAlignment="Left"/>
@@ -1005,31 +1005,31 @@
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Zielordner"/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Zielordner'}"/>
                                         <Border Background="{DynamicResource Bg0}" CornerRadius="8" Padding="12,9" Margin="0,0,0,12">
                                             <TextBlock x:Name="Target" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{DynamicResource Muted}"/>
                                         </Border>
                                         <WrapPanel>
-                                            <Button Click="OnExportFolder"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Ordner wählen" VerticalAlignment="Center"/></StackPanel></Button>
-                                            <Button Content="Ordner öffnen" Style="{StaticResource Ghost}" Click="OnShowFolder"/>
+                                            <Button Click="OnExportFolder"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Ordner wählen'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                            <Button Content="{app:T 'Ordner öffnen'}" Style="{StaticResource Ghost}" Click="OnShowFolder"/>
                                         </WrapPanel>
-                                        <TextBlock x:Name="TargetHint" Style="{StaticResource Hint}" FontSize="12" Text="Aus Sicherheit darf der Zielordner nicht bei der Original-Map liegen."/>
+                                        <TextBlock x:Name="TargetHint" Style="{StaticResource Hint}" FontSize="12" Text="{app:T 'Aus Sicherheit darf der Zielordner nicht bei der Original-Map liegen.'}"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Heading}" Text="Was soll mit ins Bild?"/>
-                                        <CheckBox x:Name="ExportNumbers" Content="Feldnummern einzeichnen" Click="OnOption"/>
-                                        <CheckBox x:Name="ExportSymbols" Content="Symbole einzeichnen" Click="OnOption"/>
-                                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="Für das Spiel besser beides aus lassen: Es zeichnet eigene Nummern und Symbole."/>
+                                        <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Was soll mit ins Bild?'}"/>
+                                        <CheckBox x:Name="ExportNumbers" Content="{app:T 'Feldnummern einzeichnen'}" Click="OnOption"/>
+                                        <CheckBox x:Name="ExportSymbols" Content="{app:T 'Symbole einzeichnen'}" Click="OnOption"/>
+                                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="{app:T 'Für das Spiel besser beides aus lassen: Es zeichnet eigene Nummern und Symbole.'}"/>
                                         <TextBlock x:Name="EditHint" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{DynamicResource Sand}" Visibility="Collapsed"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Label}" Text="Vorschau aus dem Editor"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="{app:T 'Vorschau aus dem Editor'}"/>
                                         <Image x:Name="ExportPreview" MaxHeight="360" RenderOptions.BitmapScalingMode="HighQuality"/>
                                     </StackPanel>
                                 </Border>
@@ -1040,77 +1040,77 @@
             </TabItem>
 
             <!-- ============ map creator ============ -->
-            <TabItem x:Name="PageCreator" Uid="NEUE MAP" Header="Map Creator" Tag="{StaticResource I.Spark}" ToolTip="Map Creator" AutomationProperties.Name="Map Creator" Style="{StaticResource NavItem}" >
+            <TabItem x:Name="PageCreator" Uid="NEUE MAP" Header="{app:T 'Map Creator'}" Tag="{StaticResource I.Spark}" ToolTip="{app:T 'Map Creator'}" AutomationProperties.Name="{app:T 'Map Creator'}" Style="{StaticResource NavItem}" >
                 <DockPanel x:Name="GeneratorPage">
                     <Border DockPanel.Dock="Left" Width="392" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
                         <DockPanel>
                             <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="18,14">
                                 <StackPanel>
                                     <Button x:Name="GenerateButton" Style="{StaticResource Primary}" HorizontalAlignment="Stretch" MinHeight="42" Margin="0,0,0,8" Click="OnGenerate">
-                                        <StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Spark}" Size="17" Margin="0,0,9,0"/><TextBlock Text="Karte erzeugen" FontSize="14"/></StackPanel>
+                                        <StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Spark}" Size="17" Margin="0,0,9,0"/><TextBlock Text="{app:T 'Karte erzeugen'}" FontSize="14"/></StackPanel>
                                     </Button>
-                                    <Button x:Name="GenEditButton" HorizontalAlignment="Stretch" Margin="0,0,0,8" Click="OnEditGenerated" IsEnabled="False" ToolTip="Legt ein Projekt an und öffnet die Karte im PDA-Editor"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Arrow}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Im Editor bearbeiten" VerticalAlignment="Center"/></StackPanel></Button>
+                                    <Button x:Name="GenEditButton" HorizontalAlignment="Stretch" Margin="0,0,0,8" Click="OnEditGenerated" IsEnabled="False" ToolTip="{app:T 'Legt ein Projekt an und öffnet die Karte im PDA-Editor'}"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Arrow}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Im Editor bearbeiten'}" VerticalAlignment="Center"/></StackPanel></Button>
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                        <Button x:Name="KeepButton" Margin="0" HorizontalAlignment="Stretch" Click="OnKeep" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Bookmark}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Karte merken" VerticalAlignment="Center"/></StackPanel></Button>
-                                        <Button x:Name="GenExportButton" Grid.Column="2" Margin="0" HorizontalAlignment="Stretch" Click="OnExportGenerated" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Export}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Exportieren …" VerticalAlignment="Center"/></StackPanel></Button>
+                                        <Button x:Name="KeepButton" Margin="0" HorizontalAlignment="Stretch" Click="OnKeep" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Bookmark}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Karte merken'}" VerticalAlignment="Center"/></StackPanel></Button>
+                                        <Button x:Name="GenExportButton" Grid.Column="2" Margin="0" HorizontalAlignment="Stretch" Click="OnExportGenerated" IsEnabled="False"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Export}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Exportieren …'}" VerticalAlignment="Center"/></StackPanel></Button>
                                     </Grid>
                                 </StackPanel>
                             </Border>
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="18,16,18,8">
-                                    <TextBlock Style="{StaticResource PageTitle}" FontSize="22" Text="Map Creator"/>
-                                    <TextBlock Style="{StaticResource Lead}" FontSize="12" Margin="0,2,0,12" Text="Gleicher Seed und gleiche Auswahl ergeben dieselbe Karte."/>
+                                    <TextBlock Style="{StaticResource PageTitle}" FontSize="22" Text="{app:T 'Map Creator'}"/>
+                                    <TextBlock Style="{StaticResource Lead}" FontSize="12" Margin="0,2,0,12" Text="{app:T 'Gleicher Seed und gleiche Auswahl ergeben dieselbe Karte.'}"/>
                                     <Border Style="{StaticResource Card}" Padding="14">
                                         <StackPanel>
-                                            <TextBlock Style="{StaticResource Heading}" Text="Assistent"/>
-                                            <TextBlock Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" Text="Beschreib deine Karte, zum Beispiel: „4 km, norddeutsch, zwei Dörfer, ein Fluss, große Felder“. Er sucht nach bekannten Stichwörtern und arbeitet ohne Internet."/>
-                                            <TextBox x:Name="AskText" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="62" MaxHeight="130" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" MaxLength="600" Margin="0,0,0,8" AutomationProperties.Name="Beschreibung der Karte"/>
-                                            <Button Content="Vorschlag erstellen" Click="OnPropose" HorizontalAlignment="Left" Margin="0"/>
+                                            <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Assistent'}"/>
+                                            <TextBlock Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" Text="{app:T 'Beschreib deine Karte, zum Beispiel: „4 km, norddeutsch, zwei Dörfer, ein Fluss, große Felder“. Er sucht nach bekannten Stichwörtern und arbeitet ohne Internet.'}"/>
+                                            <TextBox x:Name="AskText" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="62" MaxHeight="130" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" MaxLength="600" Margin="0,0,0,8" AutomationProperties.Name="{app:T 'Beschreibung der Karte'}"/>
+                                            <Button Content="{app:T 'Vorschlag erstellen'}" Click="OnPropose" HorizontalAlignment="Left" Margin="0"/>
                                             <StackPanel x:Name="ProposalBox" Visibility="Collapsed" Margin="0,12,0,0">
-                                                <TextBlock Style="{StaticResource Label}" Text="Vorschlag"/>
+                                                <TextBlock Style="{StaticResource Label}" Text="{app:T 'Vorschlag'}"/>
                                                 <TextBlock x:Name="ProposalUnderstood" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,6"/>
-                                                <TextBlock x:Name="ProposalRest" FontSize="11.5" Foreground="{DynamicResource Faint}" TextWrapping="Wrap" Margin="0,0,0,6" Text="Alles andere bleibt, wie es unten eingestellt ist."/>
+                                                <TextBlock x:Name="ProposalRest" FontSize="11.5" Foreground="{DynamicResource Faint}" TextWrapping="Wrap" Margin="0,0,0,6" Text="{app:T 'Alles andere bleibt, wie es unten eingestellt ist.'}"/>
                                                 <TextBlock x:Name="ProposalNotes" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                                 <WrapPanel>
-                                                    <Button x:Name="ProposalMake" Content="Übernehmen und erzeugen" Style="{StaticResource Primary}" Click="OnMakeProposal"/>
-                                                    <Button x:Name="ProposalTake" Content="Nur übernehmen" Click="OnTakeProposal"/>
-                                                    <Button Content="Verwerfen" Style="{StaticResource Ghost}" Click="OnDropProposal"/>
+                                                    <Button x:Name="ProposalMake" Content="{app:T 'Übernehmen und erzeugen'}" Style="{StaticResource Primary}" Click="OnMakeProposal"/>
+                                                    <Button x:Name="ProposalTake" Content="{app:T 'Nur übernehmen'}" Click="OnTakeProposal"/>
+                                                    <Button Content="{app:T 'Verwerfen'}" Style="{StaticResource Ghost}" Click="OnDropProposal"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
-                                    <CheckBox x:Name="GenBlank" Content="Leere Vorlage (nur Gelände)" Click="OnBlank" Margin="0,4,0,4"
-                                              ToolTip="Grüne Fläche mit Höhenmodell. Straßen, Häuser, Felder, Wälder und Gewässer zeichnest du selbst im Editor."/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Seed" Margin="0,8,0,8"/>
+                                    <CheckBox x:Name="GenBlank" Content="{app:T 'Leere Vorlage (nur Gelände)'}" Click="OnBlank" Margin="0,4,0,4"
+                                              ToolTip="{app:T 'Grüne Fläche mit Höhenmodell. Straßen, Häuser, Felder, Wälder und Gewässer zeichnest du selbst im Editor.'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Seed'}" Margin="0,8,0,8"/>
 <DockPanel Margin="0,0,0,8">
-                                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnRoll"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Dice}" Size="16" Margin="0,0,8,0"/><TextBlock Text="Würfeln"/></StackPanel></Button>
-                                        <TextBox x:Name="GenSeed" Text="1" FontFamily="{StaticResource Mono}" AutomationProperties.Name="Seed"/>
+                                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnRoll"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Dice}" Size="16" Margin="0,0,8,0"/><TextBlock Text="{app:T 'Würfeln'}"/></StackPanel></Button>
+                                        <TextBox x:Name="GenSeed" Text="1" FontFamily="{StaticResource Mono}" AutomationProperties.Name="{app:T 'Seed'}"/>
                                     </DockPanel>
-                                    <TextBlock Style="{StaticResource Label}" Text="Kartengröße" Margin="0,8,0,8"/>
-<ListBox x:Name="GenSize" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Kartengröße"/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Landschaft" Margin="0,8,0,8"/>
-<ListBox x:Name="GenLandscape" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Landschaft"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Kartengröße'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenSize" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="{app:T 'Kartengröße'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Landschaft'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenLandscape" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="{app:T 'Landschaft'}"/>
                                     <StackPanel x:Name="GenContent">
-                                    <TextBlock Style="{StaticResource Label}" Text="Gewässer" Margin="0,8,0,8"/>
-<ListBox x:Name="GenWaters" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Gewässer"/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Landwirtschaft und Feldgröße" Margin="0,8,0,8"/>
-<ListBox x:Name="GenFarming" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Landwirtschaft und Feldgröße"/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Orte" Margin="0,8,0,8"/>
-<ListBox x:Name="GenPlaces" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Orte"/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Anzahl der Orte" Margin="0,8,0,8"/>
-<ListBox x:Name="GenPlaceCount" Style="{StaticResource Chips}" AutomationProperties.Name="Anzahl der Orte"/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Straßennetz" Margin="0,8,0,8"/>
-<ListBox x:Name="GenRoads" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Straßennetz"/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Höfe und Verkaufsstellen" Margin="0,8,0,8"/>
-<ListBox x:Name="GenYards" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Höfe und Verkaufsstellen"/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Anzahl der Höfe" Margin="0,8,0,8"/>
-<ListBox x:Name="GenFarms" Style="{StaticResource Chips}" AutomationProperties.Name="Anzahl der Höfe"/>
-                                    <TextBlock Style="{StaticResource Label}" Text="Wald" Margin="0,8,0,8"/>
-<ListBox x:Name="GenWood" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="Wald"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Gewässer'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenWaters" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="{app:T 'Gewässer'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Landwirtschaft und Feldgröße'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenFarming" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="{app:T 'Landwirtschaft und Feldgröße'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Orte'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenPlaces" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="{app:T 'Orte'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Anzahl der Orte'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenPlaceCount" Style="{StaticResource Chips}" AutomationProperties.Name="{app:T 'Anzahl der Orte'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Straßennetz'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenRoads" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="{app:T 'Straßennetz'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Höfe und Verkaufsstellen'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenYards" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="{app:T 'Höfe und Verkaufsstellen'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Anzahl der Höfe'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenFarms" Style="{StaticResource Chips}" AutomationProperties.Name="{app:T 'Anzahl der Höfe'}"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Wald'}" Margin="0,8,0,8"/>
+<ListBox x:Name="GenWood" Style="{StaticResource Tiles}" Tag="3" AutomationProperties.Name="{app:T 'Wald'}"/>
                                     </StackPanel>
-                                    <TextBlock Style="{StaticResource Label}" Text="Aussehen der PDA-Karte" Margin="0,8,0,8"/>
-<ComboBox x:Name="GenStyle" Margin="0,0,0,12" AutomationProperties.Name="Aussehen der PDA-Karte"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="{app:T 'Aussehen der PDA-Karte'}" Margin="0,8,0,8"/>
+<ComboBox x:Name="GenStyle" Margin="0,0,0,12" AutomationProperties.Name="{app:T 'Aussehen der PDA-Karte'}"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </DockPanel>
@@ -1127,13 +1127,13 @@
                                     <Grid>
                                         <StackPanel x:Name="NoGenerated" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                                             <Image x:Name="CreatorMark" Width="56" Height="56" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="Deine neue Landschaft" Style="{StaticResource PageTitle}" FontSize="20" HorizontalAlignment="Center" Margin="0,18,0,0"/>
-                                            <TextBlock Style="{StaticResource Hint}" TextAlignment="Center" Margin="0,6,0,0" MaxWidth="320" Text="Stell links ein, wie sie aussehen soll, und wähle „Karte erzeugen“."/>
+                                            <TextBlock Text="{app:T 'Deine neue Landschaft'}" Style="{StaticResource PageTitle}" FontSize="20" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+                                            <TextBlock Style="{StaticResource Hint}" TextAlignment="Center" Margin="0,6,0,0" MaxWidth="320" Text="{app:T 'Stell links ein, wie sie aussehen soll, und wähle „Karte erzeugen“.'}"/>
                                         </StackPanel>
                                         <Image x:Name="GenImage" Margin="16,64,16,16" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         <Border Style="{StaticResource Float}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="12,8">
                                             <StackPanel>
-                                                <TextBlock x:Name="GenCaption" Text="Mausrad: vergrößern · Ziehen: verschieben" FontSize="12"/>
+                                                <TextBlock x:Name="GenCaption" Text="{app:T 'Mausrad: vergrößern · Ziehen: verschieben'}" FontSize="12"/>
                                                 <TextBlock x:Name="GenFigures" FontSize="11.5" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxWidth="460"/>
                                             </StackPanel>
                                         </Border>
@@ -1145,19 +1145,19 @@
                                         <Border Style="{StaticResource Float}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="12,8">
                                             <TextBlock x:Name="CompareCaption" FontSize="12"/>
                                         </Border>
-                                        <Button Content="Vergleich beenden" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="14" Click="OnEndCompare"/>
+                                        <Button Content="{app:T 'Vergleich beenden'}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="14" Click="OnEndCompare"/>
                                     </Grid>
                                 </Border>
                             </Grid>
                         </Border>
                         <ToggleButton x:Name="SavedToggle" Foreground="{DynamicResource Text}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Checked="OnSavedDrawer" Unchecked="OnSavedDrawer" Cursor="Hand"
-                                      AutomationProperties.Name="Gemerkte Karten ein- und ausblenden" FocusVisualStyle="{x:Null}">
+                                      AutomationProperties.Name="{app:T 'Gemerkte Karten ein- und ausblenden'}" FocusVisualStyle="{x:Null}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border x:Name="B" Style="{StaticResource Float}" Padding="13,8">
                                         <StackPanel Orientation="Horizontal">
                                             <app:Icon Data="{StaticResource I.Bookmark}" Size="15" Margin="0,0,8,0"/>
-                                            <TextBlock Text="Gemerkte Karten" FontSize="12"/>
+                                            <TextBlock Text="{app:T 'Gemerkte Karten'}" FontSize="12"/>
                                         </StackPanel>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -1172,12 +1172,12 @@
                             <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                                    <Button x:Name="OpenSaved" Content="Öffnen" HorizontalAlignment="Stretch" Margin="0,0,0,8" Click="OnOpenSaved" IsEnabled="False"/>
-                                    <Button x:Name="CompareSaved" Content="Daneben vergleichen" HorizontalAlignment="Stretch" Margin="0,0,0,8" Click="OnCompare" IsEnabled="False"/>
-                                    <Button x:Name="RemoveSaved" Content="Entfernen" HorizontalAlignment="Stretch" Margin="0" Style="{StaticResource Ghost}" Click="OnRemoveSaved" IsEnabled="False"/>
+                                    <Button x:Name="OpenSaved" Content="{app:T 'Öffnen'}" HorizontalAlignment="Stretch" Margin="0,0,0,8" Click="OnOpenSaved" IsEnabled="False"/>
+                                    <Button x:Name="CompareSaved" Content="{app:T 'Daneben vergleichen'}" HorizontalAlignment="Stretch" Margin="0,0,0,8" Click="OnCompare" IsEnabled="False"/>
+                                    <Button x:Name="RemoveSaved" Content="{app:T 'Entfernen'}" HorizontalAlignment="Stretch" Margin="0" Style="{StaticResource Ghost}" Click="OnRemoveSaved" IsEnabled="False"/>
                                 </StackPanel>
                                 <Grid>
-                                    <TextBlock x:Name="NoSaved" Style="{StaticResource Hint}" FontSize="12" Text="Noch keine. Mit „Karte merken“ kommt die aktuelle Karte hierher."/>
+                                    <TextBlock x:Name="NoSaved" Style="{StaticResource Hint}" FontSize="12" Text="{app:T 'Noch keine. Mit „Karte merken“ kommt die aktuelle Karte hierher.'}"/>
                                     <ListBox x:Name="SavedList" SelectionChanged="OnSavedSelected">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
@@ -1198,7 +1198,7 @@
             </TabItem>
 
             <!-- ============ settings ============ -->
-            <TabItem x:Name="PageRealWorld" Uid="" Header="Real World" Tag="{StaticResource I.Globe}" ToolTip="Real World Import" AutomationProperties.Name="Real World" Style="{StaticResource NavItem}">
+            <TabItem x:Name="PageRealWorld" Uid="" Header="{app:T 'Real World'}" Tag="{StaticResource I.Globe}" ToolTip="{app:T 'Real World Import'}" AutomationProperties.Name="{app:T 'Real World'}" Style="{StaticResource NavItem}">
                 <Grid Margin="32,24,32,16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="340"/>
@@ -1206,14 +1206,14 @@
                     </Grid.ColumnDefinitions>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,20,0">
                         <StackPanel Margin="0,0,6,0">
-                            <TextBlock Style="{StaticResource PageTitle}" Text="Real World"/>
-                            <TextBlock Style="{StaticResource Lead}" TextWrapping="Wrap" Margin="0,0,0,16" Text="Wähle den echten Ort für deine Map."/>
+                            <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Real World'}"/>
+                            <TextBlock Style="{StaticResource Lead}" TextWrapping="Wrap" Margin="0,0,0,16" Text="{app:T 'Wähle den echten Ort für deine Map.'}"/>
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Ort finden"/>
-                                    <TextBox x:Name="RealQuery" KeyDown="OnRealKey" AutomationProperties.Name="Ortsname oder Koordinaten"/>
-                                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,10" Text="Ortsname oder Koordinaten, z. B. 48.1372, 11.5761. Auch ein kopierter Google-Maps-Link mit Koordinaten geht. Oder klicke in die Karte."/>
-                                    <Button x:Name="RealFind" Content="Suchen" Click="OnRealSearch" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Ort finden'}"/>
+                                    <TextBox x:Name="RealQuery" KeyDown="OnRealKey" AutomationProperties.Name="{app:T 'Ortsname oder Koordinaten'}"/>
+                                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,10" Text="{app:T 'Ortsname oder Koordinaten, z. B. 48.1372, 11.5761. Auch ein kopierter Google-Maps-Link mit Koordinaten geht. Oder klicke in die Karte.'}"/>
+                                    <Button x:Name="RealFind" Content="{app:T 'Suchen'}" Click="OnRealSearch" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0"/>
                                     <TextBlock x:Name="RealMessage" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                                     <ListBox x:Name="RealResults" SelectionChanged="OnRealResult" MaxHeight="200" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                         <ListBox.ItemTemplate>
@@ -1224,18 +1224,18 @@
                             </Border>
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Kartengröße"/>
-                                    <RadioButton x:Name="RealSize2" Content="2 × 2 km" IsChecked="True" GroupName="RealSize" Foreground="{DynamicResource Text}" Checked="OnRealSize" Margin="0,0,0,8"/>
-                                    <RadioButton x:Name="RealSize4" Content="4 × 4 km" GroupName="RealSize" Foreground="{DynamicResource Text}" Checked="OnRealSize" Margin="0,0,0,8"/>
-                                    <RadioButton x:Name="RealSize8" Content="8 × 8 km" GroupName="RealSize" Foreground="{DynamicResource Text}" Checked="OnRealSize" Margin="0,0,0,8"/>
-                                    <RadioButton x:Name="RealSizeFree" Content="Eigene Kantenlänge in km" GroupName="RealSize" Foreground="{DynamicResource Text}" Checked="OnRealSize" Margin="0,0,0,8"/>
-                                    <TextBox x:Name="RealFree" Text="3" IsEnabled="False" TextChanged="OnRealFree" AutomationProperties.Name="Kantenlänge in Kilometern"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Kartengröße'}"/>
+                                    <RadioButton x:Name="RealSize2" Content="{app:T '2 × 2 km'}" IsChecked="True" GroupName="RealSize" Foreground="{DynamicResource Text}" Checked="OnRealSize" Margin="0,0,0,8"/>
+                                    <RadioButton x:Name="RealSize4" Content="{app:T '4 × 4 km'}" GroupName="RealSize" Foreground="{DynamicResource Text}" Checked="OnRealSize" Margin="0,0,0,8"/>
+                                    <RadioButton x:Name="RealSize8" Content="{app:T '8 × 8 km'}" GroupName="RealSize" Foreground="{DynamicResource Text}" Checked="OnRealSize" Margin="0,0,0,8"/>
+                                    <RadioButton x:Name="RealSizeFree" Content="{app:T 'Eigene Kantenlänge in km'}" GroupName="RealSize" Foreground="{DynamicResource Text}" Checked="OnRealSize" Margin="0,0,0,8"/>
+                                    <TextBox x:Name="RealFree" Text="3" IsEnabled="False" TextChanged="OnRealFree" AutomationProperties.Name="{app:T 'Kantenlänge in Kilometern'}"/>
                                     <TextBlock x:Name="RealFreeHint" Style="{StaticResource Hint}" FontSize="12" Margin="0,4,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealInfo" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Ausschnitt"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Ausschnitt'}"/>
                                     <TextBlock x:Name="RealName" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <TextBlock x:Name="RealFacts" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{DynamicResource Muted}"/>
                                     <TextBlock x:Name="RealTerrain" Style="{StaticResource Hint}" FontSize="12" Margin="0,10,0,0"/>
@@ -1243,84 +1243,84 @@
                             </Border>
                             <Border x:Name="RealDataCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Kartendaten"/>
-                                    <TextBlock x:Name="RealSource" Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Straßen, Wege, Gebäude, Gewässer und Flächen aus OpenStreetMap."/>
-                                    <TextBlock x:Name="RealStale" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource Sand}" Margin="0,0,0,10" Text="Der Ausschnitt ist geändert. Die gezeigten Daten gehören zum alten."/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Kartendaten'}"/>
+                                    <TextBlock x:Name="RealSource" Style="{StaticResource Hint}" Margin="0,0,0,10" Text="{app:T 'Straßen, Wege, Gebäude, Gewässer und Flächen aus OpenStreetMap.'}"/>
+                                    <TextBlock x:Name="RealStale" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource Sand}" Margin="0,0,0,10" Text="{app:T 'Der Ausschnitt ist geändert. Die gezeigten Daten gehören zum alten.'}"/>
                                     <WrapPanel x:Name="RealLoadButtons">
-                                        <Button x:Name="RealLoad" Content="Daten laden" Click="OnRealLoad" Style="{StaticResource Primary}"/>
-                                        <Button x:Name="RealFresh" Content="Neu vom Server" Click="OnRealFresh" Visibility="Collapsed"/>
-                                        <Button Content=".osm-Datei öffnen" Click="OnRealFile"/>
+                                        <Button x:Name="RealLoad" Content="{app:T 'Daten laden'}" Click="OnRealLoad" Style="{StaticResource Primary}"/>
+                                        <Button x:Name="RealFresh" Content="{app:T 'Neu vom Server'}" Click="OnRealFresh" Visibility="Collapsed"/>
+                                        <Button Content="{app:T '.osm-Datei öffnen'}" Click="OnRealFile"/>
                                     </WrapPanel>
-                                    <Button x:Name="RealCancel" Content="Abbrechen" Click="OnRealCancel" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0"/>
+                                    <Button x:Name="RealCancel" Content="{app:T 'Abbrechen'}" Click="OnRealCancel" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0"/>
                                     <TextBlock x:Name="RealProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealHeightCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Höhenmodell"/>
-                                    <TextBlock x:Name="RealHeightInfo" Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Weltweit frei: Copernicus DEM, 30 m, mit Wäldern und Häusern als Buckel. Genau und glatt ist das DGM1 (1 m): automatisch für Mecklenburg-Vorpommern, sonst aus Dateien deiner Landesvermessung."/>
-                                    <TextBlock x:Name="RealHeightStale" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource Sand}" Margin="0,0,0,10" Text="Der Ausschnitt ist geändert. Die gezeigten Höhen gehören zum alten."/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Höhenmodell'}"/>
+                                    <TextBlock x:Name="RealHeightInfo" Style="{StaticResource Hint}" Margin="0,0,0,10" Text="{app:T 'Weltweit frei: Copernicus DEM, 30 m, mit Wäldern und Häusern als Buckel. Genau und glatt ist das DGM1 (1 m): automatisch für Mecklenburg-Vorpommern, sonst aus Dateien deiner Landesvermessung.'}"/>
+                                    <TextBlock x:Name="RealHeightStale" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource Sand}" Margin="0,0,0,10" Text="{app:T 'Der Ausschnitt ist geändert. Die gezeigten Höhen gehören zum alten.'}"/>
                                     <WrapPanel x:Name="RealHeightButtons">
-                                        <Button x:Name="RealHeightLoad" Content="Höhen laden (30 m)" Click="OnRealHeights" Style="{StaticResource Primary}"/>
-                                        <Button x:Name="RealDgmLoad" Content="DGM1 laden" Click="OnRealDgm" Visibility="Collapsed"/>
-                                        <Button x:Name="RealDgmFiles" Content="DGM1-Dateien öffnen" Click="OnRealDgmFiles"/>
+                                        <Button x:Name="RealHeightLoad" Content="{app:T 'Höhen laden (30 m)'}" Click="OnRealHeights" Style="{StaticResource Primary}"/>
+                                        <Button x:Name="RealDgmLoad" Content="{app:T 'DGM1 laden'}" Click="OnRealDgm" Visibility="Collapsed"/>
+                                        <Button x:Name="RealDgmFiles" Content="{app:T 'DGM1-Dateien öffnen'}" Click="OnRealDgmFiles"/>
                                     </WrapPanel>
-                                    <Button x:Name="RealHeightCancel" Content="Abbrechen" Click="OnRealHeightCancel" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0"/>
+                                    <Button x:Name="RealHeightCancel" Content="{app:T 'Abbrechen'}" Click="OnRealHeightCancel" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0"/>
                                     <TextBlock x:Name="RealHeightProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                                     <StackPanel x:Name="RealHeightView" Visibility="Collapsed">
                                         <TextBlock x:Name="RealHeightFacts" FontFamily="{StaticResource Mono}" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,12"/>
-                                        <CheckBox x:Name="RealRelief" Content="Geländebild zeigen" IsChecked="True" Click="OnRealRelief"/>
-                                        <ComboBox x:Name="RealReliefMode" SelectedIndex="0" SelectionChanged="OnRealReliefChanged" Margin="0,0,0,10" AutomationProperties.Name="Art des Geländebilds">
-                                            <ComboBoxItem Content="Höhen"/>
-                                            <ComboBoxItem Content="Steigungen"/>
-                                            <ComboBoxItem Content="Täler und Kuppen"/>
+                                        <CheckBox x:Name="RealRelief" Content="{app:T 'Geländebild zeigen'}" IsChecked="True" Click="OnRealRelief"/>
+                                        <ComboBox x:Name="RealReliefMode" SelectedIndex="0" SelectionChanged="OnRealReliefChanged" Margin="0,0,0,10" AutomationProperties.Name="{app:T 'Art des Geländebilds'}">
+                                            <ComboBoxItem Content="{app:T 'Höhen'}"/>
+                                            <ComboBoxItem Content="{app:T 'Steigungen'}"/>
+                                            <ComboBoxItem Content="{app:T 'Täler und Kuppen'}"/>
                                         </ComboBox>
-                                        <CheckBox x:Name="RealContours" Content="Höhenlinien" IsChecked="True" Click="OnRealRelief"/>
-                                        <CheckBox x:Name="RealShade" Content="Schattierung" IsChecked="True" Click="OnRealRelief"/>
+                                        <CheckBox x:Name="RealContours" Content="{app:T 'Höhenlinien'}" IsChecked="True" Click="OnRealRelief"/>
+                                        <CheckBox x:Name="RealShade" Content="{app:T 'Schattierung'}" IsChecked="True" Click="OnRealRelief"/>
                                         <StackPanel x:Name="RealLegend" Margin="0,0,0,10"/>
-                                        <Button Content="dem.png speichern …" Click="OnRealDem" HorizontalAlignment="Left" Margin="0"/>
+                                        <Button Content="{app:T 'dem.png speichern …'}" Click="OnRealDem" HorizontalAlignment="Left" Margin="0"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealCheckCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Importprüfung"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Importprüfung'}"/>
                                     <TextBlock x:Name="RealCheckHint" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
                                     <StackPanel x:Name="RealFindings"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealTakeCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="In den Map Creator"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'In den Map Creator'}"/>
                                     <TextBlock x:Name="RealTakeHint" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
-                                    <CheckBox x:Name="TakeRoads" Content="Straßen und Zufahrten" IsChecked="True"/>
-                                    <CheckBox x:Name="TakeTracks" Content="Feld- und Waldwege" IsChecked="True"/>
-                                    <CheckBox x:Name="TakeFootways" Content="Fußwege (als schmale Wege)"/>
-                                    <CheckBox x:Name="TakeBuildings" Content="Gebäude" IsChecked="True"/>
-                                    <CheckBox x:Name="TakeWater" Content="Gewässer" IsChecked="True"/>
-                                    <CheckBox x:Name="TakeFields" Content="Äcker als Felder" IsChecked="True"/>
-                                    <CheckBox x:Name="TakeMeadows" Content="Wiesen als Felder"/>
-                                    <CheckBox x:Name="TakeForests" Content="Wälder mit Bäumen" IsChecked="True"/>
-                                    <Button x:Name="RealTake" Content="Als Projekt übernehmen" Click="OnRealTake" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                                    <CheckBox x:Name="TakeRoads" Content="{app:T 'Straßen und Zufahrten'}" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeTracks" Content="{app:T 'Feld- und Waldwege'}" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeFootways" Content="{app:T 'Fußwege (als schmale Wege)'}"/>
+                                    <CheckBox x:Name="TakeBuildings" Content="{app:T 'Gebäude'}" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeWater" Content="{app:T 'Gewässer'}" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeFields" Content="{app:T 'Äcker als Felder'}" IsChecked="True"/>
+                                    <CheckBox x:Name="TakeMeadows" Content="{app:T 'Wiesen als Felder'}"/>
+                                    <CheckBox x:Name="TakeForests" Content="{app:T 'Wälder mit Bäumen'}" IsChecked="True"/>
+                                    <Button x:Name="RealTake" Content="{app:T 'Als Projekt übernehmen'}" Click="OnRealTake" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
                                     <TextBlock x:Name="RealTakeProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealUpdateCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Offenes Projekt aktualisieren"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Offenes Projekt aktualisieren'}"/>
                                     <TextBlock x:Name="RealUpdateHint" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
-                                    <CheckBox x:Name="UpdateRoads" Content="Straßen und Wege" IsChecked="True"/>
-                                    <CheckBox x:Name="UpdateBuildings" Content="Gebäude" IsChecked="True"/>
-                                    <CheckBox x:Name="UpdateWater" Content="Gewässer (mit Gelände)" IsChecked="True"/>
-                                    <CheckBox x:Name="UpdateFields" Content="Felder" IsChecked="True"/>
-                                    <CheckBox x:Name="UpdateWoods" Content="Wälder" IsChecked="True"/>
-                                    <Button x:Name="RealUpdate" Content="Als aktualisierte Kopie anlegen" Click="OnRealUpdate" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                                    <CheckBox x:Name="UpdateRoads" Content="{app:T 'Straßen und Wege'}" IsChecked="True"/>
+                                    <CheckBox x:Name="UpdateBuildings" Content="{app:T 'Gebäude'}" IsChecked="True"/>
+                                    <CheckBox x:Name="UpdateWater" Content="{app:T 'Gewässer (mit Gelände)'}" IsChecked="True"/>
+                                    <CheckBox x:Name="UpdateFields" Content="{app:T 'Felder'}" IsChecked="True"/>
+                                    <CheckBox x:Name="UpdateWoods" Content="{app:T 'Wälder'}" IsChecked="True"/>
+                                    <Button x:Name="RealUpdate" Content="{app:T 'Als aktualisierte Kopie anlegen'}" Click="OnRealUpdate" HorizontalAlignment="Left" Margin="0,6,0,0"/>
                                     <TextBlock x:Name="RealUpdateProgress" TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealLayerCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Ebenen"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Ebenen'}"/>
                                     <StackPanel x:Name="RealLayers"/>
                                     <TextBlock x:Name="RealMissing" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0"/>
                                 </StackPanel>
@@ -1329,26 +1329,26 @@
                     </ScrollViewer>
                     <Border Grid.Column="1" BorderBrush="{DynamicResource Bg0}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
                         <Grid>
-                            <app:MapView x:Name="RealMap" AutomationProperties.Name="Karte"/>
+                            <app:MapView x:Name="RealMap" AutomationProperties.Name="{app:T 'Karte'}"/>
                             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12">
-                                <Button Content="+" Width="38" Padding="0" FontSize="16" Click="OnRealZoomIn" ToolTip="Vergrößern" Margin="0,0,0,6"/>
-                                <Button Content="−" Width="38" Padding="0" FontSize="16" Click="OnRealZoomOut" ToolTip="Verkleinern" Margin="0,0,0,6"/>
-                                <Button Content="◎" Width="38" Padding="0" FontSize="16" Click="OnRealFit" ToolTip="Zum Ausschnitt" Margin="0"/>
+                                <Button Content="+" Width="38" Padding="0" FontSize="16" Click="OnRealZoomIn" ToolTip="{app:T 'Vergrößern'}" Margin="0,0,0,6"/>
+                                <Button Content="−" Width="38" Padding="0" FontSize="16" Click="OnRealZoomOut" ToolTip="{app:T 'Verkleinern'}" Margin="0,0,0,6"/>
+                                <Button Content="◎" Width="38" Padding="0" FontSize="16" Click="OnRealFit" ToolTip="{app:T 'Zum Ausschnitt'}" Margin="0"/>
                             </StackPanel>
                             <Border x:Name="RealTroubleBox" Visibility="Collapsed" Background="{DynamicResource Bg0}" CornerRadius="8" Padding="12,8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="70,12">
                                 <TextBlock x:Name="RealTrouble" TextWrapping="Wrap"/>
                             </Border>
                             <Border x:Name="RealModeBox" Visibility="Collapsed" Background="{DynamicResource Bg0}" CornerRadius="8" Padding="12,8,12,2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12">
                                 <StackPanel>
-                                    <RadioButton x:Name="RealModeLook" Content="Klick zeigt Objekte" GroupName="RealMode" Checked="OnRealMode" Foreground="{DynamicResource Text}" Margin="0,0,0,6"/>
-                                    <RadioButton x:Name="RealModeProfile" Content="Klick zeichnet ein Höhenprofil" GroupName="RealMode" Checked="OnRealMode" IsEnabled="False" Foreground="{DynamicResource Text}" Margin="0,0,0,6"/>
-                                    <RadioButton x:Name="RealModeMove" Content="Klick setzt den Ausschnitt" GroupName="RealMode" Checked="OnRealMode" Foreground="{DynamicResource Text}" Margin="0,0,0,6"/>
+                                    <RadioButton x:Name="RealModeLook" Content="{app:T 'Klick zeigt Objekte'}" GroupName="RealMode" Checked="OnRealMode" Foreground="{DynamicResource Text}" Margin="0,0,0,6"/>
+                                    <RadioButton x:Name="RealModeProfile" Content="{app:T 'Klick zeichnet ein Höhenprofil'}" GroupName="RealMode" Checked="OnRealMode" IsEnabled="False" Foreground="{DynamicResource Text}" Margin="0,0,0,6"/>
+                                    <RadioButton x:Name="RealModeMove" Content="{app:T 'Klick setzt den Ausschnitt'}" GroupName="RealMode" Checked="OnRealMode" Foreground="{DynamicResource Text}" Margin="0,0,0,6"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="RealProfile" Visibility="Collapsed" Background="{DynamicResource Bg0}" CornerRadius="8" Padding="14,10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,12,12,28">
                                 <StackPanel Width="520">
                                     <DockPanel Margin="0,0,0,6">
-                                        <Button DockPanel.Dock="Right" Content="Profil löschen" Click="OnRealProfileClear" Margin="10,0,0,0"/>
+                                        <Button DockPanel.Dock="Right" Content="{app:T 'Profil löschen'}" Click="OnRealProfileClear" Margin="10,0,0,0"/>
                                         <TextBlock x:Name="RealProfileFacts" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Text}" VerticalAlignment="Center"/>
                                     </DockPanel>
                                     <Canvas x:Name="RealProfileChart" Width="520" Height="110" ClipToBounds="True"/>
@@ -1363,20 +1363,20 @@
                                 </ScrollViewer>
                             </Border>
                             <Border Background="#E6101514" CornerRadius="6,0,0,0" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                                <TextBlock FontSize="11" Foreground="White"><Hyperlink Click="OnOsmCredit" Foreground="White">© OpenStreetMap-Mitwirkende</Hyperlink></TextBlock>
+                                <TextBlock FontSize="11" Foreground="White"><Hyperlink Click="OnOsmCredit" Foreground="White"><Run Text="{app:T '© OpenStreetMap-Mitwirkende'}"/></Hyperlink></TextBlock>
                             </Border>
                         </Grid>
                     </Border>
                 </Grid>
             </TabItem>
-            <TabItem x:Name="PageSettings" Uid="" Header="Einstellungen" Tag="{StaticResource I.Settings}" ToolTip="Einstellungen" AutomationProperties.Name="Einstellungen" Style="{StaticResource NavItem}" DockPanel.Dock="Bottom">
+            <TabItem x:Name="PageSettings" Uid="" Header="{app:T 'Einstellungen'}" Tag="{StaticResource I.Settings}" ToolTip="{app:T 'Einstellungen'}" AutomationProperties.Name="{app:T 'Einstellungen'}" Style="{StaticResource NavItem}" DockPanel.Dock="Bottom">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="32,24,32,16" MaxWidth="760">
                         <DockPanel Margin="0,0,0,20">
     
     <StackPanel>
-        <TextBlock Style="{StaticResource PageTitle}" Text="Einstellungen"/>
-        <TextBlock Style="{StaticResource Lead}" Text="Ordner und Darstellung von PDA Studio."/>
+        <TextBlock Style="{StaticResource PageTitle}" Text="{app:T 'Einstellungen'}"/>
+        <TextBlock Style="{StaticResource Lead}" Text="{app:T 'Ordner und Darstellung von PDA Studio.'}"/>
     </StackPanel>
 </DockPanel>
                         <Border Style="{StaticResource Card}">
@@ -1386,33 +1386,38 @@
                                         <Ellipse x:Name="GameDot" Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{DynamicResource Faint}"/>
                                         <TextBlock x:Name="GameState" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
                                     </StackPanel>
-                                    <TextBlock Style="{StaticResource Heading}" Text="Spielordner" Margin="0"/>
+                                    <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Spielordner'}" Margin="0"/>
                                 </DockPanel>
                                 <TextBlock x:Name="GameInfo" Style="{StaticResource Hint}" Margin="0,0,0,12"/>
-                                <Button Click="OnGameFolder" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Game}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Spielordner wählen" VerticalAlignment="Center"/></StackPanel></Button>
+                                <Button Click="OnGameFolder" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Game}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Spielordner wählen'}" VerticalAlignment="Center"/></StackPanel></Button>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Heading}" Text="Projekte und gemerkte Karten"/>
+                                <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Projekte und gemerkte Karten'}"/>
                                 <TextBlock x:Name="DataFolder" Style="{StaticResource Hint}" FontFamily="{StaticResource Mono}" FontSize="12" Margin="0,0,0,12"/>
-                                <Button Click="OnShowData" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="Ordner öffnen" VerticalAlignment="Center"/></StackPanel></Button>
+                                <Button Click="OnShowData" Margin="0"><StackPanel Orientation="Horizontal"><app:Icon Data="{StaticResource I.Folder}" Size="16" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{app:T 'Ordner öffnen'}" VerticalAlignment="Center"/></StackPanel></Button>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Heading}" Text="Darstellung"/>
-                                <CheckBox x:Name="AnimationsSwitch" Content="Animationen" Click="OnUiOption"/>
-                                <CheckBox x:Name="CompactSwitch" Content="Seitenleiste nur mit Symbolen" Click="OnUiOption" Margin="0"/>
-                                <TextBlock Text="Farbthema" Style="{StaticResource Label}" Margin="0,16,0,10"/>
+                                <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Darstellung'}"/>
+                                <CheckBox x:Name="AnimationsSwitch" Content="{app:T 'Animationen'}" Click="OnUiOption"/>
+                                <CheckBox x:Name="CompactSwitch" Content="{app:T 'Seitenleiste nur mit Symbolen'}" Click="OnUiOption" Margin="0"/>
+                                <TextBlock Text="Sprache / Language" Style="{StaticResource Label}" Margin="0,16,0,10"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="LanguageGerman" GroupName="Language" Content="Deutsch" Foreground="{DynamicResource Text}" Tag="de" Click="OnLanguage" Margin="0,0,20,0"/>
+                                    <RadioButton x:Name="LanguageEnglish" GroupName="Language" Content="English" Foreground="{DynamicResource Text}" Tag="en" Click="OnLanguage"/>
+                                </StackPanel>
+                                <TextBlock Text="{app:T 'Farbthema'}" Style="{StaticResource Label}" Margin="0,16,0,10"/>
                                 <WrapPanel x:Name="ThemeTiles" Margin="0,0,-10,-10"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Heading}" Text="Updates"/>
-                                <CheckBox x:Name="UpdateSwitch" Content="Beim Start und alle 6 Stunden nach Updates suchen" Click="OnUpdateOption" Margin="0"/>
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Dabei fragt PDA Studio nur bei GitHub nach der neuesten Versionsnummer. Installiert wird nichts von selbst."/>
+                                <TextBlock Style="{StaticResource Heading}" Text="{app:T 'Updates'}"/>
+                                <CheckBox x:Name="UpdateSwitch" Content="{app:T 'Beim Start und alle 6 Stunden nach Updates suchen'}" Click="OnUpdateOption" Margin="0"/>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="{app:T 'Dabei fragt PDA Studio nur bei GitHub nach der neuesten Versionsnummer. Installiert wird nichts von selbst.'}"/>
                             </StackPanel>
                         </Border>
                         <TextBlock x:Name="About" Style="{StaticResource Hint}" FontSize="12" Foreground="{DynamicResource Faint}"/>
@@ -1425,7 +1430,7 @@
             <DockPanel Margin="16,0,16,0">
                 <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Faint}" FontSize="12"/>
                 <app:LoadingBar x:Name="Progress" DockPanel.Dock="Right" Width="180" Height="6" VerticalAlignment="Center" Visibility="Collapsed"/>
-                <TextBlock x:Name="Status" Text="Bereit." VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="Status" Text="{app:T 'Bereit.'}" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
 
@@ -1463,7 +1468,7 @@
                     </DockPanel>
                     <TextBlock x:Name="DialogText" Style="{StaticResource Hint}" Margin="0,0,0,20"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button x:Name="DialogNo" Content="Abbrechen" Style="{StaticResource Ghost}" Margin="0,0,8,0" Click="OnDialogNo"/>
+                        <Button x:Name="DialogNo" Content="{app:T 'Abbrechen'}" Style="{StaticResource Ghost}" Margin="0,0,8,0" Click="OnDialogNo"/>
                         <Button x:Name="DialogYes" Style="{StaticResource Primary}" Margin="0" Click="OnDialogYes"/>
                     </StackPanel>
                 </StackPanel>

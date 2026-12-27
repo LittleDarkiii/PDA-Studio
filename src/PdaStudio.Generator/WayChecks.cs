@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 
 namespace PdaStudio.Generator;
@@ -25,7 +26,7 @@ public static class WayChecks
 
     public static List<WayFinding> Run(WorldPlan plan) => Run(plan, RoadDesigner.Build(plan, []).Roads);
 
-    private static string NameOf(RoadKind kind) => kind switch { RoadKind.Main => "Landstraße", RoadKind.Street => "Straße", _ => "Feldweg" };
+    private static string NameOf(RoadKind kind) => kind switch { RoadKind.Main => L.T("Landstraße"), RoadKind.Street => L.T("Straße"), _ => L.T("Feldweg") };
 
     private sealed class Net
     {
@@ -179,16 +180,16 @@ public static class WayChecks
                     if (others.Count > 0)
                     {
                         var next = others.MinBy(n => n.Distance);
-                        _found.Add(new(WayProblem.Gap, $"{NameOf(road.Kind)} endet kurz vor einem anderen Weg",
-                            $"Es fehlen {next.Distance:0} m bis zum Anschluss.", end)
-                            { Road = road.Key, Fix = Carry(r, start, next.On), FixText = "Bis zum Weg verlängern", Line = Carried(r, start, next.On) });
+                        _found.Add(new(WayProblem.Gap, L.F($"{NameOf(road.Kind)} endet kurz vor einem anderen Weg"),
+                            L.F($"Es fehlen {next.Distance:0} m bis zum Anschluss."), end)
+                            { Road = road.Key, Fix = Carry(r, start, next.On), FixText = L.T("Bis zum Weg verlängern"), Line = Carried(r, start, next.On) });
                     }
                     else
                     {
                         var rest = Trim(r, start);
-                        _found.Add(new(WayProblem.DeadEnd, $"{NameOf(road.Kind)} endet im Nirgendwo",
-                            "Am Ende liegt kein Hof, Haus, Feld oder Wald und kein anderer Weg.", end)
-                            { Road = road.Key, Fix = Replace(road, rest), FixText = rest.Length < 2 ? "Weg entfernen" : "Bis zur letzten Abzweigung kürzen", Line = rest });
+                        _found.Add(new(WayProblem.DeadEnd, L.F($"{NameOf(road.Kind)} endet im Nirgendwo"),
+                            L.T("Am Ende liegt kein Hof, Haus, Feld oder Wald und kein anderer Weg."), end)
+                            { Road = road.Key, Fix = Replace(road, rest), FixText = rest.Length < 2 ? L.T("Weg entfernen") : L.T("Bis zur letzten Abzweigung kürzen"), Line = rest });
                     }
                 }
             }
@@ -219,11 +220,11 @@ public static class WayChecks
                         foreach (var near in Near(start ? _roads[r].Line[0] : _roads[r].Line[^1], 250))
                             if (main.Contains(near.Road) && near.Distance < best.Distance) best = (near.Distance, r, start, near.On);
                 var road = _roads[group[0]];
-                var finding = new WayFinding(WayProblem.Unconnected, $"{NameOf(road.Kind)} ohne Verbindung zum Netz",
-                    group.Count == 1 ? "Dieser Weg hängt an keinem anderen." : $"{group.Count} Wege bilden eine eigene Insel.", road.Line[road.Line.Length / 2])
+                var finding = new WayFinding(WayProblem.Unconnected, L.F($"{NameOf(road.Kind)} ohne Verbindung zum Netz"),
+                    group.Count == 1 ? L.T("Dieser Weg hängt an keinem anderen.") : L.F($"{group.Count} Wege bilden eine eigene Insel."), road.Line[road.Line.Length / 2])
                     { Road = road.Key };
                 if (best.Distance < float.MaxValue)
-                    finding = finding with { Road = _roads[best.Road].Key, Fix = Carry(best.Road, best.Start, best.On), FixText = "An das Netz anschließen", Line = Carried(best.Road, best.Start, best.On) };
+                    finding = finding with { Road = _roads[best.Road].Key, Fix = Carry(best.Road, best.Start, best.On), FixText = L.T("An das Netz anschließen"), Line = Carried(best.Road, best.Start, best.On) };
                 _found.Add(finding);
             }
         }
@@ -257,15 +258,15 @@ public static class WayChecks
                         covered[o] = covered.GetValueOrDefault(o) + 1;
                         // 36 m: longer than the narrow angle in which two ways part
                         if (run[o] < 7 || !reported.Add((Math.Min(r, o), Math.Max(r, o)))) continue;
-                        _found.Add(new(WayProblem.Duplicate, "Zwei Wege liegen nebeneinander",
-                            $"{NameOf(road.Kind)} und {NameOf(_roads[o].Kind)} laufen auf derselben Strecke.", samples[i]) { Road = road.Key });
+                        _found.Add(new(WayProblem.Duplicate, L.T("Zwei Wege liegen nebeneinander"),
+                            L.F($"{NameOf(road.Kind)} und {NameOf(_roads[o].Kind)} laufen auf derselben Strecke."), samples[i]) { Road = road.Key });
                     }
                 }
                 foreach (var (o, count) in covered)
                 {
                     if (count < samples.Count * 0.8f || !reported.Contains((Math.Min(r, o), Math.Max(r, o)))) continue;
                     int at = _found.FindIndex(f => f.Problem == WayProblem.Duplicate && f.Road == road.Key);
-                    if (at >= 0) _found[at] = _found[at] with { Fix = new RoadEdit { Id = road.Key, Removed = true }, FixText = "Doppelten Weg entfernen", Line = [] };
+                    if (at >= 0) _found[at] = _found[at] with { Fix = new RoadEdit { Id = road.Key, Removed = true }, FixText = L.T("Doppelten Weg entfernen"), Line = [] };
                 }
             }
         }
@@ -282,8 +283,8 @@ public static class WayChecks
                     var before = Vector2.Normalize(p[i] - p[i - 4]);
                     var after = Vector2.Normalize(p[i + 4] - p[i]);
                     if (Vector2.Dot(before, after) > -0.25f) continue;      // more than 105 degrees within 48 m
-                    _found.Add(new(WayProblem.SharpTurn, $"{NameOf(road.Kind)} knickt scharf ab",
-                        "Die Richtung kehrt sich auf kurzer Strecke fast um.", p[i]) { Road = road.Key });
+                    _found.Add(new(WayProblem.SharpTurn, L.F($"{NameOf(road.Kind)} knickt scharf ab"),
+                        L.T("Die Richtung kehrt sich auf kurzer Strecke fast um."), p[i]) { Road = road.Key });
                     break;
                 }
                 for (int i = 0; i + 1 < p.Count; i++)
@@ -291,7 +292,7 @@ public static class WayChecks
                     bool looped = false;
                     for (int k = i + 3; k + 1 < p.Count && !looped; k++) looped = Crosses(p[i], p[i + 1], p[k], p[k + 1]);
                     if (!looped) continue;
-                    _found.Add(new(WayProblem.SelfCrossing, $"{NameOf(road.Kind)} kreuzt sich selbst", "Der Weg läuft eine unnötige Schleife.", p[i]) { Road = road.Key });
+                    _found.Add(new(WayProblem.SelfCrossing, L.F($"{NameOf(road.Kind)} kreuzt sich selbst"), L.T("Der Weg läuft eine unnötige Schleife."), p[i]) { Road = road.Key });
                     break;
                 }
             }
@@ -305,7 +306,7 @@ public static class WayChecks
                 float reach = MathF.Sqrt(site.Length * site.Length + site.Depth * site.Depth) / 2 + 60;
                 var near = Near(site.Centre, reach).ToList();
                 if (near.Any(n => site.Distance(n.On) < 2)) continue;
-                var finding = new WayFinding(WayProblem.NoAccess, $"{site.Name} hat keine Zufahrt", "Kein Weg führt bis auf das Grundstück.", site.Centre);
+                var finding = new WayFinding(WayProblem.NoAccess, L.F($"{site.Name} hat keine Zufahrt"), L.T("Kein Weg führt bis auf das Grundstück."), site.Centre);
                 if (near.Count > 0)
                 {
                     var from = near.MinBy(n => site.Distance(n.On));
@@ -317,20 +318,20 @@ public static class WayChecks
                     finding = finding with
                     {
                         Fix = new RoadEdit { Kind = kind, Width = 4, Points = [[from.On.X, from.On.Y], [inside.X, inside.Y]] },
-                        FixText = "Zufahrt anlegen",
+                        FixText = L.T("Zufahrt anlegen"),
                     };
                 }
                 _found.Add(finding);
             }
             foreach (var field in _plan.Fields)
                 if (!Reached(field.Outline, 18))
-                    _found.Add(new(WayProblem.NoAccess, $"Feld {field.Number} hat keinen Weg", "Am Rand des Felds liegt kein Weg.", field.Label));
+                    _found.Add(new(WayProblem.NoAccess, L.F($"Feld {field.Number} hat keinen Weg"), L.T("Am Rand des Felds liegt kein Weg."), field.Label));
             foreach (var wood in _plan.Woods)
                 if (wood.Area > 20_000 && wood.Outline.Length > 2 && !Reached(wood.Outline, 30))
-                    _found.Add(new(WayProblem.NoAccess, "Wald ohne Waldweg", $"{wood.Area / 10000:0.0} ha Wald, an die kein Weg heranführt.", wood.Centre));
+                    _found.Add(new(WayProblem.NoAccess, L.T("Wald ohne Waldweg"), L.F($"{wood.Area / 10000:0.0} ha Wald, an die kein Weg heranführt."), wood.Centre));
             foreach (var village in _plan.Villages)
                 if (!Near(village.Centre, 40).Any(n => _roads[n.Road].Kind != RoadKind.Track))
-                    _found.Add(new(WayProblem.NoAccess, $"{village.Name} hat keine Straße", "In der Ortsmitte liegt keine Straße.", village.Centre));
+                    _found.Add(new(WayProblem.NoAccess, L.F($"{village.Name} hat keine Straße"), L.T("In der Ortsmitte liegt keine Straße."), village.Centre));
         }
 
         private bool Reached(Vector2[] outline, float reach) =>

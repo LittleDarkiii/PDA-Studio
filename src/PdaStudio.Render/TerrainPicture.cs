@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using PdaStudio.Analysis;
 using PdaStudio.Core;
@@ -67,9 +68,9 @@ public static class TerrainPicture
                     colors[y * n + x] = SlopeColors[k];
                 }
             });
-            legend.Add(new(SlopeColors[^1], $"über {SlopeLimits[^1]:0} %"));
+            legend.Add(new(SlopeColors[^1], L.F($"über {SlopeLimits[^1]:0} %")));
             for (int k = SlopeLimits.Length - 1; k >= 0; k--)
-                legend.Add(new(SlopeColors[k], $"{(k == 0 ? 0 : SlopeLimits[k - 1]):0} bis {SlopeLimits[k]:0} %"));
+                legend.Add(new(SlopeColors[k], L.F($"{(k == 0 ? 0 : SlopeLimits[k - 1]):0} bis {SlopeLimits[k]:0} %")));
         }
         else if (options.Mode == TerrainMode.Position)
         {
@@ -77,8 +78,8 @@ public static class TerrainPicture
             float most = Math.Max(1, above.Select(Math.Abs).Order().ElementAt((int)(above.Length * 0.98)));
             var diverging = Stops(TerrainScale.BlueRed);
             for (int i = 0; i < colors.Length; i++) colors[i] = Blend(diverging, 0.5f + above[i] / most / 2);
-            foreach (var (t, text) in new[] { (1f, "Kuppe"), (0.75f, "leicht erhöht"), (0.5f, "wie die Umgebung"), (0.25f, "leicht vertieft"), (0f, "Senke oder Tal") })
-                legend.Add(new(Blend(diverging, t), t is 1 or 0 ? $"{text} ({(t == 1 ? "+" : "−")}{most:0.0} m und mehr)" : text));
+            foreach (var (t, text) in new[] { (1f, L.T("Kuppe")), (0.75f, L.T("leicht erhöht")), (0.5f, L.T("wie die Umgebung")), (0.25f, L.T("leicht vertieft")), (0f, L.T("Senke oder Tal")) })
+                legend.Add(new(Blend(diverging, t), t is 1 or 0 ? L.F($"{text} ({(t == 1 ? "+" : "−")}{most:0.0} m und mehr)") : text));
         }
         else
         {

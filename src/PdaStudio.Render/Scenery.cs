@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.Numerics;
 using System.Security;
@@ -105,7 +106,7 @@ public static class Scenery
 
         var models = placed.Select(p => p.Model).Distinct().Order(StringComparer.Ordinal).ToList();
         if (models.FirstOrDefault(m => !File.Exists(Path.Combine(gameFolder, m))) is { } missing)
-            throw new InvalidOperationException($"Dieses Modell fehlt im Spielordner: {missing}");
+            throw new InvalidOperationException(L.F($"Dieses Modell fehlt im Spielordner: {missing}"));
 
         var text = new StringBuilder();
         text.Append("<?xml version=\"1.0\" encoding=\"iso-8859-1\"?>\n");

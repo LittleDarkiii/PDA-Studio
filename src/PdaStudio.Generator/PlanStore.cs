@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO.Compression;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -41,9 +42,9 @@ public static class PlanStore
         using var zip = ZipFile.OpenRead(path);
         Head head;
         using (var stream = Entry(zip, "plan.json").Open())
-            head = JsonSerializer.Deserialize<Head>(stream, Json) ?? throw new InvalidDataException("Die Kartendatei ist leer.");
-        if (head.Format > Format) throw new InvalidDataException("Diese Karte wurde mit einer neueren Version von PDA Studio gespeichert.");
-        if (head.HeightCells is < 2 or > 8193 || head.LakeGrid < 0 || head.LakeGrid > 8193) throw new InvalidDataException("Die Kartendatei ist beschädigt.");
+            head = JsonSerializer.Deserialize<Head>(stream, Json) ?? throw new InvalidDataException(L.T("Die Kartendatei ist leer."));
+        if (head.Format > Format) throw new InvalidDataException(L.T("Diese Karte wurde mit einer neueren Version von PDA Studio gespeichert."));
+        if (head.HeightCells is < 2 or > 8193 || head.LakeGrid < 0 || head.LakeGrid > 8193) throw new InvalidDataException(L.T("Die Kartendatei ist beschädigt."));
 
         var heights = new Grid(head.HeightCells, head.Size);
         Read(zip, "hoehen.bin", MemoryMarshal.AsBytes(heights.H.AsSpan()));
@@ -58,7 +59,7 @@ public static class PlanStore
     }
 
     private static ZipArchiveEntry Entry(ZipArchive zip, string name) =>
-        zip.GetEntry(name) ?? throw new InvalidDataException("Die Kartendatei ist unvollständig.");
+        zip.GetEntry(name) ?? throw new InvalidDataException(L.T("Die Kartendatei ist unvollständig."));
 
     private static void Write(ZipArchive zip, string name, ReadOnlySpan<byte> data)
     {
@@ -69,7 +70,7 @@ public static class PlanStore
     private static void Read(ZipArchive zip, string name, Span<byte> into)
     {
         var entry = Entry(zip, name);
-        if (entry.Length != into.Length) throw new InvalidDataException("Die Kartendatei ist beschädigt.");
+        if (entry.Length != into.Length) throw new InvalidDataException(L.T("Die Kartendatei ist beschädigt."));
         using var stream = entry.Open();
         stream.ReadExactly(into);
     }

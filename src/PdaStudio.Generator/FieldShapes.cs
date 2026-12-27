@@ -1,4 +1,5 @@
 using System.Numerics;
+using PdaStudio.Core;
 
 namespace PdaStudio.Generator;
 
@@ -178,6 +179,52 @@ internal static class FieldShapes
             }
             front = next;
         }
+    }
+
+    /// <summary>Smaller remains of a cut field are left as meadow.</summary>
+    private const float SmallestPiece = 2000;
+
+    /// <summary>
+    /// What is left of a field after roads have been laid across it, each piece with the headland to the road, the
+    /// largest first. Null if none of the roads comes near it, so that it keeps its exact outline.
+    /// </summary>
+    public static List<(Vector2[] Outline, Vector2 Label, float Area)>? Cut(Vector2[] outline, IReadOnlyList<Road> cutting, IReadOnlyList<Road> all)
+    {
+        var (min, max) = Box(outline);
+        int w = (int)MathF.Ceiling((max.X - min.X) / Cell) + 1, h = (int)MathF.Ceiling((max.Y - min.Y) / Cell) + 1;
+        Vector2 At(int c) => min + new Vector2((c % w + 0.5f) * Cell, (c / w + 0.5f) * Cell);
+        var near = new List<(Vector2 A, Vector2 B, float Keep)>();
+        foreach (var road in cutting)
+            for (int k = 0; k + 1 < road.Points.Length; k++)
+            {
+                Vector2 a = road.Points[k], b = road.Points[k + 1];
+                float keep = road.Width / 2 + 3;
+                if (Math.Max(a.X, b.X) + keep >= min.X && Math.Min(a.X, b.X) - keep <= max.X
+                    && Math.Max(a.Y, b.Y) + keep >= min.Y && Math.Min(a.Y, b.Y) - keep <= max.Y)
+                    near.Add((a, b, keep));
+            }
+        if (near.Count == 0) return null;
+
+        var mask = new bool[w * h];
+        int taken = 0;
+        for (int c = 0; c < mask.Length; c++)
+        {
+            var p = At(c);
+            if (!AreaDesigner.Contains(outline, p)) continue;
+            if (near.Any(s => WaterStage.Nearest(p, s.A, s.B).Distance < s.Keep)) taken++;
+            else mask[c] = true;
+        }
+        if (taken == 0) return null;
+
+        var pieces = new List<(Vector2[] Outline, Vector2 Label, float Area)>();
+        foreach (var part in Parts(mask, w, h).Where(p => p.Count * Cell * Cell >= SmallestPiece).OrderByDescending(p => p.Count))
+        {
+            var one = new bool[w * h];
+            foreach (var c in part) one[c] = true;
+            var line = Smooth([.. Trace(one, w, h).Select(v => min + new Vector2(v.X * Cell, v.Z * Cell))], all);
+            if (line.Length >= 3) pieces.Add((line, At(Deepest(one, w, h)), MapData.AreaOf(line)));
+        }
+        return pieces;
     }
 
     private static IEnumerable<Vector2> Middles(Vector2[] line) => line.Select((p, i) => (p + line[(i + 1) % line.Length]) / 2);

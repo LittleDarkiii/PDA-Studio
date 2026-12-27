@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using System.Text.Json;
 using PdaStudio.Generator;
@@ -16,7 +17,7 @@ public sealed record PlanUpdate(WorldPlan Plan, MapEdits Edits, List<string> Los
     /// </summary>
     public static PlanUpdate Merge(WorldPlan old, WorldPlan fresh, MapEdits edits, UpdateParts parts)
     {
-        if (old.Heights.Size != fresh.Heights.Size) throw new InvalidOperationException("Die neuen Daten haben eine andere Kartengröße.");
+        if (old.Heights.Size != fresh.Heights.Size) throw new InvalidOperationException(L.T("Die neuen Daten haben eine andere Kartengröße."));
         bool Has(UpdateParts p) => (parts & p) != 0;
         var roads = Has(UpdateParts.Roads) ? fresh.Roads : old.Roads;
         var houses = Has(UpdateParts.Buildings) ? fresh.Houses : old.Houses;
@@ -49,14 +50,15 @@ public sealed record PlanUpdate(WorldPlan Plan, MapEdits Edits, List<string> Los
         foreach (var (key, edit) in next.Areas)
         {
             if (edit.Add is not null) { areas[key] = edit; continue; }     // drawn by the user, stays as it is
-            var (kind, number) = (key[0], int.Parse(key[1..]));
-            if (kind == 'p')
+            // "c12_1" is a part a road has cut off field 12
+            var (kind, number) = (key[0], int.Parse(key[1..].Split('_')[0]));
+            if (kind is 'p' or 'c')
             {
                 if (!Has(UpdateParts.Fields)) areas[key] = edit;
-                else if (!edit.Removed) lost.Add("Änderung an einem Feld");
+                else if (!edit.Removed) lost.Add(L.T("Änderung an einem Feld"));
                 continue;
             }
-            var (part, name) = kind switch { 'h' => (UpdateParts.Buildings, "Gebäude"), 'w' => (UpdateParts.Woods, "Wald"), 's' => (UpdateParts.Water, "See"), _ => (UpdateParts.Water, "Wasserlauf") };
+            var (part, name) = kind switch { 'h' => (UpdateParts.Buildings, L.T("Gebäude")), 'w' => (UpdateParts.Woods, L.T("Wald")), 's' => (UpdateParts.Water, L.T("See")), _ => (UpdateParts.Water, L.T("Wasserlauf")) };
             if (!Has(part)) { areas[key] = edit; continue; }
             int now = kind switch
             {
@@ -66,7 +68,7 @@ public sealed record PlanUpdate(WorldPlan Plan, MapEdits Edits, List<string> Los
                 _ => Match(old.Rivers, fresh.Rivers, number, r => r.Points[r.Points.Length / 2], 25),
             };
             if (now >= 0) areas[$"{kind}{now}"] = edit;
-            else if (!edit.Removed) lost.Add($"Änderung an einem Objekt: {name}");
+            else if (!edit.Removed) lost.Add(L.F($"Änderung an einem Objekt: {name}"));
         }
         next.Areas = areas;
 
@@ -85,7 +87,7 @@ public sealed record PlanUpdate(WorldPlan Plan, MapEdits Edits, List<string> Los
                 else if (!edit.Removed)
                 {
                     // the road is not there any more: the user's course stays as a road of its own
-                    if (gone.Add(edit.Id)) lost.Add("Eine geänderte Straße gibt es nicht mehr. Dein Verlauf bleibt als eigene Straße.");
+                    if (gone.Add(edit.Id)) lost.Add(L.T("Eine geänderte Straße gibt es nicht mehr. Dein Verlauf bleibt als eigene Straße."));
                     edit.Id = Guid.NewGuid().ToString("N");
                     moved.Add(edit);
                 }
@@ -102,7 +104,7 @@ public sealed record PlanUpdate(WorldPlan Plan, MapEdits Edits, List<string> Los
                 var now = was is null ? null : fields.FirstOrDefault(f => AreaDesigner.Contains(f.Outline, was.Label))
                           ?? fields.Where(f => Vector2.Distance(f.Label, was.Label) < 30).MinBy(f => Vector2.Distance(f.Label, was.Label));
                 if (now is not null) kept[KeyOf(now)] = edit;
-                else lost.Add($"Änderung an Feld {edit.Number ?? was?.Number}");
+                else lost.Add(L.F($"Änderung an Feld {edit.Number ?? was?.Number}"));
             }
             next.Fields = kept;
         }

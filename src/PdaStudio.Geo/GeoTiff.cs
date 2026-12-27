@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Buffers.Binary;
 using System.IO.Compression;
 
@@ -32,7 +33,7 @@ public sealed class GeoTiff
     {
         var head = await read(0, 8, cancel);
         if (head.Length < 8 || head[0] != 'I' || head[1] != 'I' || U16(head, 2) != 42)
-            throw new InvalidDataException("Diese Höhendatei hat nicht die erwartete Form (GeoTIFF).");
+            throw new InvalidDataException(L.T("Diese Höhendatei hat nicht die erwartete Form (GeoTIFF)."));
         long ifd = U32(head, 4);
         int count = U16(await read(ifd, 2, cancel), 0);
         var entries = await read(ifd + 2, count * 12, cancel);
@@ -51,7 +52,7 @@ public sealed class GeoTiff
         int One(int tag, int missing = 0) => tags.TryGetValue(tag, out var v) ? (int)v[0] : missing;
         if (One(258) != 32 || One(339) != 3 || One(259) is not (8 or 32946) || One(317, 1) is not (1 or 3)
             || !tags.ContainsKey(324) || !tags.ContainsKey(33550) || !tags.ContainsKey(33922))
-            throw new InvalidDataException("Diese Höhendatei ist anders aufgebaut als erwartet.");
+            throw new InvalidDataException(L.T("Diese Höhendatei ist anders aufgebaut als erwartet."));
         // whether a value stands for a point or for the square around its middle
         bool point = false;
         if (tags.TryGetValue(34735, out var keys))

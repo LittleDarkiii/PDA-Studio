@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using System.Xml.Linq;
 
@@ -60,7 +61,7 @@ public sealed partial class MapAnalyzer
         var file = GamePathOf(own.XmlFile);
         XElement? placeable = null;
         try { if (file is not null) placeable = Xml(file)?.Root; }
-        catch (Exception e) { _model.Report.Warn($"{file}: nicht lesbar ({e.Message})"); }
+        catch (Exception e) { _model.Report.Warn(L.F($"{file}: nicht lesbar ({e.Message})")); }
         if (placeable is null) return false;
 
         // here the node itself is the root of the model, so the first index of a path is already used up
@@ -99,14 +100,14 @@ public sealed partial class MapAnalyzer
         if (positions.Count == 0 && placedAt != Vector2.Zero) positions.Add(placedAt);
         if (positions.Count == 0)     // parked at the origin: the real location is unknown
         {
-            _model.Report.Warn($"{name}: Ort nicht bestimmbar, daher ohne Symbol.");
+            _model.Report.Warn(L.F($"{name}: Ort nicht bestimmbar, daher ohne Symbol."));
             return;
         }
 
         foreach (var position in positions.Distinct())
         {
             if (Math.Abs(position.X) > _model.Size / 2 || Math.Abs(position.Y) > _model.Size / 2)
-                _model.Report.Warn($"{name}: liegt außerhalb der Map, daher ohne Symbol.");
+                _model.Report.Warn(L.F($"{name}: liegt außerhalb der Map, daher ohne Symbol."));
             else _model.Places.Add(new Place(kinds, name, position, file));
         }
     }
@@ -159,28 +160,28 @@ public sealed partial class MapAnalyzer
                     if (source.Exists(file)) Read(Xml(file)!.Root!.Descendants().Where(e => e.Name.LocalName is "text" or "e"));
                 }
         }
-        catch (Exception e) { _model.Report.Warn($"Texte von {(root.Length == 0 ? "der Map" : root)} nicht lesbar ({e.Message})"); }
+        catch (Exception e) { _model.Report.Warn(L.F($"Texte von {(root.Length == 0 ? L.T("der Map") : root)} nicht lesbar ({e.Message})")); }
         return texts;
     }
 
     public static string NameOf(PlaceKind kind) => kind switch
     {
-        PlaceKind.Farm => "Hof",
-        PlaceKind.SellPoint => "Verkaufsstelle",
-        PlaceKind.Production => "Produktion",
-        PlaceKind.Fuel => "Tankstelle",
-        PlaceKind.Animals => "Tierhaltung",
-        PlaceKind.Dealer => "Händler/Werkstatt",
-        PlaceKind.Supply => "Einkauf",
-        PlaceKind.Charging => "Ladestation",
-        _ => "Lager",
+        PlaceKind.Farm => L.T("Hof"),
+        PlaceKind.SellPoint => L.T("Verkaufsstelle"),
+        PlaceKind.Production => L.T("Produktion"),
+        PlaceKind.Fuel => L.T("Tankstelle"),
+        PlaceKind.Animals => L.T("Tierhaltung"),
+        PlaceKind.Dealer => L.T("Händler/Werkstatt"),
+        PlaceKind.Supply => L.T("Einkauf"),
+        PlaceKind.Charging => L.T("Ladestation"),
+        _ => L.T("Lager"),
     };
 
     private void ReportPlaces()
     {
         foreach (var p in _model.Places.OrderBy(p => p.Kinds[0]).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
             _model.Report.Places.Add($"{string.Join(" + ", p.Kinds.Select(NameOf))}: {p.Name} ({p.Position.X:0}, {p.Position.Y:0})");
-        _model.Report.Facts["Orte"] = _model.Places.Count == 0 ? "keine erkannt" :
+        _model.Report.Facts[L.T("Orte")] = _model.Places.Count == 0 ? L.T("keine erkannt") :
             string.Join(", ", _model.Places.SelectMany(p => p.Kinds).GroupBy(k => k).OrderBy(g => g.Key).Select(g => $"{NameOf(g.Key)} {g.Count()}"));
     }
 }

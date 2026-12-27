@@ -1,3 +1,4 @@
+﻿using PdaStudio.Text;
 using System.Globalization;
 using System.Numerics;
 using PdaStudio.Geo;
@@ -23,16 +24,16 @@ public static class RealWorldImport
     {
         var area = data.Area;
         if (heights.Area.Centre != area.Centre || heights.Area.TerrainSize != area.TerrainSize)
-            throw new ArgumentException("Kartendaten und Höhen gehören nicht zum selben Ausschnitt.");
+            throw new ArgumentException(L.T("Kartendaten und Höhen gehören nicht zum selben Ausschnitt."));
         int size = area.TerrainSize;
         float half = size / 2f;
         var notes = new List<string>();
 
-        progress?.Invoke("Gelände");
+        progress?.Invoke(L.T("Gelände"));
         float lowest = heights.Lowest, range = heights.Highest - lowest;
         // the game counts up to 255 m; higher country is pressed together
         float squeeze = range > 244 ? 244 / range : 1;
-        if (squeeze < 1) notes.Add($"Der Höhenunterschied von {range:0} m passt nicht in das Spiel: Die Höhen sind auf {squeeze * 100:0} % gestaucht.");
+        if (squeeze < 1) notes.Add(L.F($"Der Höhenunterschied von {range:0} m passt nicht in das Spiel: Die Höhen sind auf {squeeze * 100:0} % gestaucht."));
         var ground = new Grid(size + 1, size);
         Parallel.For(0, size + 1, z =>
         {
@@ -44,7 +45,7 @@ public static class RealWorldImport
         static Vector2[] Vectors((double X, double Z)[] line) => [.. line.Select(p => new Vector2((float)p.X, (float)p.Z))];
 
         // water first: the roads go over it
-        progress?.Invoke("Gewässer");
+        progress?.Invoke(L.T("Gewässer"));
         var rivers = new List<River>();
         var lakes = new List<Lake>();
         int cells = size / 2 + 1;
@@ -67,7 +68,7 @@ public static class RealWorldImport
                     AddLake(Clip(Open(Vectors(ring)), half - 1), ground, lakes, lakeOf, cells);
         }
 
-        progress?.Invoke("Straßen und Wege");
+        progress?.Invoke(L.T("Straßen und Wege"));
         var roads = new List<Road>();
         var bridges = new List<Bridge>();
         var wanted = new List<GeoLayer>();
@@ -109,9 +110,9 @@ public static class RealWorldImport
                     roads.Add(new Road(kind, points) { CustomWidth = width, Heights = level });
                 }
         }
-        if (tunnels > 0) notes.Add($"{tunnels} Tunnelstrecken sind ausgelassen.");
+        if (tunnels > 0) notes.Add(L.F($"{tunnels} Tunnelstrecken sind ausgelassen."));
 
-        progress?.Invoke("Gebäude");
+        progress?.Invoke(L.T("Gebäude"));
         var houses = new List<House>();
         if (choice.Buildings)
         {
@@ -125,10 +126,10 @@ public static class RealWorldImport
                     float height = Number(building, "height") ?? (Number(building, "building:levels") is { } floors ? floors * 3 + 2.5f : 7);
                     houses.Add(new House(centre, along, length, depth, Math.Clamp(height, 3, 60)));
                 }
-            if (houses.Count > 0) notes.Add("Gebäude sind Rechtecke mit Satteldach in Größe und Richtung der echten Grundrisse.");
+            if (houses.Count > 0) notes.Add(L.T("Gebäude sind Rechtecke mit Satteldach in Größe und Richtung der echten Grundrisse."));
         }
 
-        progress?.Invoke("Felder und Wälder");
+        progress?.Invoke(L.T("Felder und Wälder"));
         var woods = new List<(Vector2[] Outline, float Area)>();
         var forestRings = new List<Vector2[]>();
         if (choice.Forests)
@@ -158,12 +159,12 @@ public static class RealWorldImport
                 if (a >= 3000) candidates.Add((outline, a)); else if (a > 0) small++;
             }
         }
-        if (small > 0) notes.Add($"{small} Flächen unter 0,3 ha sind keine Felder geworden.");
+        if (small > 0) notes.Add(L.F($"{small} Flächen unter 0,3 ha sind keine Felder geworden."));
 
         // the game has room for a limited number: the smallest ones are left out first
         woods = [.. woods.OrderByDescending(w => w.Area).Take(MostFieldsAndWoods / 2)];
         int room = MostFieldsAndWoods - woods.Count;
-        if (candidates.Count > room) notes.Add($"Von {candidates.Count} Feldern sind nur die {room} größten übernommen (Grenze {MostFieldsAndWoods} Felder und Wälder).");
+        if (candidates.Count > room) notes.Add(L.F($"Von {candidates.Count} Feldern sind nur die {room} größten übernommen (Grenze {MostFieldsAndWoods} Felder und Wälder)."));
         var fields = candidates.OrderByDescending(c => c.Area).Take(room)
             // numbered row by row from the north-west, as one reads a map
             .Select(c => (c.Outline, c.Area, Label: LabelSpot(c.Outline)))
@@ -171,18 +172,18 @@ public static class RealWorldImport
             .Select((c, i) => new Parcel(i + 1, c.Outline, c.Label, c.Area)).ToList();
 
         var trees = Trees(forestRings, roads, houses, size, out bool thinned);
-        if (thinned) notes.Add("Die Wälder sind sehr groß: Die Bäume stehen weiter auseinander.");
+        if (thinned) notes.Add(L.T("Die Wälder sind sehr groß: Die Bäume stehen weiter auseinander."));
 
         var villages = new List<Village>();
         var name = area.Name?.Split(',')[0].Trim() ?? "";
-        if (houses.Count >= 10 && name.Length > 0 && name != "Eigene Auswahl")
+        if (houses.Count >= 10 && name.Length > 0 && name != L.T("Eigene Auswahl"))
         {
             var middle = houses.Aggregate(Vector2.Zero, (sum, h) => sum + h.Centre) / houses.Count;
             villages.Add(new Village(name, middle, 120, houses.Count > 500 ? PlaceType.Kleinstadt : PlaceType.Dorf));
         }
 
-        string title = name.Length > 0 && name != "Eigene Auswahl" ? name
-            : string.Create(CultureInfo.InvariantCulture, $"Ort {area.Centre.Lat:0.000} {area.Centre.Lon:0.000}");
+        string title = name.Length > 0 && name != L.T("Eigene Auswahl") ? name
+            : L.I($"Ort {area.Centre.Lat:0.000} {area.Centre.Lon:0.000}");
         var settings = new GeneratorSettings
         {
             Seed = (ulong)Math.Abs(Math.Round(area.Centre.Lat * 1e5) * 1000003 + Math.Round(area.Centre.Lon * 1e5)),
@@ -191,8 +192,7 @@ public static class RealWorldImport
                 : range * squeeze < 90 ? Landscape.Huegel : Landscape.Bergland,
             Waters = Waters.Keine,
             RealPlace = title,
-            Credit = string.Create(CultureInfo.InvariantCulture,
-                $"Kartendaten: © OpenStreetMap-Mitwirkende, Lizenz ODbL (https://www.openstreetmap.org/copyright).\n{heights.Credit}\nEchte Höhe = Höhe im Spiel{(squeeze < 1 ? $" / {squeeze:0.000}" : "")} + {lowest - 5 / squeeze:0.0} m."),
+            Credit = L.I($"Kartendaten: © OpenStreetMap-Mitwirkende, Lizenz ODbL (https://www.openstreetmap.org/copyright).\n{heights.Credit}\nEchte Höhe = Höhe im Spiel{(squeeze < 1 ? $" / {squeeze:0.000}" : "")} + {lowest - 5 / squeeze:0.0} m."),
         };
         var plan = new WorldPlan
         {

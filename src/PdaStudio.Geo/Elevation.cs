@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -45,9 +46,9 @@ public sealed class ElevationModel
         double resolution = from.ReadDouble();
         var loaded = new DateTime(from.ReadInt64());
         int count = from.ReadInt32();
-        if (count is < 4 or > 4097 * 4097) throw new InvalidDataException("Die gespeicherten Höhen sind beschädigt.");
+        if (count is < 4 or > 4097 * 4097) throw new InvalidDataException(L.T("Die gespeicherten Höhen sind beschädigt."));
         var bytes = from.ReadBytes(count * 4);
-        if (bytes.Length != count * 4) throw new InvalidDataException("Die gespeicherten Höhen sind unvollständig.");
+        if (bytes.Length != count * 4) throw new InvalidDataException(L.T("Die gespeicherten Höhen sind unvollständig."));
         var heights = new float[count];
         Buffer.BlockCopy(bytes, 0, heights, 0, bytes.Length);
         return new ElevationModel
@@ -87,9 +88,9 @@ public sealed class ElevationModel
 public sealed class CopernicusDem : IDisposable
 {
     public const int Points = 1025;
-    public const string SourceName = "Copernicus DEM GLO-30 (ESA), Oberflächenmodell";
-    public const string Credit = "Höhen: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 und © Airbus Defence and Space GmbH 2014-2018, "
-                                 + "bereitgestellt im Rahmen von COPERNICUS durch die Europäische Union und die ESA.";
+    public static string SourceName => L.T("Copernicus DEM GLO-30 (ESA), Oberflächenmodell");
+    public static string Credit => L.T("Höhen: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 und © Airbus Defence and Space GmbH 2014-2018, ")
+                                 + L.T("bereitgestellt im Rahmen von COPERNICUS durch die Europäische Union und die ESA.");
 
     private readonly HttpClient _http;
     private readonly string _folder;
@@ -136,7 +137,7 @@ public sealed class CopernicusDem : IDisposable
             for (int lon = (int)Math.Floor(west); lon <= (int)Math.Floor(east); lon++)
                 parts[(lat, lon)] = await Fetch(lat, lon, south, west, north, east, progress, cancel);
 
-        progress?.Report("Gelände wird berechnet …");
+        progress?.Report(L.T("Gelände wird berechnet …"));
         var heights = await Task.Run(() => Sample(area, parts), cancel);
         var data = new byte[heights.Length * 4];
         Buffer.BlockCopy(heights, 0, data, 0, data.Length);
@@ -147,7 +148,7 @@ public sealed class CopernicusDem : IDisposable
 
     private static ElevationModel Model(MapArea area, float[] heights, DateTime loaded) => new()
     {
-        Area = area, Heights = heights, Source = SourceName, Resolution = 30, Recorded = "Radaraufnahmen 2011–2015", Loaded = loaded, Credit = Credit,
+        Area = area, Heights = heights, Source = SourceName, Resolution = 30, Recorded = L.T("Radaraufnahmen 2011–2015"), Loaded = loaded, Credit = Credit,
     };
 
     private sealed record Part(GeoTiff File, Dictionary<(int, int), float[]> Tiles)
@@ -183,14 +184,14 @@ public sealed class CopernicusDem : IDisposable
         request.Headers.Range = new RangeHeaderValue(offset, offset + length - 1);
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
         if (response.StatusCode == HttpStatusCode.NotFound)
-            throw new InvalidDataException("Für dieses Gebiet gibt es keine freien Copernicus-Höhen (offenes Meer oder ein gesperrtes Land).");
+            throw new InvalidDataException(L.T("Für dieses Gebiet gibt es keine freien Copernicus-Höhen (offenes Meer oder ein gesperrtes Land)."));
         // only the asked piece: a server that sends the whole file is not accepted
         if (response.StatusCode != HttpStatusCode.PartialContent)
-            throw new HttpRequestException($"Der Höhenserver antwortet mit Fehler {(int)response.StatusCode}.", null, response.StatusCode);
+            throw new HttpRequestException(L.F($"Der Höhenserver antwortet mit Fehler {(int)response.StatusCode}."), null, response.StatusCode);
         var data = await response.Content.ReadAsByteArrayAsync(cancel);
-        if (data.Length != length) throw new InvalidDataException("Der Höhenserver hat ein unvollständiges Stück geliefert.");
+        if (data.Length != length) throw new InvalidDataException(L.T("Der Höhenserver hat ein unvollständiges Stück geliefert."));
         _received += length;
-        progress?.Report($"Höhen: {_received / 1048576.0:0.0} MB geladen …");
+        progress?.Report(L.F($"Höhen: {_received / 1048576.0:0.0} MB geladen …"));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllBytesAsync(path + ".teil", data, cancel);
         File.Move(path + ".teil", path, overwrite: true);
@@ -222,7 +223,7 @@ public sealed class CopernicusDem : IDisposable
                 heights[row * n + column] = Cubic(lines, (float)(fy - y));
             }
         });
-        if (heights.Any(h => !float.IsFinite(h) || h < -500 || h > 9000)) throw new InvalidDataException("Die Höhendaten enthalten ungültige Werte.");
+        if (heights.Any(h => !float.IsFinite(h) || h < -500 || h > 9000)) throw new InvalidDataException(L.T("Die Höhendaten enthalten ungültige Werte."));
         return heights;
     }
 

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 
 namespace PdaStudio.Generator;
@@ -15,8 +16,8 @@ internal sealed partial class NetworkStage
         // trade and works stand on main roads near the villages
         var wanted = new List<(SiteKind Kind, string Name)>
         {
-            (SiteKind.GrainTrade, "Getreidehandel"), (SiteKind.Fuel, "Tankstelle"), (SiteKind.Dealer, "Landmaschinenhändler"),
-            (SiteKind.Dairy, "Molkerei"), (SiteKind.Sawmill, "Sägewerk"), (SiteKind.Bakery, "Bäckerei"),
+            (SiteKind.GrainTrade, L.T("Getreidehandel")), (SiteKind.Fuel, L.T("Tankstelle")), (SiteKind.Dealer, L.T("Landmaschinenhändler")),
+            (SiteKind.Dairy, L.T("Molkerei")), (SiteKind.Sawmill, L.T("Sägewerk")), (SiteKind.Bakery, L.T("Bäckerei")),
         };
         if (plan.Size < 1500) wanted = wanted[..3];
         foreach (var (kind, name) in wanted)
@@ -33,7 +34,7 @@ internal sealed partial class NetworkStage
         {
             // every second farm lies out in the country
             bool near = i % 2 == 0;
-            string name = $"Hof {Sites.Count(s => s.Kind == SiteKind.Farm) + 1}";
+            string name = L.F($"Hof {Sites.Count(s => s.Kind == SiteKind.Farm) + 1}");
             float wide = rng.Range(130, 160), deep = rng.Range(100, 120);
             foreach (var shrink in new[] { 1f, 0.85f, 0.72f })
                 if (Place(rng, SiteKind.Farm, name, wide * YardScale * shrink, deep * YardScale * shrink, [RoadKind.Main, RoadKind.Track], near, 5 + 4 * YardScale))
@@ -42,7 +43,7 @@ internal sealed partial class NetworkStage
         // in the mountains flat ground is rare: a smaller farm on rougher ground, which is levelled afterwards
         foreach (var rough in new[] { 14f, 22f })
             if (!Sites.Any(s => s.Kind == SiteKind.Farm))
-                Place(rng, SiteKind.Farm, "Hof 1", 90, 70, [RoadKind.Main, RoadKind.Street, RoadKind.Track], near: true, rough);
+                Place(rng, SiteKind.Farm, L.T("Hof 1"), 90, 70, [RoadKind.Main, RoadKind.Street, RoadKind.Track], near: true, rough);
     }
 
     /// <summary>

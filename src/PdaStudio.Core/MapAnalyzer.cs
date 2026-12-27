@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
@@ -53,11 +54,11 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
     public MapModel Analyze()
     {
         var total = Stopwatch.StartNew();
-        var modDesc = Xml("modDesc.xml") ?? throw new InvalidDataException("Keine modDesc.xml gefunden. Ist das ein Map-Mod?");
+        var modDesc = Xml("modDesc.xml") ?? throw new InvalidDataException(L.T("Keine modDesc.xml gefunden. Ist das ein Map-Mod?"));
         var mapEntry = modDesc.Root!.Element("maps")?.Element("map")
-                       ?? throw new InvalidDataException("Die modDesc.xml enthält keine Map.");
+                       ?? throw new InvalidDataException(L.T("Die modDesc.xml enthält keine Map."));
         var configPath = source.Resolve("", (string?)mapEntry.Attribute("configFilename") ?? "")!;
-        var config = (Xml(configPath) ?? throw new InvalidDataException($"Map-Datei fehlt: {configPath}")).Root!;
+        var config = (Xml(configPath) ?? throw new InvalidDataException(L.F($"Map-Datei fehlt: {configPath}"))).Root!;
 
         float size = Number(config.Attribute("width")?.Value, 2048);
         _model = new MapModel { Name = Path.GetFileNameWithoutExtension(source.Location.TrimEnd('/', '\\')), Size = size };
@@ -66,7 +67,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
 
         // References in map.xml are relative to the mod root.
         var i3dPath = source.Resolve("", config.Element("filename")?.Value ?? "")!;
-        var scene = LoadScene(i3dPath) ?? throw new InvalidDataException($"i3d fehlt: {i3dPath}");
+        var scene = LoadScene(i3dPath) ?? throw new InvalidDataException(L.F($"i3d fehlt: {i3dPath}"));
 
         ReadTerrain(scene, i3dPath);
 
@@ -79,7 +80,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
             Walk(scene, child, Matrix4x4.Identity, userAttributes, Path.GetFileName(i3dPath), 0, false);
         ReadPlaceables(mapEntry);
 
-        report.Facts["Szene gelesen nach"] = $"{total.Elapsed.TotalSeconds:0.0} s";
+        report.Facts[L.T("Szene gelesen nach")] = $"{total.Elapsed.TotalSeconds:0.0} s";
         BuildSurfaces();
         BuildObjects();
         ReadFarmlands(scene, i3dPath, config);
@@ -89,16 +90,16 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         foreach (var (name, area) in _unclassified.Where(p => assigned?.ContainsKey(p.Key) != true).OrderByDescending(p => p.Value).Take(15))
             report.UnclassifiedMaterials[name] = MathF.Round(area);
 
-        report.Facts["Mapgröße"] = $"{_model.Size:0} m";
+        report.Facts[L.T("Mapgröße")] = $"{_model.Size:0} m";
         if (scene.Shapes is { } s)
-            report.Facts["Shapes"] = $"Version {s.Version}, {s.EntityCount} Einträge, Typen: " +
+            report.Facts["Shapes"] = L.F($"Version {s.Version}, {s.EntityCount} Einträge, Typen: ") +
                                      string.Join(", ", s.TypeCounts.OrderBy(p => p.Key).Select(p => $"{p.Key}={p.Value}"));
-        report.Facts["Felder"] = _model.Fields.Count.ToString();
-        report.Facts["Straßen-Modelle"] = _model.Roads.Count.ToString();
-        report.Facts["Weg-Modelle"] = _model.Tracks.Count.ToString();
-        report.Facts["Wasser-Modelle"] = _model.Water.Count.ToString();
-        report.Facts["Bäume"] = $"{_model.Trees.Count} (Verweise: {_referenceTrees}, Modelle: {_meshTrees})";
-        report.Facts["Analysezeit"] = $"{total.Elapsed.TotalSeconds:0.0} s";
+        report.Facts[L.T("Felder")] = _model.Fields.Count.ToString();
+        report.Facts[L.T("Straßen-Modelle")] = _model.Roads.Count.ToString();
+        report.Facts[L.T("Weg-Modelle")] = _model.Tracks.Count.ToString();
+        report.Facts[L.T("Wasser-Modelle")] = _model.Water.Count.ToString();
+        report.Facts[L.T("Bäume")] = L.F($"{_model.Trees.Count} (Verweise: {_referenceTrees}, Modelle: {_meshTrees})");
+        report.Facts[L.T("Analysezeit")] = $"{total.Elapsed.TotalSeconds:0.0} s";
         return _model;
     }
 
@@ -115,7 +116,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
     {
         XDocument? doc;
         try { doc = Xml(path); }
-        catch (Exception e) { _model.Report.Warn($"{path}: nicht lesbar ({e.Message})"); return null; }
+        catch (Exception e) { _model.Report.Warn(L.F($"{path}: nicht lesbar ({e.Message})")); return null; }
         if (doc?.Root is not { } root) return null;
 
         var dir = MapSource.DirectoryOf(path);
@@ -143,7 +144,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         if (external is not null)
         {
             var shapesPath = source.Resolve(dir, external);
-            if (!source.Exists(shapesPath)) _model.Report.Warn($"Geometrie fehlt: {shapesPath}");
+            if (!source.Exists(shapesPath)) _model.Report.Warn(L.F($"Geometrie fehlt: {shapesPath}"));
             else
             {
                 try { shapes = new ShapesFile(source.Read(shapesPath!)); }
@@ -294,8 +295,8 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         if (path is null || !source.Exists(path))
         {
             _model.Report.Warn(path?.StartsWith("$data") == true && source.GameDirectory is null
-                ? "Spielordner unbekannt: Teile aus dem Spiel (z. B. Bäche) fehlen. Bitte --game angeben."
-                : $"Verwiesene Datei nicht gefunden: {file}");
+                ? L.T("Spielordner unbekannt: Teile aus dem Spiel (z. B. Bäche) fehlen. Bitte --game angeben.")
+                : L.F($"Verwiesene Datei nicht gefunden: {file}"));
             return;
         }
         WalkFile(path, world, depth + 1, objectsOnly);
@@ -314,7 +315,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         Parallel.For(0, keys.Length, i =>
         {
             try { decoded[i] = keys[i].Shapes.ReadMesh(keys[i].ShapeId); }
-            catch (Exception e) { _model.Report.Warn($"Modell {keys[i].ShapeId} nicht lesbar: {e.Message}"); }
+            catch (Exception e) { _model.Report.Warn(L.F($"Modell {keys[i].ShapeId} nicht lesbar: {e.Message}")); }
         });
         for (int i = 0; i < keys.Length; i++) meshes[keys[i]] = decoded[i];
 
@@ -356,8 +357,8 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
                 stats[surface.Material] = MathF.Round(stats.GetValueOrDefault(surface.Material) + surface.GroundArea());
             }
         }
-        if (skinned > 0) _model.Report.Warn($"{skinned} gebündelte Straßen-/Wasser-Modelle übersprungen (noch nicht unterstützt).");
-        _model.Report.Facts["Geometrie entschlüsselt in"] = $"{watch.Elapsed.TotalSeconds:0.0} s ({keys.Length} Modelle)";
+        if (skinned > 0) _model.Report.Warn(L.F($"{skinned} gebündelte Straßen-/Wasser-Modelle übersprungen (noch nicht unterstützt)."));
+        _model.Report.Facts[L.T("Geometrie entschlüsselt in")] = L.F($"{watch.Elapsed.TotalSeconds:0.0} s ({keys.Length} Modelle)");
 
         CollectUnclassified();
     }
@@ -417,7 +418,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
     private void ReadTerrain(Scene scene, string i3dPath)
     {
         var terrain = scene.Root.Descendants("TerrainTransformGroup").FirstOrDefault();
-        if (terrain is null) { _model.Report.Warn("Kein Terrain in der i3d gefunden."); return; }
+        if (terrain is null) { _model.Report.Warn(L.T("Kein Terrain in der i3d gefunden.")); return; }
         float heightScale = Number((string?)terrain.Attribute("heightScale"), 255);
         var dir = scene.Dir;
 
@@ -435,12 +436,12 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
             float size = (w - 1) * Number((string?)terrain.Attribute("unitsPerPixel"), 1);
             if (Math.Abs(size - _model.Size) > 4)
             {
-                _model.Report.Warn($"Mapgröße laut map.xml {_model.Size:0} m, laut Höhenmodell {size:0} m. Höhenmodell wird verwendet.");
+                _model.Report.Warn(L.F($"Mapgröße laut map.xml {_model.Size:0} m, laut Höhenmodell {size:0} m. Höhenmodell wird verwendet."));
                 _model.Size = size;
             }
             _model.Terrain = new Terrain { Width = w, Height = h, Heights = heights, Size = size };
         }
-        else _model.Report.Warn("Höhenmodell (dem.png) nicht gefunden.");
+        else _model.Report.Warn(L.T("Höhenmodell (dem.png) nicht gefunden."));
 
         const int paintSize = 2048;
         var paint = new GroundPaint { Size = paintSize, Tracks = new byte[paintSize * paintSize], Yards = new byte[paintSize * paintSize], Asphalt = new byte[paintSize * paintSize], Cobble = new byte[paintSize * paintSize] };
@@ -498,7 +499,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
                         best[item.Target] = (covered, look);
                 }
             }
-            catch (Exception e) { _model.Report.Warn($"Bodenebene {item.Name} nicht lesbar: {e.Message}"); }
+            catch (Exception e) { _model.Report.Warn(L.F($"Bodenebene {item.Name} nicht lesbar: {e.Message}")); }
         });
         GroundTexture? Look(byte[] kind) =>
             best.TryGetValue(kind, out var found) && TextureOf(found.Look.Path) is not null ? found.Look : null;
@@ -520,7 +521,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
         }
         if (!source.Exists(path))
             path = source.Paths.FirstOrDefault(p => p.EndsWith("infoLayer_farmlands.grle", StringComparison.OrdinalIgnoreCase));
-        if (!source.Exists(path)) { _model.Report.Warn("Farmland-Ebene nicht gefunden: keine Grundstücksgrenzen und Feldnummern."); return; }
+        if (!source.Exists(path)) { _model.Report.Warn(L.T("Farmland-Ebene nicht gefunden: keine Grundstücksgrenzen und Feldnummern.")); return; }
         _model.Farmlands = Grle.Decode(source.Read(path!));
     }
 
@@ -553,7 +554,7 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
                 var at = (Local(p) * polygonWorld).Translation;
                 return new Vector2(at.X, at.Z);
             }).ToArray() ?? [];
-            if (outline.Length < 3) { _model.Report.Warn($"{name}: Feld ohne gültiges Polygon."); continue; }
+            if (outline.Length < 3) { _model.Report.Warn(L.F($"{name}: Feld ohne gültiges Polygon.")); continue; }
 
             var (label, labelWorld) = Child("nameIndicatorIndex");
             var center = outline.Aggregate(Vector2.Zero, (a, b) => a + b) / outline.Length;
@@ -563,12 +564,12 @@ public sealed partial class MapAnalyzer(MapSource source, IReadOnlyDictionary<st
             if (number <= 0)
             {
                 number = int.TryParse(new string(name.Where(char.IsDigit).ToArray()), out var n) ? n : 0;
-                _model.Report.Warn($"{name}: kein Farmland unter dem Feld, Nummer aus dem Namen.");
+                _model.Report.Warn(L.F($"{name}: kein Farmland unter dem Feld, Nummer aus dem Namen."));
             }
             _model.Fields.Add(new Field(number, outline, labelAt, name));
         }
         foreach (var g in _model.Fields.GroupBy(f => f.Number).Where(g => g.Count() > 1))
-            _model.Report.Warn($"Feldnummer {g.Key} kommt {g.Count()}-mal vor.");
+            _model.Report.Warn(L.F($"Feldnummer {g.Key} kommt {g.Count()}-mal vor."));
     }
 
     private int FarmlandUnder(Vector2[] outline)

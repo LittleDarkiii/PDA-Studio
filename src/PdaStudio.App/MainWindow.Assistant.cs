@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO;
 using System.Windows;
 using PdaStudio.Generator;
@@ -11,15 +12,15 @@ public partial class MainWindow
 
     private void OnPropose(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(AskText.Text)) { _ = ShowError("Beschreib zuerst in ein paar Worten, welche Karte du möchtest."); return; }
+        if (string.IsNullOrWhiteSpace(AskText.Text)) { _ = ShowError(L.T("Beschreib zuerst in ein paar Worten, welche Karte du möchtest.")); return; }
         Try(() =>
         {
             _proposal = Assistant.Read(AskText.Text, ReadSettings());
             var p = _proposal;
             ProposalUnderstood.Text = p.Understood.Count > 0 ? "• " + string.Join("\n• ", p.Understood)
-                : "Darin habe ich nichts erkannt, was sich einstellen lässt.";
+                : L.T("Darin habe ich nichts erkannt, was sich einstellen lässt.");
             var notes = p.Notes.ToList();
-            if (p.Unknown.Count > 0) notes.Add("Nicht verstanden: " + string.Join(" · ", p.Unknown.Select(u => $"„{u}“")));
+            if (p.Unknown.Count > 0) notes.Add(L.T("Nicht verstanden: ") + string.Join(" · ", p.Unknown.Select(u => $"„{u}“")));
             ProposalNotes.Text = string.Join("\n", notes);
             ProposalNotes.Visibility = notes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             ProposalRest.Visibility = ProposalMake.Visibility = ProposalTake.Visibility = p.Understood.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -58,7 +59,7 @@ public partial class MainWindow
     private void OnTakeProposal(object sender, RoutedEventArgs e)
     {
         TakeProposal();
-        Say("Übernommen. Unten kannst du noch ändern und dann erzeugen.");
+        Say(L.T("Übernommen. Unten kannst du noch ändern und dann erzeugen."));
     }
 
     private async void OnMakeProposal(object sender, RoutedEventArgs e)

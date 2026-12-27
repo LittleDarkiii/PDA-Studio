@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Security.Cryptography;
 using System.Text.Json;
 using SkiaSharp;
@@ -11,7 +12,7 @@ public sealed record CustomIcon
 
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
-    public string Category { get; init; } = "Allgemein";
+    public string Category { get; init; } = L.T("Allgemein");
     public byte[] Png { get; init; } = [];
     /// <summary>"#RRGGBB" of the round badge behind the picture; null shows the picture alone.</summary>
     public string? Color { get; init; }
@@ -22,7 +23,7 @@ public sealed record CustomIcon
     /// <summary>Reads a picture file into an icon. Large pictures are scaled down, transparency is kept.</summary>
     public static CustomIcon FromImage(byte[] file, string name)
     {
-        var png = Normalise(file) ?? throw new InvalidDataException("Das ist kein Bild, das gelesen werden kann (PNG, JPG, BMP oder WEBP).");
+        var png = Normalise(file) ?? throw new InvalidDataException(L.T("Das ist kein Bild, das gelesen werden kann (PNG, JPG, BMP oder WEBP)."));
         return new CustomIcon { Id = Convert.ToHexString(SHA256.HashData(png), 0, 8).ToLowerInvariant(), Name = name, Png = png };
     }
 
@@ -49,7 +50,7 @@ public sealed class IconLibrary(string home)
     private string Folder => Path.Combine(home, "symbole");
 
     private string FileOf(string id) =>
-        id.Length is > 0 and <= 64 && id.All(char.IsAsciiLetterOrDigit) ? Path.Combine(Folder, id + ".json") : throw new ArgumentException("Ungültige Kennung.");
+        id.Length is > 0 and <= 64 && id.All(char.IsAsciiLetterOrDigit) ? Path.Combine(Folder, id + ".json") : throw new ArgumentException(L.T("Ungültige Kennung."));
 
     public List<CustomIcon> List()
     {

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 using PdaStudio.Core;
 using PdaStudio.Generator;
@@ -45,9 +46,9 @@ public static class MapDataBuilder
     private static void Existing(MapData data, MapModel model)
     {
         if (model.Roads.Count + model.Tracks.Count > 0)
-            data.Unknown.Add("Straßen und Wege liegen nur als Flächen vor, nicht als Linien. Längen sind nicht bekannt.");
-        if (model.Water.Count > 0) data.Unknown.Add("Gewässer liegen nur als Flächen vor. Anzahl und Länge sind nicht bekannt.");
-        if (model.Trees.Count > 0) data.Unknown.Add("Wald ist nur als einzelne Bäume bekannt, nicht als Flächen.");
+            data.Unknown.Add(L.T("Straßen und Wege liegen nur als Flächen vor, nicht als Linien. Längen sind nicht bekannt."));
+        if (model.Water.Count > 0) data.Unknown.Add(L.T("Gewässer liegen nur als Flächen vor. Anzahl und Länge sind nicht bekannt."));
+        if (model.Trees.Count > 0) data.Unknown.Add(L.T("Wald ist nur als einzelne Bäume bekannt, nicht als Flächen."));
     }
 
     private static void Generated(MapData data, WorldPlan plan)

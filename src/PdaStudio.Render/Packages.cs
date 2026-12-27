@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -52,7 +53,7 @@ public sealed record Package(PackageInfo Info)
     /// </summary>
     public static Package Read(string path)
     {
-        const string broken = "Die Datei ist kein gültiges PDA-Studio-Paket.";
+        var broken = L.T("Die Datei ist kein gültiges PDA-Studio-Paket.");
         try
         {
             using var zip = ZipFile.OpenRead(path);
@@ -67,7 +68,7 @@ public sealed record Package(PackageInfo Info)
             }
             var head = JsonSerializer.Deserialize<Head>(Entry("paket.json") ?? throw new InvalidDataException(broken), ProjectFile.Json);
             if (head?.Info?.Name is not { Length: > 0 } || head.Icons is null || head.Icons.Count > MaxIcons) throw new InvalidDataException(broken);
-            if (head.Format > Format) throw new InvalidDataException("Dieses Paket wurde mit einer neueren Version von PDA Studio gespeichert.");
+            if (head.Format > Format) throw new InvalidDataException(L.T("Dieses Paket wurde mit einer neueren Version von PDA Studio gespeichert."));
 
             var icons = new List<CustomIcon>();
             foreach (var icon in head.Icons)
@@ -110,7 +111,7 @@ public sealed class TemplateStore(string home)
     public static string SafeName(string name)
     {
         var safe = string.Concat(name.Split(Path.GetInvalidFileNameChars())).Trim().TrimEnd('.');
-        return safe.Length == 0 ? "Vorlage" : safe.Length > 60 ? safe[..60] : safe;
+        return safe.Length == 0 ? L.T("Vorlage") : safe.Length > 60 ? safe[..60] : safe;
     }
 
     public List<(string File, Package Package)> List()

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -34,7 +35,7 @@ public partial class MainWindow
         if (!open) return;
         var versions = _session.Versions();
         VersionList.ItemsSource = versions.Select(v => new VersionRow(v, v.Info.Name,
-            $"{v.Info.Created:dd.MM.yyyy HH:mm}{(v.Info.Automatic ? " · automatisch" : "")}", Thumbnail(v.Preview, 160))).ToList();
+            $"{v.Info.Created:dd.MM.yyyy HH:mm}{(v.Info.Automatic ? L.T(" · automatisch") : "")}", Thumbnail(v.Preview, 160))).ToList();
         NoVersions.Visibility = versions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Compare(versions.FirstOrDefault(v => v.File == _compared?.File));
     }
@@ -44,12 +45,12 @@ public partial class MainWindow
         _compared = version;
         Comparison.Visibility = version is null ? Visibility.Collapsed : Visibility.Visible;
         if (version is null) return;
-        CompareTitle.Text = $"„{version.Info.Name}“ und jetzt";
+        CompareTitle.Text = L.F($"„{version.Info.Name}“ und jetzt");
         CompareName.Text = version.Info.Name;
         CompareBefore.Source = Thumbnail(version.Preview, 700);
         CompareAfter.Source = Map.Source;
         var lines = _session.ChangesSince(version);
-        CompareChanges.ItemsSource = lines.Count == 0 ? ["Kein Unterschied: dieser Stand entspricht dem jetzigen."] : lines;
+        CompareChanges.ItemsSource = lines.Count == 0 ? [L.T("Kein Unterschied: dieser Stand entspricht dem jetzigen.")] : lines;
     }
 
     private void OnCreateVersion(object sender, RoutedEventArgs e)
@@ -58,7 +59,7 @@ public partial class MainWindow
         _session.CreateVersion(VersionName.Text);
         VersionName.Text = "";
         ShowVersions();
-        Say("Version gespeichert");
+        Say(L.T("Version gespeichert"));
     }
 
     private static VersionRow? RowOf(object sender) => (sender as FrameworkElement)?.DataContext as VersionRow;
@@ -71,15 +72,15 @@ public partial class MainWindow
     private async void OnRestoreVersion(object sender, RoutedEventArgs e)
     {
         if (RowOf(sender) is not { } row) return;
-        if (!await Ask("Version zurückholen?", $"Stil, Ebenen und deine Änderungen werden auf den Stand „{row.Name}“ gesetzt.\n"
-            + "Der jetzige Stand wird vorher als eigene Version gespeichert.", "Zurückholen")) return;
+        if (!await Ask(L.T("Version zurückholen?"), L.F($"Stil, Ebenen und deine Änderungen werden auf den Stand „{row.Name}“ gesetzt.\n")
+            + L.T("Der jetzige Stand wird vorher als eigene Version gespeichert."), L.T("Zurückholen"))) return;
         await Restore(row.Version);
     }
 
     private async Task Restore(MapVersion version)
     {
         if (_busy) return;
-        await Run("Version wird zurückgeholt …", async () =>
+        await Run(L.T("Version wird zurückgeholt …"), async () =>
         {
             bool read = _session.RestoreVersion(version.File);
             Select(null);
@@ -101,7 +102,7 @@ public partial class MainWindow
     private async void OnDeleteVersion(object sender, RoutedEventArgs e)
     {
         if (RowOf(sender) is not { } row) return;
-        if (!await Ask("Version löschen?", $"„{row.Name}“ vom {row.Version.Info.Created:dd.MM.yyyy HH:mm} wird endgültig gelöscht.", "Löschen", warning: true)) return;
+        if (!await Ask(L.T("Version löschen?"), L.F($"„{row.Name}“ vom {row.Version.Info.Created:dd.MM.yyyy HH:mm} wird endgültig gelöscht."), L.T("Löschen"), warning: true)) return;
         _session.DeleteVersion(row.Version.File);
         ShowVersions();
     }

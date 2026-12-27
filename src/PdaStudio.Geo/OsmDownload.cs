@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.Net;
 
@@ -11,9 +12,9 @@ public sealed class OsmDownload : IDisposable
 {
     private static readonly (string File, string Name, string Query)[] Groups =
     [
-        ("verkehr", "Verkehrswege", "way[highway];"),
-        ("gebaeude", "Gebäude", "way[building];relation[building];"),
-        ("natur", "Gewässer und Flächen",
+        ("verkehr", L.T("Verkehrswege"), "way[highway];"),
+        ("gebaeude", L.T("Gebäude"), "way[building];relation[building];"),
+        ("natur", L.T("Gewässer und Flächen"),
             "way[waterway];way[natural~\"^(water|wood|scrub|heath|grassland|wetland)$\"];relation[natural~\"^(water|wood)$\"];"
             + "way[landuse];relation[landuse];relation[boundary=administrative][admin_level~\"^(8|9|10)$\"];"),
     ];
@@ -63,7 +64,7 @@ public sealed class OsmDownload : IDisposable
                     arrived.Add((source, path));
                     await Fetch($"[out:json][timeout:180][bbox:{box}];({query});out geom;", source, $"{i + 1}/3 {name}", progress, cancel);
                 }
-                progress?.Report($"{i + 1}/3 {name}: wird gelesen …");
+                progress?.Report(L.F($"{i + 1}/3 {name}: wird gelesen …"));
                 await using var stream = File.OpenRead(source);
                 features.AddRange(await Task.Run(() => OsmData.FromOverpass(stream), cancel));
                 var time = File.GetLastWriteTime(source);
@@ -76,14 +77,14 @@ public sealed class OsmDownload : IDisposable
             foreach (var (part, _) in arrived) if (File.Exists(part)) File.Delete(part);
         }
         cancel.ThrowIfCancellationRequested();
-        return await Task.Run(() => GeoData.Build(area, features, $"OpenStreetMap, geladen am {oldest:dd.MM.yyyy}"), cancel);
+        return await Task.Run(() => GeoData.Build(area, features, L.F($"OpenStreetMap, geladen am {oldest:dd.MM.yyyy}")), cancel);
     }
 
     private async Task Fetch(string query, string target, string label, IProgress<string>? progress, CancellationToken cancel)
     {
         for (int attempt = 1; ; attempt++)
         {
-            progress?.Report($"{label}: warte auf den Server …");
+            progress?.Report(L.F($"{label}: warte auf den Server …"));
             using var content = new FormUrlEncodedContent([new("data", query)]);
             using var request = new HttpRequestMessage(HttpMethod.Post, "https://overpass-api.de/api/interpreter") { Content = content };
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
@@ -104,9 +105,9 @@ public sealed class OsmDownload : IDisposable
                 or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
             if (!busy || attempt == 3)
                 throw new HttpRequestException(busy
-                    ? "Der freie OpenStreetMap-Server ist gerade überlastet. Bitte später noch einmal, oder lade eine .osm-Datei."
-                    : $"Der OpenStreetMap-Server antwortet mit Fehler {(int)response.StatusCode}.", null, response.StatusCode);
-            progress?.Report($"{label}: Server ausgelastet, neuer Versuch in {(_pause * attempt).TotalSeconds:0} s …");
+                    ? L.T("Der freie OpenStreetMap-Server ist gerade überlastet. Bitte später noch einmal, oder lade eine .osm-Datei.")
+                    : L.F($"Der OpenStreetMap-Server antwortet mit Fehler {(int)response.StatusCode}."), null, response.StatusCode);
+            progress?.Report(L.F($"{label}: Server ausgelastet, neuer Versuch in {(_pause * attempt).TotalSeconds:0} s …"));
             await Task.Delay(_pause * attempt, cancel);
         }
     }

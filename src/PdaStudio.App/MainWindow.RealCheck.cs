@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,12 +18,12 @@ public partial class MainWindow
     private void ShowFindings(GeoData data)
     {
         var findings = ImportCheck.Run(data);
-        var german = CultureInfo.GetCultureInfo("de-DE");
+        var german = L.Culture;
         _fixes.Clear();
         RealFindings.Children.Clear();
         RealCheckCard.Visibility = Visibility.Visible;
-        RealCheckHint.Text = findings.Count == 0 ? "In den geladenen Daten ist nichts aufgefallen."
-            : "Ein Haken korrigiert den Punkt beim Übernehmen. Die geladenen Daten bleiben, wie sie sind.";
+        RealCheckHint.Text = findings.Count == 0 ? L.T("In den geladenen Daten ist nichts aufgefallen.")
+            : L.T("Ein Haken korrigiert den Punkt beim Übernehmen. Die geladenen Daten bleiben, wie sie sind.");
         foreach (var finding in findings)
         {
             var block = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -35,7 +36,7 @@ public partial class MainWindow
                 _fixes[finding.Id] = box;
                 row.Children.Add(box);
             }
-            var show = new Button { Content = "Zeigen", Style = (Style)FindResource("Ghost") };
+            var show = new Button { Content = L.T("Zeigen"), Style = (Style)FindResource("Ghost") };
             System.Windows.Automation.AutomationProperties.SetName(show, $"{finding.Title} zeigen");
             int next = 0;
             // each click goes on to the next case
@@ -64,8 +65,8 @@ public partial class MainWindow
         bool ready = CanTake && area is not null;
         RealUpdate.IsEnabled = ready;
         RealUpdateHint.Text = ready
-            ? $"„{System.IO.Path.GetFileNameWithoutExtension(_session!.ProjectPath)}“ bekommt für die angehakten Teile die geladenen Daten. Deine Änderungen wandern mit. Das alte Projekt bleibt, wie es ist. Was in die Teile gehört, bestimmen die Haken oben."
-            : "Lade zuerst Kartendaten und Höhen für den Ausschnitt dieses Projekts.";
+            ? L.F($"„{System.IO.Path.GetFileNameWithoutExtension(_session!.ProjectPath)}“ bekommt für die angehakten Teile die geladenen Daten. Deine Änderungen wandern mit. Das alte Projekt bleibt, wie es ist. Was in die Teile gehört, bestimmen die Haken oben.")
+            : L.T("Lade zuerst Kartendaten und Höhen für den Ausschnitt dieses Projekts.");
     }
 
     private async void OnRealUpdate(object sender, RoutedEventArgs e) => await UpdateProject(ask: true);
@@ -76,20 +77,20 @@ public partial class MainWindow
         var parts = (UpdateRoads.IsChecked == true ? UpdateParts.Roads : 0) | (UpdateBuildings.IsChecked == true ? UpdateParts.Buildings : 0)
             | (UpdateWater.IsChecked == true ? UpdateParts.Water : 0) | (UpdateFields.IsChecked == true ? UpdateParts.Fields : 0)
             | (UpdateWoods.IsChecked == true ? UpdateParts.Woods : 0);
-        if (parts == UpdateParts.None) { RealUpdateProgress.Text = "Bitte mindestens einen Teil anhaken."; return; }
+        if (parts == UpdateParts.None) { RealUpdateProgress.Text = L.T("Bitte mindestens einen Teil anhaken."); return; }
         var (data, heights, choice, fixes) = (RealMap.Data!, _heights!, Choice(), Fixes());
         PlanUpdate? update = null;
         RealUpdateProgress.Text = "";
-        await Run("Die neuen Daten werden verglichen …", async () =>
+        await Run(L.T("Die neuen Daten werden verglichen …"), async () =>
             update = await Task.Run(() => _session.PrepareUpdate(RealWorldImport.Build(ImportCheck.Fix(data, fixes), heights, choice).Plan, parts)));
         if (update is null) return;
         if (ask && update.Lost.Count > 0)
         {
             var list = string.Join("\n", update.Lost.GroupBy(l => l).Select(g => g.Count() == 1 ? g.Key : $"{g.Count()} × {g.Key}"));
-            if (!await Ask("Nicht alles passt mehr", $"{list}\n\nDie Kopie trotzdem anlegen? Dein bisheriges Projekt bleibt unverändert.", "Kopie anlegen")) return;
+            if (!await Ask(L.T("Nicht alles passt mehr"), L.F($"{list}\n\nDie Kopie trotzdem anlegen? Dein bisheriges Projekt bleibt unverändert."), L.T("Kopie anlegen"))) return;
         }
         string? project = null;
-        await Run("Das aktualisierte Projekt wird angelegt …", async () =>
+        await Run(L.T("Das aktualisierte Projekt wird angelegt …"), async () =>
         {
             await Task.Run(() => _session.CreateUpdated(update));
             project = _session.ProjectPath;

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Numerics;
 
 namespace PdaStudio.Generator;
@@ -527,12 +528,12 @@ internal sealed partial class NetworkStage(GeneratorSettings settings, Planner p
         foreach (var village in Villages)
         {
             var (origin, u) = Axis(village);
-            var wanted = new List<(SiteKind Kind, string Name, float Length, float Depth)> { (SiteKind.Church, "Kirche", 40, 30) };
+            var wanted = new List<(SiteKind Kind, string Name, float Length, float Depth)> { (SiteKind.Church, L.T("Kirche"), 40, 30) };
             if (village.Type != PlaceType.Dorf)
             {
-                wanted.Insert(0, (SiteKind.Square, "Marktplatz", village.Type == PlaceType.Stadt ? 60 : 46, village.Type == PlaceType.Stadt ? 52 : 40));
-                wanted.Add((SiteKind.TownHall, "Rathaus", 40, 28));
-                wanted.Add((SiteKind.School, "Schule", 56, 40));
+                wanted.Insert(0, (SiteKind.Square, L.T("Marktplatz"), village.Type == PlaceType.Stadt ? 60 : 46, village.Type == PlaceType.Stadt ? 52 : 40));
+                wanted.Add((SiteKind.TownHall, L.T("Rathaus"), 40, 28));
+                wanted.Add((SiteKind.School, L.T("Schule"), 56, 40));
             }
             foreach (var (kind, name, length, depth) in wanted)
             {

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
@@ -25,7 +26,7 @@ public partial class MainWindow
     private readonly List<GeoPoint> _profile = [];
     private int _reliefWish;
 
-    private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
+    private static readonly CultureInfo German = L.Culture;
 
     private bool SameGround(MapArea? a) => _heights is not null && a is not null && _heights.Area.Centre == a.Centre && _heights.Area.TerrainSize == a.TerrainSize;
 
@@ -38,7 +39,7 @@ public partial class MainWindow
         int missing = _dgm.Missing(_area);
         RealDgmLoad.Visibility = Dgm1.Offered(_area) ? Visibility.Visible : Visibility.Collapsed;
         RealDgmLoad.IsEnabled = !SameGround(_area) || _heights!.Resolution >= 30;
-        RealDgmLoad.Content = missing == 0 ? "DGM1 laden" : $"DGM1 laden ({(missing * Dgm1.MegabytesPerTile).ToString("N0", German)} MB)";
+        RealDgmLoad.Content = missing == 0 ? L.T("DGM1 laden") : L.F($"DGM1 laden ({(missing * Dgm1.MegabytesPerTile).ToString("N0", German)} MB)");
     }
 
     private async void OnRealHeights(object sender, RoutedEventArgs e) => await LoadHeights();
@@ -77,15 +78,15 @@ public partial class MainWindow
 
     private async void OnRealDgmFiles(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = "DGM1-Dateien (alle Kacheln des Ausschnitts)", Filter = "GeoTIFF (*.tif;*.tiff)|*.tif;*.tiff", Multiselect = true };
+        var dialog = new OpenFileDialog { Title = L.T("DGM1-Dateien (alle Kacheln des Ausschnitts)"), Filter = "GeoTIFF (*.tif;*.tiff)|*.tif;*.tiff", Multiselect = true };
         if (dialog.ShowDialog(this) == true) await OpenDgmFiles(dialog.FileNames);
     }
 
     private Task OpenDgmFiles(string[] files)
     {
         if (_area is not { } area) return Task.CompletedTask;
-        return Heights((progress, cancel) => Dgm1.Build(area, files, "DGM1 aus eigenen Dateien", $"{files.Length} Datei(en)",
-            "Höhen: Quellenangabe der Stelle, von der deine DGM1-Dateien stammen (siehe deren Lizenz).", progress, cancel), keep: true);
+        return Heights((progress, cancel) => Dgm1.Build(area, files, L.T("DGM1 aus eigenen Dateien"), L.F($"{files.Length} Datei(en)"),
+            L.T("Höhen: Quellenangabe der Stelle, von der deine DGM1-Dateien stammen (siehe deren Lizenz)."), progress, cancel), keep: true);
     }
 
     private async Task Heights(Func<IProgress<string>, CancellationToken, Task<ElevationModel>> load, bool keep)
@@ -107,14 +108,14 @@ public partial class MainWindow
         catch (OperationCanceledException)
         {
             done = true;
-            RealHeightProgress.Text = cancel.IsCancellationRequested ? "Abgebrochen." : "Der Server hat zu lange nicht geantwortet.";
+            RealHeightProgress.Text = cancel.IsCancellationRequested ? L.T("Abgebrochen.") : L.T("Der Server hat zu lange nicht geantwortet.");
         }
         catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException
                                       or ArgumentException or OverflowException or KeyNotFoundException or OutOfMemoryException)
         {
             done = true;
-            RealHeightProgress.Text = "Nicht geladen: " + (error is HttpRequestException { StatusCode: null }
-                ? "Der Server ist nicht erreichbar. Besteht eine Internetverbindung?" : error.Message);
+            RealHeightProgress.Text = L.T("Nicht geladen: ") + (error is HttpRequestException { StatusCode: null }
+                ? L.T("Der Server ist nicht erreichbar. Besteht eine Internetverbindung?") : error.Message);
         }
         finally
         {
@@ -130,10 +131,10 @@ public partial class MainWindow
         _heights = model;
         OnRealProfileClear(this, new RoutedEventArgs());
         var (offset, scale) = model.ForGame();
-        RealHeightFacts.Text = $"Quelle       {model.Source}\nRaster       {model.Resolution:0.#} m, gerechnet alle {model.Spacing.ToString("0.#", German)} m\nStand        {model.Recorded}\n"
-            + $"Geladen      {model.Loaded:dd.MM.yyyy}\nTiefste      {model.Lowest.ToString("N1", German)} m\nHöchste      {model.Highest.ToString("N1", German)} m\n"
-            + $"Mittel       {model.Mean.ToString("N1", German)} m\nUnterschied  {(model.Highest - model.Lowest).ToString("N1", German)} m\n"
-            + $"Für die Map  heightScale {scale:0}, Höhe − {offset:0} m";
+        RealHeightFacts.Text = L.F($"Quelle       {model.Source}\nRaster       {model.Resolution:0.#} m, gerechnet alle {model.Spacing.ToString("0.#", German)} m\nStand        {model.Recorded}\n")
+            + L.F($"Geladen      {model.Loaded:dd.MM.yyyy}\nTiefste      {model.Lowest.ToString("N1", German)} m\nHöchste      {model.Highest.ToString("N1", German)} m\n")
+            + L.F($"Mittel       {model.Mean.ToString("N1", German)} m\nUnterschied  {(model.Highest - model.Lowest).ToString("N1", German)} m\n")
+            + L.F($"Für die Map  heightScale {scale:0}, Höhe − {offset:0} m");
         RealHeightView.Visibility = Visibility.Visible;
         RealModeBox.Visibility = Visibility.Visible;
         RealModeProfile.IsEnabled = true;
@@ -172,7 +173,7 @@ public partial class MainWindow
             return (frame.FromLocal(x, z), $"{sign} {model.Heights[index].ToString("N0", German)} m");
         }
         RealMap.SetRelief(Load(view.Png), corners,
-            [Mark(Array.IndexOf(model.Heights, model.Highest), "höchste Stelle"), Mark(Array.IndexOf(model.Heights, model.Lowest), "tiefste Stelle")]);
+            [Mark(Array.IndexOf(model.Heights, model.Highest), L.T("höchste Stelle")), Mark(Array.IndexOf(model.Heights, model.Lowest), L.T("tiefste Stelle"))]);
         RealLegend.Children.Clear();
         foreach (var entry in view.Legend)
         {
@@ -182,7 +183,7 @@ public partial class MainWindow
             row.Children.Add(new TextBlock { Text = entry.Text, FontSize = 12 });
             RealLegend.Children.Add(row);
         }
-        if (view.ContourStep > 0) RealLegend.Children.Add(new TextBlock { Text = $"Höhenlinien alle {view.ContourStep.ToString("0.#", German)} m", FontSize = 12 });
+        if (view.ContourStep > 0) RealLegend.Children.Add(new TextBlock { Text = L.F($"Höhenlinien alle {view.ContourStep.ToString("0.#", German)} m"), FontSize = 12 });
     }
 
     private float? HeightAt(GeoPoint point)
@@ -216,7 +217,7 @@ public partial class MainWindow
         RealProfileChart.Children.Clear();
         if (_profile.Count < 2)
         {
-            RealProfileFacts.Text = "Klicke den nächsten Punkt der Linie.";
+            RealProfileFacts.Text = L.T("Klicke den nächsten Punkt der Linie.");
             return;
         }
         var frame = new LocalFrame(model.Area.Centre);
@@ -247,8 +248,8 @@ public partial class MainWindow
             if (length >= 25) steepest = Math.Max(steepest, Math.Abs(samples[j].Height - samples[i].Height) / length * 100);
         }
         double low = samples.Min(s => s.Height), high = samples.Max(s => s.Height), range = Math.Max(high - low, 2);
-        RealProfileFacts.Text = $"Länge {total.ToString("N0", German)} m · {low.ToString("N0", German)} bis {high.ToString("N0", German)} m · "
-            + $"hinauf {up.ToString("N0", German)} m, hinab {down.ToString("N0", German)} m · steilste Stelle {steepest.ToString("N0", German)} %";
+        RealProfileFacts.Text = L.F($"Länge {total.ToString("N0", German)} m · {low.ToString("N0", German)} bis {high.ToString("N0", German)} m · ")
+            + L.F($"hinauf {up.ToString("N0", German)} m, hinab {down.ToString("N0", German)} m · steilste Stelle {steepest.ToString("N0", German)} %");
         var shape = new Polyline { Stroke = (Brush)FindResource("Accent"), StrokeThickness = 2 };
         foreach (var (at, height) in samples)
             shape.Points.Add(new Point(at / total * RealProfileChart.Width, RealProfileChart.Height - 6 - (height - low) / range * (RealProfileChart.Height - 12)));
@@ -258,7 +259,7 @@ public partial class MainWindow
     private void OnRealDem(object sender, RoutedEventArgs e)
     {
         if (_heights is null) return;
-        var dialog = new OpenFolderDialog { Title = "Ordner für dem.png" };
+        var dialog = new OpenFolderDialog { Title = L.T("Ordner für dem.png") };
         if (dialog.ShowDialog(this) == true) _ = SaveDem(dialog.FolderName);
     }
 
@@ -270,7 +271,7 @@ public partial class MainWindow
         {
             var folder = System.IO.Path.Combine(chosen, string.Create(CultureInfo.InvariantCulture, $"Gelaende {model.Area.Centre.Lat:0.0000} {model.Area.Centre.Lon:0.0000} {model.Area.TerrainSize}"));
             for (int i = 2; Directory.Exists(folder); i++) folder = System.Text.RegularExpressions.Regex.Replace(folder, @"( \(\d+\))?$", $" ({i})");
-            RealHeightProgress.Text = "dem.png wird geschrieben …";
+            RealHeightProgress.Text = L.T("dem.png wird geschrieben …");
             var (offset, scale) = model.ForGame();
             await Task.Run(() =>
             {
@@ -282,7 +283,7 @@ public partial class MainWindow
                 });
                 Directory.CreateDirectory(folder);
                 File.WriteAllBytes(System.IO.Path.Combine(folder, "dem.png"), HeightModel.Png(grid, scale));
-                File.WriteAllText(System.IO.Path.Combine(folder, "hinweise.txt"), $"""
+                File.WriteAllText(System.IO.Path.Combine(folder, "hinweise.txt"), L.F($"""
                     Höhenmodell eines echten Ortes
 
                     Mitte:          {model.Area.Centre}
@@ -300,14 +301,14 @@ public partial class MainWindow
 
                     Wer die Map weitergibt, nennt die Quelle:
                     {model.Credit}
-                    """);
+                    """));
             });
-            RealHeightProgress.Text = "Gespeichert in " + folder;
+            RealHeightProgress.Text = L.T("Gespeichert in ") + folder;
             return folder;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or OutOfMemoryException)
         {
-            RealHeightProgress.Text = "Nicht gespeichert: " + error.Message;
+            RealHeightProgress.Text = L.T("Nicht gespeichert: ") + error.Message;
             return null;
         }
     }

@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -42,7 +43,7 @@ public partial class MainWindow
         }
         TerrainContent.Visibility = terrain is null ? Visibility.Collapsed : Visibility.Visible;
         TerrainEmpty.Visibility = terrain is null ? Visibility.Visible : Visibility.Collapsed;
-        TerrainEmpty.Text = _session.Model is null ? "Öffne zuerst eine Map oder ein Projekt." : "Diese Map hat kein lesbares Höhenmodell.";
+        TerrainEmpty.Text = _session.Model is null ? L.T("Öffne zuerst eine Map oder ein Projekt.") : L.T("Diese Map hat kein lesbares Höhenmodell.");
         _terrainView = null;
         if (terrain is null) return;
 
@@ -57,8 +58,8 @@ public partial class MainWindow
         TerrainImage.Source = Bitmap(view.Png);
         TerrainUnder.Source = Map.Source;
         TerrainLegend.ItemsSource = view.Legend.Select(e => new LegendRow(new SolidColorBrush(Color.FromRgb(e.Color.Red, e.Color.Green, e.Color.Blue)), e.Text)).ToList();
-        TerrainNote.Text = (view.ContourStep > 0 ? $"Höhenlinien alle {view.ContourStep:0.#} m, jede fünfte dicker. " : "")
-            + $"Weiße Dreiecke: höchster und tiefster Punkt. Höhenmodell: ein Wert alle {TerrainAnalysis.Spacing(terrain):0.##} m.";
+        TerrainNote.Text = (view.ContourStep > 0 ? L.F($"Höhenlinien alle {view.ContourStep:0.#} m, jede fünfte dicker. ") : "")
+            + L.F($"Weiße Dreiecke: höchster und tiefster Punkt. Höhenmodell: ein Wert alle {TerrainAnalysis.Spacing(terrain):0.##} m.");
         DrawProfile();
     }
 
@@ -99,7 +100,7 @@ public partial class MainWindow
         var p = e.GetPosition(TerrainBoard);
         p = new Point(Math.Clamp(p.X, 0, Board), Math.Clamp(p.Y, 0, Board));
         var world = WorldOf(p);
-        TerrainReadout.Text = $"X {world.X:0}   Z {world.Y:0}   Höhe {terrain.At(world.X, world.Y):0.0} m   Steigung {TerrainAnalysis.Slope(terrain, world.X, world.Y, TerrainAnalysis.Spacing(terrain)):0} %";
+        TerrainReadout.Text = L.F($"X {world.X:0}   Z {world.Y:0}   Höhe {terrain.At(world.X, world.Y):0.0} m   Steigung {TerrainAnalysis.Slope(terrain, world.X, world.Y, TerrainAnalysis.Spacing(terrain)):0} %");
         if (!_drawingProfile) return;
         _profileTo = world;
         DrawProfile();
@@ -113,7 +114,7 @@ public partial class MainWindow
         if (_profileFrom is { } a && _profileTo is { } b && Vector2.Distance(a, b) < 5) ClearProfile();    // a mere click
     }
 
-    private void OnTerrainLeave(object sender, MouseEventArgs e) => TerrainReadout.Text = "Zeig auf die Karte, um Höhe und Steigung zu lesen.";
+    private void OnTerrainLeave(object sender, MouseEventArgs e) => TerrainReadout.Text = L.T("Zeig auf die Karte, um Höhe und Steigung zu lesen.");
 
     private void OnClearProfile(object sender, RoutedEventArgs e) => ClearProfile();
 
@@ -164,8 +165,8 @@ public partial class MainWindow
         ProfileEnd.Text = $"B · {(profile.Length >= 1000 ? $"{profile.Length / 1000:0.00} km" : $"{profile.Length:0} m")}";
         float start = profile.Points[0].Height, end = profile.Points[^1].Height;
         ProfileFacts.Text = $"A {start:0.0} m → B {end:0.0} m ({(end >= start ? "+" : "−")}{Math.Abs(end - start):0.0} m)\n"
-            + $"bergauf zusammen {profile.Up:0.0} m, bergab {profile.Down:0.0} m\n"
-            + $"steilstes Stück {profile.Steepest:0} % (über etwa 10 m)";
+            + L.F($"bergauf zusammen {profile.Up:0.0} m, bergab {profile.Down:0.0} m\n")
+            + L.F($"steilstes Stück {profile.Steepest:0} % (über etwa 10 m)");
     }
 
     private async void OnSaveTerrain(object sender, RoutedEventArgs e)

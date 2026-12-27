@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
@@ -45,7 +46,7 @@ public partial class MainWindow
         var own = typeof(MainWindow).Assembly.GetName().Version!;
         bool newer = _ui.CheckUpdates && Version.TryParse(_ui.NewestVersion, out var there) && there > new Version(own.ToString(3));
         UpdateNotice.Visibility = newer ? Visibility.Visible : Visibility.Collapsed;
-        if (newer) UpdateText.Text = $"Version {_ui.NewestVersion} ist da, du hast {own.ToString(3)}. Lade die neue Setup-Datei und starte sie, deine Projekte bleiben erhalten.";
+        if (newer) UpdateText.Text = L.F($"Version {_ui.NewestVersion} ist da, du hast {own.ToString(3)}. Lade die neue Setup-Datei und starte sie, deine Projekte bleiben erhalten.");
     }
 
     private void OnGetUpdate(object sender, RoutedEventArgs e) => Process.Start(new ProcessStartInfo(Downloads) { UseShellExecute = true });

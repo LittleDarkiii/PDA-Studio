@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -29,7 +30,7 @@ public partial class MainWindow
         StatisticEmpty.Visibility = _session.ProjectPath is null ? Visibility.Visible : Visibility.Collapsed;
         while (_busy) await Task.Delay(100);
         if (_session.Model is null) return;
-        await Run("Statistik wird berechnet …", async () =>
+        await Run(L.T("Statistik wird berechnet …"), async () =>
         {
             var list = await Task.Run(_session.Statistics);
             StatisticCards.ItemsSource = list.GroupBy(s => s.Group).Select(g => new StatisticGroup(g.Key, [.. g])).ToList();
@@ -39,22 +40,22 @@ public partial class MainWindow
     private async Task ShowFindings()
     {
         Findings.ItemsSource = null;
-        CheckSummary.Text = _session.ProjectPath is null ? "Öffne zuerst eine Map oder ein Projekt." : "";
+        CheckSummary.Text = _session.ProjectPath is null ? L.T("Öffne zuerst eine Map oder ein Projekt.") : "";
         while (_busy) await Task.Delay(100);
         if (_session.Model is null) return;
-        await Run("Karte wird geprüft …", async () =>
+        await Run(L.T("Karte wird geprüft …"), async () =>
         {
             var found = await Task.Run(_session.Check);
             var ways = await Task.Run(_session.CheckWays);
             int errors = found.Count(f => f.Severity == Severity.Error), warnings = found.Count(f => f.Severity == Severity.Warning);
             int notes = found.Count - errors - warnings;
             warnings += ways.Count;
-            CheckSummary.Text = found.Count + ways.Count == 0 ? "Nichts gefunden."
-                : $"{errors} Fehler · {warnings} {(warnings == 1 ? "Warnung" : "Warnungen")} · {notes} {(notes == 1 ? "Hinweis" : "Hinweise")}"
-                  + (found.Count + ways.Count > FindingsShown ? $" (gezeigt werden die ersten {FindingsShown})" : "");
+            CheckSummary.Text = found.Count + ways.Count == 0 ? L.T("Nichts gefunden.")
+                : L.F($"{errors} Fehler · {warnings} {(warnings == 1 ? L.T("Warnung") : L.T("Warnungen"))} · {notes} {(notes == 1 ? L.T("Hinweis") : L.T("Hinweise"))}")
+                  + (found.Count + ways.Count > FindingsShown ? L.F($" (gezeigt werden die ersten {FindingsShown})") : "");
             var sand = (Brush)FindResource("Sand");
-            Findings.ItemsSource = ways.Select(w => new FindingRow(w.Title, w.Why, "Wegenetz", sand, w.At) { Way = w }).Concat(found.Select(f => new FindingRow(f.Title, f.Why,
-                f.Severity switch { Severity.Error => "Fehler", Severity.Warning => "Warnung", _ => "Hinweis" },
+            Findings.ItemsSource = ways.Select(w => new FindingRow(w.Title, w.Why, L.T("Wegenetz"), sand, w.At) { Way = w }).Concat(found.Select(f => new FindingRow(f.Title, f.Why,
+                f.Severity switch { Severity.Error => L.T("Fehler"), Severity.Warning => L.T("Warnung"), _ => L.T("Hinweis") },
                 f.Severity switch { Severity.Error => new SolidColorBrush(Color.FromRgb(0xE5, 0x6B, 0x5C)), Severity.Warning => (Brush)FindResource("Sand"), _ => (Brush)FindResource("Faint") },
                 f.At))).Take(FindingsShown).ToList();
         });

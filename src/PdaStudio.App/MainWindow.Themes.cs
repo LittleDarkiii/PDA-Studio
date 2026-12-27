@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -28,10 +29,24 @@ public partial class MainWindow
             tile.Children.Add(new TextBlock { Text = theme.Note, Style = (Style)FindResource("Hint"), FontSize = 11, LineHeight = 15, Height = 32 });
             var button = new Button { Content = tile, Padding = new Thickness(10), Margin = new Thickness(0, 0, 10, 10), ToolTip = theme.Note };
             if (active) button.BorderBrush = (Brush)FindResource("Accent");
-            System.Windows.Automation.AutomationProperties.SetName(button, $"Farbthema {theme.Name}");
+            System.Windows.Automation.AutomationProperties.SetName(button, L.F($"Farbthema {theme.Name}"));
             button.Click += async (_, _) => await ChooseTheme(theme);
             ThemeTiles.Children.Add(button);
         }
+    }
+
+    private async void OnLanguage(object sender, RoutedEventArgs e)
+    {
+        var chosen = (string)((RadioButton)sender).Tag;
+        if (chosen == L.Language) { _ui.Language = chosen; _ui.Save(_home); return; }
+        if (_busy) return;
+        _ui.Language = chosen;
+        _ui.Save(_home);
+        var name = chosen == L.English ? "English" : "Deutsch";
+        if (await Ask(L.T("PDA Studio neu starten?"), L.F($"„{name}“ erscheint nach einem Neustart. Dein Projekt ist gespeichert und wird wieder geöffnet. ")
+                + L.T("Eine im Map Creator erzeugte, noch nicht übernommene Karte geht dabei verloren."), L.T("Jetzt neu starten")))
+            Restart();
+        else Status.Text = L.F($"„{name}“ gilt ab dem nächsten Start.");
     }
 
     private async Task ChooseTheme(Themes.Theme theme)
@@ -39,12 +54,17 @@ public partial class MainWindow
         if (theme == Themes.Current || _busy) return;
         _ui.Theme = theme.Id;
         _ui.Save(_home);
-        if (!await Ask("PDA Studio neu starten?", $"„{theme.Name}“ erscheint nach einem Neustart. Dein Projekt ist gespeichert und wird wieder geöffnet. "
-                + "Eine im Map Creator erzeugte, noch nicht übernommene Karte geht dabei verloren.", "Jetzt neu starten"))
+        if (!await Ask(L.T("PDA Studio neu starten?"), L.F($"„{theme.Name}“ erscheint nach einem Neustart. Dein Projekt ist gespeichert und wird wieder geöffnet. ")
+                + L.T("Eine im Map Creator erzeugte, noch nicht übernommene Karte geht dabei verloren."), L.T("Jetzt neu starten")))
         {
-            Status.Text = $"„{theme.Name}“ gilt ab dem nächsten Start.";
+            Status.Text = L.F($"„{theme.Name}“ gilt ab dem nächsten Start.");
             return;
         }
+        Restart();
+    }
+
+    private void Restart()
+    {
         var start = new ProcessStartInfo(Environment.ProcessPath!);
         if (_session.ProjectPath is { } project) start.ArgumentList.Add(project);
         Process.Start(start);

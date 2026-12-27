@@ -1,3 +1,4 @@
+using PdaStudio.Text;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
@@ -36,9 +37,9 @@ public sealed class DemTile
 
     public static DemTile Read(byte[] file)
     {
-        InvalidDataException Strange(string what) => new("Diese Höhendatei wird nicht unterstützt: " + what + ".");
+        InvalidDataException Strange(string what) => new(L.T("Diese Höhendatei wird nicht unterstützt: ") + what + ".");
         if (file.Length < 8 || file[0] != 'I' || file[1] != 'I' || BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(2)) != 42)
-            throw Strange("sie ist kein einfaches GeoTIFF");
+            throw Strange(L.T("sie ist kein einfaches GeoTIFF"));
         int U16(long at) => BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan((int)at));
         long U32(long at) => BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan((int)at));
 
@@ -66,10 +67,10 @@ public sealed class DemTile
         int One(int tag, int missing = 0) => tags.TryGetValue(tag, out var v) ? (int)v[0] : missing;
         int width = One(256), height = One(257), compression = One(259, 1), predictor = One(317, 1);
         if (width < 2 || height < 2 || width > 20000 || height > 20000 || One(258) != 32 || One(339) != 3 || One(277, 1) != 1)
-            throw Strange("erwartet wird ein Höhenwert (32 Bit) je Bildpunkt");
-        if (compression is not (1 or 8 or 32946) || predictor is not (1 or 3)) throw Strange("unbekannte Kompression");
+            throw Strange(L.T("erwartet wird ein Höhenwert (32 Bit) je Bildpunkt"));
+        if (compression is not (1 or 8 or 32946) || predictor is not (1 or 3)) throw Strange(L.T("unbekannte Kompression"));
         if (!tags.TryGetValue(33550, out var scale) || !tags.TryGetValue(33922, out var tie) || Math.Abs(scale[0] - scale[1]) > 1e-9)
-            throw Strange("die Lage der Werte fehlt");
+            throw Strange(L.T("die Lage der Werte fehlt"));
 
         int code = 0;
         bool point = false;
@@ -81,13 +82,13 @@ public sealed class DemTile
             }
         int zone = code is >= 25828 and <= 25838 ? code - 25800 : code is >= 32601 and <= 32660 ? code - 32600
             : Regex.Match(text, @"UTM zone (\d+)N") is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
-        if (zone == 0) throw Strange("die Koordinaten sind kein UTM (ETRS89)");
+        if (zone == 0) throw Strange(L.T("die Koordinaten sind kein UTM (ETRS89)"));
 
         var values = new float[width * height];
         bool tiled = tags.ContainsKey(324);
         int blockWidth = tiled ? One(322) : width, blockHeight = tiled ? One(323) : One(278, height);
         if (blockWidth < 1 || blockHeight < 1 || !tags.TryGetValue(tiled ? 324 : 273, out var offsets)
-            || !tags.TryGetValue(tiled ? 325 : 279, out var lengths)) throw Strange("die Bilddaten fehlen");
+            || !tags.TryGetValue(tiled ? 325 : 279, out var lengths)) throw Strange(L.T("die Bilddaten fehlen"));
         int across = (width + blockWidth - 1) / blockWidth;
         for (int b = 0; b < offsets.Length; b++)
         {
@@ -184,9 +185,9 @@ public sealed class Dgm1 : IDisposable
             if (File.Exists(path)) continue;
             using var response = await _http.GetAsync(Files + names[i], HttpCompletionOption.ResponseHeadersRead, cancel);
             if (response.StatusCode == HttpStatusCode.NotFound)
-                throw new InvalidDataException("Der Ausschnitt liegt nicht ganz in Mecklenburg-Vorpommern (oder reicht aufs Meer). Nimm die Copernicus-Höhen oder eigene DGM1-Dateien.");
+                throw new InvalidDataException(L.T("Der Ausschnitt liegt nicht ganz in Mecklenburg-Vorpommern (oder reicht aufs Meer). Nimm die Copernicus-Höhen oder eigene DGM1-Dateien."));
             if (!response.IsSuccessStatusCode)
-                throw new HttpRequestException($"Der Server der Landesvermessung antwortet mit Fehler {(int)response.StatusCode}.", null, response.StatusCode);
+                throw new HttpRequestException(L.F($"Der Server der Landesvermessung antwortet mit Fehler {(int)response.StatusCode}."), null, response.StatusCode);
             try
             {
                 await using (var from = await response.Content.ReadAsStreamAsync(cancel))
@@ -198,7 +199,7 @@ public sealed class Dgm1 : IDisposable
                     {
                         await to.WriteAsync(buffer.AsMemory(0, read), cancel);
                         total += read;
-                        progress?.Report($"Kachel {i + 1} von {names.Count}: {total / 1048576.0:0.0} MB …");
+                        progress?.Report(L.F($"Kachel {i + 1} von {names.Count}: {total / 1048576.0:0.0} MB …"));
                     }
                 }
                 // only a file that can be read is kept
@@ -211,8 +212,8 @@ public sealed class Dgm1 : IDisposable
             }
         }
         var year = await Year(cancel);
-        return await Build(area, names.Select(n => Path.Combine(_folder, n)), "DGM1 Mecklenburg-Vorpommern (Laserscan)",
-            $"Lieferstand {year}", $"Höhen: © GeoBasis-DE/M-V ({year}), Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), Höhen verändert.",
+        return await Build(area, names.Select(n => Path.Combine(_folder, n)), L.T("DGM1 Mecklenburg-Vorpommern (Laserscan)"),
+            L.F($"Lieferstand {year}"), L.F($"Höhen: © GeoBasis-DE/M-V ({year}), Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), Höhen verändert."),
             progress, cancel);
     }
 
@@ -230,7 +231,7 @@ public sealed class Dgm1 : IDisposable
             }
         }
         catch (HttpRequestException) { }
-        return File.Exists(kept) ? await File.ReadAllTextAsync(kept, cancel) : "Jahr unbekannt";
+        return File.Exists(kept) ? await File.ReadAllTextAsync(kept, cancel) : L.T("Jahr unbekannt");
     }
 
     /// <summary>The height model of an area out of GeoTIFF files; they must cover all of its square.</summary>
@@ -247,7 +248,7 @@ public sealed class Dgm1 : IDisposable
         foreach (var file in files)
         {
             cancel.ThrowIfCancellationRequested();
-            progress?.Report($"Gelände wird berechnet: {Path.GetFileName(file)}");
+            progress?.Report(L.F($"Gelände wird berechnet: {Path.GetFileName(file)}"));
             var tile = DemTile.Read(File.ReadAllBytes(file));
             resolution = Math.Max(resolution, tile.Step);
             Parallel.For(0, points, row =>
@@ -263,7 +264,7 @@ public sealed class Dgm1 : IDisposable
         }
         int holes = heights.Count(float.IsNaN);
         if (holes > heights.Length / 50)
-            throw new InvalidDataException($"Die Höhendateien decken {100.0 * holes / heights.Length:0} % des Ausschnitts nicht ab.");
+            throw new InvalidDataException(L.F($"Die Höhendateien decken {100.0 * holes / heights.Length:0} % des Ausschnitts nicht ab."));
         // single gaps (water) take the lowest height around them
         float low = heights.Where(h => !float.IsNaN(h)).Min();
         for (int i = 0; i < heights.Length; i++)

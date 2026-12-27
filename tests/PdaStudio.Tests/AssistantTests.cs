@@ -67,3 +67,55 @@ public class AssistantTests
         Assert.NotEmpty(MapGenerator.Generate(wanted with { Woodland = Woodland.Viel }).Woods);
     }
 }
+
+public class EnglishAssistantTests
+{
+    private static Proposal Read(string text) => Assistant.ReadEnglish(text, new GeneratorSettings());
+
+    [Fact]
+    public void The_example_in_English()
+    {
+        var p = Read("Create a north German 4x4 km map layout with two villages, one river, several small lakes and mostly large fields.");
+        Assert.Equal(4096, p.Settings.Size);
+        Assert.Equal(Landscape.Norddeutschland, p.Settings.Landscape);
+        Assert.Equal(Waters.FluesseUndSeen, p.Settings.Waters);
+        Assert.Equal(2, p.Settings.Places);
+        Assert.Equal(Settlements.Doerfer, p.Settings.Settlements);
+        Assert.Equal(Agriculture.Viel, p.Settings.Agriculture);
+        Assert.Empty(p.Unknown);
+        Assert.Contains(p.Notes, n => n.Contains("lakes"));
+    }
+
+    [Theory]
+    [InlineData("flat without water", Landscape.Flachland, Waters.Keine)]
+    [InlineData("alps with a lake", Landscape.Alpen, Waters.EinSee)]
+    [InlineData("hills with river and streams", Landscape.Huegel, Waters.Flusssystem)]
+    [InlineData("bavarian, one river", Landscape.Sueddeutschland, Waters.Fluss)]
+    [InlineData("no mountains, several lakes", Landscape.Flachland, Waters.Seen)]
+    [InlineData("scandinavian without river", Landscape.Skandinavien, Waters.Keine)]
+    public void Landscape_and_water(string text, Landscape land, Waters waters)
+    {
+        var s = Read(text).Settings;
+        Assert.Equal(land, s.Landscape);
+        Assert.Equal(waters, s.Waters);
+    }
+
+    [Fact]
+    public void Towns_farms_yards_wood_roads_style_and_seed()
+    {
+        var p = Read("a town and three villages, 5 large farms, little forest, many roads, satellite, seed 4711");
+        var s = p.Settings;
+        Assert.Equal((Settlements.Stadt, 4, 5, Yards.Gross, Woodland.Wenig, RoadNet.Dicht, 4711UL), (s.Settlements, s.Places, s.Farms, s.Yards, s.Woodland, s.Roads, s.Seed));
+        Assert.Equal("satellit", p.Style);
+    }
+
+    [Fact]
+    public void What_is_not_possible_is_said()
+    {
+        var p = Read("20 farms, a train station and a dragon lair, 6 km");
+        Assert.Equal(12, p.Settings.Farms);
+        Assert.Equal(8192, p.Settings.Size);
+        Assert.Contains(p.Notes, n => n.Contains("Railways"));
+        Assert.Contains(p.Unknown, u => u.Contains("dragon"));
+    }
+}

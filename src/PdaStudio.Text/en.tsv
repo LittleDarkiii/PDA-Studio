@@ -1,0 +1,1187 @@
+Map-Dateien	Map files
+Karte	Map
+Kantenlänge	Edge length
+Einstellung	Setting
+Fläche	Area
+aus der Kantenlänge berechnet	calculated from the edge length
+Höhen	Heights
+{0} bis {1} m	{0} to {1} m
+Höhenmodell des Generators	Generator's height map
+Höhenmodell der Map (dem.png)	Map's height map (dem.png)
+Höhenunterschied	Height difference
+aus dem Höhenmodell	from the height map
+kein lesbares Höhenmodell	no readable height map
+Feldumrisse des Generators	Generator's field outlines
+Feldumrisse aus der map.i3d	Field outlines from map.i3d
+Felder	Fields
+Anzahl	Count
+Gesamtfläche	Total area
+Anteil an der Karte	Share of the map
+Gesamtfläche geteilt durch Kartenfläche	Total area divided by map area
+Durchschnitt	Average
+Kleinstes	Smallest
+Größtes	Largest
+{0} von höchstens 254	{0} of at most 254
+Felder und größere Wälder	Fields and larger forests
+Farmland-Ebene der Map	Map's farmland layer
+keine Farmland-Ebene gefunden	no farmland layer found
+Landstraßen	Country roads
+Ortsstraßen	Village streets
+Feldwege	Field tracks
+Straßen und Wege	Roads and tracks
+{0} in {1} Abschnitten	{0} in {1} sections
+Linien des Generators	Generator's lines
+Länge der Straßen	Road length
+Länge der Wege	Track length
+die Map enthält sie nur als Flächen, nicht als Linien	the map only holds them as areas, not as lines
+Gewässer	Water
+Flüsse	Rivers
+Bäche	Streams
+Seen	Lakes
+Flächen des Generators	Generator's areas
+nur Wälder ab 1 ha, höchstens 90; einzelne Bäume und kleine Gehölze fehlen	only forests from 1 ha, at most 90; single trees and small copses are missing
+Wald und Grünland	Forest and grassland
+Größere Wälder	Larger forests
+Waldanteil	Forest share
+Anzahl und Länge	Number and length
+die Map enthält Wasser nur als Flächen	the map only holds water as areas
+Waldfläche	Forest area
+die Map enthält Wald als einzelne Bäume, nicht als Flächen	the map holds forest as single trees, not as areas
+Bäume	Trees
+Baum-Objekte der map.i3d, nach Namen erkannt	Tree objects from map.i3d, recognised by name
+Grünland	Grassland
+wird weder gelesen noch erzeugt	is neither read nor generated
+Höfe und Standorte	Farms and sites
+Generator und eigene Änderungen	Generator and your own changes
+platzierte Objekte der Map und eigene Änderungen	the map's placed objects and your own changes
+Standorte	Sites
+Orte	Places
+Gebäude	Buildings
+Grundrisse des Generators	Generator's footprints
+Gebäude werden nur gezeichnet, nicht gezählt	Buildings are only drawn, not counted
+Keine Felder	No fields
+In den Kartendaten ist kein Feld. Ohne Felder bleibt die PDA-Karte leer an den wichtigsten Stellen.	The map data has no field. Without fields the PDA map stays empty where it matters most.
+Feld {0}	Field {0}
+{0}: kein Umriss	{0}: no outline
+Ein Feld braucht mindestens drei Eckpunkte.	A field needs at least three corner points.
+{0} liegt außerhalb der Karte	{0} lies outside the map
+Mindestens ein Eckpunkt liegt jenseits des Kartenrands.	At least one corner point is beyond the edge of the map.
+{0} ist sehr klein	{0} is very small
+Nur {0:0} m². Das ist meist ein Rest oder ein Zeichenfehler.	Only {0:0} m². This is usually a leftover or a drawing mistake.
+{0}: Umriss überschneidet sich	{0}: outline crosses itself
+Die Feldgrenze bildet eine kleine Schleife von etwa {0:0} m². Auf der PDA fällt das kaum auf.	The field boundary forms a small loop of about {0:0} m². This hardly shows on the PDA.
+Die Feldgrenze kreuzt sich selbst (Schleife von etwa {0:0} m²). Fläche und Darstellung stimmen dann nicht.	The field boundary crosses itself (loop of about {0:0} m²). Area and drawing are then wrong.
+Feld ohne Nummer	Field without number
+Unter diesem Feld wurde kein Farmland gefunden.	No farmland was found under this field.
+Feld hat einen Umriss, der sich kreuzt	field has an outline that crosses itself
+Felder haben Umrisse, die sich kreuzen	fields have outlines that cross themselves
+Feld {0}{1}. Das ist oft Absicht (mehrere Teilflächen oder Aussparungen in einem Feld). 	Field {0}{1}. This is often intended (several parts or cut-outs in one field). 
+ und weitere	 and more
+Schau nur nach, wenn ein Feld auf der Karte falsch aussieht.	Only look if a field appears wrong on the map.
+Feldnummer {0} kommt {1}-mal vor	Field number {0} occurs {1} times
+Das Spiel ordnet Felder über das Farmland zu. Doppelte Nummern sind auf der Karte nicht zu unterscheiden.	The game assigns fields through the farmland. Duplicate numbers cannot be told apart on the map.
+Feld {0} und Feld {1} überlappen	Field {0} and field {1} overlap
+Etwa {0:0} m² gehören zu beiden Feldern.	About {0:0} m² belong to both fields.
+{0} Farmlands	{0} farmlands
+Spiel und GIANTS Editor kennen höchstens {0}.	The game and GIANTS Editor allow at most {0}.
+„{0}“ liegt außerhalb der Karte	“{0}” lies outside the map
+Die Koordinaten liegen jenseits des Kartenrands. Auf der PDA ist das nicht zu sehen.	The coordinates are beyond the edge of the map. This cannot be seen on the PDA.
+Leere Beschriftung	Empty label
+Standort ohne Namen	Site without a name
+Hier fehlt ein Text.	Text is missing here.
+„{0}“ ist doppelt	“{0}” occurs twice
+Zwei gleiche Standorte liegen fast aufeinander.	Two identical sites lie almost on top of each other.
+Kein Hof	No farm
+Es ist kein Hof eingetragen.	No farm is entered.
+Keine Verkaufsstelle	No selling point
+Es ist keine Verkaufsstelle eingetragen.	No selling point is entered.
+Kein Höhenmodell	No height map
+Gelände-Schattierung und Höhenwerte fehlen.	Terrain shading and height values are missing.
+Keine eigene PDA-Datei	No PDA file of its own
+Die Map bringt keine overview.dds mit, die ersetzt werden kann.	The map has no overview.dds that could be replaced.
+ohne lesbares Modell	without a readable model
+Hinweis der Analyse	Note from the analysis
+{0} platzierte Objekte sind nicht lesbar	{0} placed objects cannot be read
+Sie fehlen auf der Karte, meist weil ein anderer Mod nicht installiert ist. {0} {1}: 	They are missing on the map, mostly because another mod is not installed. {0} {1}: 
+Modell	model
+Modelle, am häufigsten	models, most frequent
+. Die ganze Liste steht auf der Seite „Bestehende Map“.	. The full list is on the “Existing map” page.
+Material „{0}“ nicht zugeordnet	Material “{0}” not assigned
+{0:N0} m² Bodenfläche. Falls das eine Straße ist, kann man sie auf der Seite „Bestehende Map“ zuordnen.	{0:N0} m² of ground. If this is a road, you can assign it on the “Existing map” page.
+Geländeprüfung	Terrain check
+Nummern oder Symbole werden mit exportiert	Numbers or symbols are exported too
+Das Spiel zeichnet eigene. Für die PDA im Spiel können sie doppelt erscheinen.	The game draws its own. In the in-game PDA they can appear twice.
+Platz	Yard
+Abstand der Häuser: {0:0} m	Distance between houses: {0:0} m
+Karte wird angepasst …	Updating the map …
+Dort ist kein Platz: nicht auf Straßen, Wasser oder andere Höfe setzen.	No room there: do not place on roads, water or other farms.
+Plätze werden gebaut …	Building the yards …
+Dort ist kein Platz für ein Haus: nicht auf Straßen, Wasser oder andere Häuser setzen.	No room for a house there: do not place on roads, water or other houses.
+{0} Häuser werden gebaut …	Building {0} houses …
+Länge: {0:0.#} m	Length: {0:0.#} m
+Breite: {0:0.#} m	Width: {0:0.#} m
+Höhe: {0:0.#} m	Height: {0:0.#} m
+Drehung: {0:0}°	Rotation: {0:0}°
+Größe: {0:0} %	Size: {0:0} %
+1 Platz bauen	Build 1 yard
+{0} Plätze bauen	Build {0} yards
+Fertig	Done
+1 Haus bauen	Build 1 house
+{0} Häuser bauen	Build {0} houses
+Wähle eine Art und klicke auf die Karte.	Choose a type and click on the map.
+Wähle die Art und klicke dorthin, wo der Platz liegen soll. Neben einer Straße rückt er an sie heran und bekommt eine Zufahrt. Enter baut alle angeklickten.	Choose the type and click where the yard should be. Next to a road it moves up to it and gets an access way. Enter builds all you clicked.
+Klicke eine Linie, wo die Häuser stehen sollen. Liegt sie auf einer Straße, kommen sie auf beide Seiten. Die Umrisse zeigen, was gebaut wird; Enter baut alle auf einmal.	Click a line where the houses should stand. On a road they go on both sides. The outlines show what will be built; Enter builds all at once.
+Klicke überall dorthin, wo ein Haus stehen soll, so oft du willst. Enter baut alle auf einmal.	Click everywhere you want a house, as often as you like. Enter builds all at once.
+Klicke den Verlauf Punkt für Punkt. Enter oder „Fertig“ baut, Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab.	Click the course point by point. Enter or “Done” builds, Backspace removes the last point, Esc cancels.
+Klicke die Ecken rundherum. Enter oder „Fertig“ baut, Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab.	Click the corners all around. Enter or “Done” builds, Backspace removes the last point, Esc cancels.
+See oder Teich	Lake or pond
+Wasserlauf	Watercourse
+Feld	Field
+Wald	Forest
+Beschreib zuerst in ein paar Worten, welche Karte du möchtest.	First describe in a few words what map you want.
+Darin habe ich nichts erkannt, was sich einstellen lässt.	I found nothing in it that can be set.
+Nicht verstanden: 	Not understood: 
+Übernommen. Unten kannst du noch ändern und dann erzeugen.	Applied. You can still change things below and then generate.
+Straßen	Roads
+Wege und Hofflächen	Tracks and yards
+Wasser	Water
+Wald und Bäume	Forest and trees
+Gebäude und Objekte	Buildings and objects
+Gelände-Schattierung	Terrain shading
+Eigene Beschriftungen	Your own labels
+Land	Land
+Felder (eine Farbe)	Fields (one colour)
+Hofflächen	Yards
+{0} ändern	Change {0}
+Wie im Stil	As in the style
+Keine eigene Textur.	No texture of your own.
+{0} · Kachel {1:0} m	{0} · tile {1:0} m
+Du hast Symbole oder Feldnummern bearbeitet. Im Bild erscheinen sie nur, wenn du den Schalter oben einschaltest.	You have edited symbols or field numbers. They only appear in the picture if you turn on the switch above.
+Karte wird neu gezeichnet …	Redrawing the map …
+Stil-Datei (*.json)|*.json	Style file (*.json)|*.json
+Stil wird geladen …	Loading style …
+Vorlage wird geschrieben …	Writing template …
+Eigene Farbe wie #3A7BD5, dann Enter	Own colour like #3A7BD5, then Enter
+Eine Farbe sieht so aus: #3A7BD5	A colour looks like this: #3A7BD5
+Standard	Default
+Eigene: 	Own: 
+Texturen (*.dds;*.png;*.jpg;*.bmp;*.webp)|*.dds;*.png;*.jpg;*.jpeg;*.bmp;*.webp	Textures (*.dds;*.png;*.jpg;*.bmp;*.webp)|*.dds;*.png;*.jpg;*.jpeg;*.bmp;*.webp
+Map wird neu eingelesen …	Reading the map again …
+Automatisch	Automatic
+von dir zugeordnet	assigned by you
+nicht erkannt	not recognised
+als Straße erkannt	recognised as road
+als Feldweg erkannt	recognised as field track
+als Wasser erkannt	recognised as water
+Es wurde nichts geändert.	Nothing was changed.
+Klicke auf die Karte, um eine Beschriftung zu setzen.	Click on the map to place a label.
+Klicke auf die Karte, um ein Symbol zu setzen.	Click on the map to place a symbol.
+Klicke auf ein Feld, um seine Nummer zu ändern oder es auszublenden.	Click a field to change its number or to hide it.
+Klicke auf ein Gebäude, Feld, Gewässer oder einen Wald zum Ändern. Ziehen verschiebt, Entf löscht.	Click a building, field, water or forest to change it. Drag to move, Del deletes.
+Klicke auf ein Symbol oder eine Beschriftung. Ziehen verschiebt, Entf löscht. Mausrad vergrößert.	Click a symbol or a label. Drag to move, Del deletes. The mouse wheel resizes.
+{0} und {1} weitere	{0} and {1} more
+Bitte eine Zahl eingeben.	Please enter a number.
+Neue Beschriftung	New label
+2 × 2 km (Standard)	2 × 2 km (standard)
+4 × 4 km (mittel)	4 × 4 km (medium)
+8 × 8 km (dauert Minuten)	8 × 8 km (takes minutes)
+Flachland	Lowland
+Norddeutschland	Northern Germany
+Hügelland	Hill country
+Süddeutschland	Southern Germany
+Skandinavien	Scandinavia
+Bergland	Uplands
+Alpen	Alps
+Keine	None
+Ein See	One lake
+Mehrere Seen	Several lakes
+Ein Fluss	One river
+Fluss mit Bächen	River with streams
+Flüsse und Seen	Rivers and lakes
+Wenig (kleine Felder, viel Wald)	Little (small fields, lots of forest)
+Normal	Normal
+Viel (große Felder)	Lots (large fields)
+Nur Dörfer	Villages only
+Kleinstadt und Dörfer	Small town and villages
+Stadt und Dörfer	Town and villages
+Sparsam (eine Straße aus der Karte, wenige Feldwege)	Sparse (one road leaves the map, few field tracks)
+Dicht (Querverbindungen, Ausfahrten nach allen Seiten, viele Feldwege)	Dense (cross links, exits to all sides, many field tracks)
+Wenig	Little
+Viel	Lots
+Kompakt (Hof ca. 100 × 80 m)	Compact (farm approx. 100 × 80 m)
+Groß (Hof ca. 145 × 110 m)	Large (farm approx. 145 × 110 m)
+Sehr groß (Hof ca. 190 × 145 m)	Very large (farm approx. 190 × 145 m)
+Der Seed muss eine ganze Zahl ohne Vorzeichen sein, zum Beispiel 4711.	The seed must be a whole number without sign, for example 4711.
+Karte wird erzeugt …	Generating the map …
+{0} Orte · {1} Felder · {2} Wälder · {3} Höfe und Betriebe · 	{0} places · {1} fields · {2} forests · {3} farms and businesses · 
+Höhen {0:0}–{1:0} m	Heights {0:0}–{1:0} m
+\nBitte prüfen: 	\nPlease check: 
+Leere Vorlage · Höhen {0:0}–{1:0} m\nZum Zeichnen auf „Im Editor bearbeiten“ klicken.	Empty template · heights {0:0}–{1:0} m\nClick “Edit in the editor” to draw.
+\nAnders als gewünscht: 	\nDifferent from what you asked: 
+Karte zeichnen	Drawing the map
+Karte erzeugt. Mit „Karte merken“ bleibt sie erhalten.	Map generated. “Keep map” saves it for later.
+Gelände	Terrain
+Höhenmodell	Height map
+Dörfer und Straßen	Villages and roads
+Felder und Wälder	Fields and forests
+Schritt {0} von {1}	Step {0} of {1}
+Seed {0} · {1} km	Seed {0} · {1} km
+{0} km · {1}	{0} km · {1}
+Karte gemerkt.	Map kept.
+Neuere Version	Newer version
+Diese Karte wurde mit einer älteren Version des Generators gemerkt. Sie kann jetzt anders aussehen als das gemerkte Bild.	This map was kept with an older version of the generator. It may now look different from the kept picture.
+Verstanden	Got it
+Gemerkt: {0}	Kept: {0}
+Gemerkte Karte entfernen?	Remove kept map?
+{0}\nBild und Einstellungen werden aus der Liste gelöscht. Exportierte Dateien bleiben.	{0}\nPicture and settings are removed from the list. Exported files stay.
+Entfernen	Remove
+Projekt wird angelegt …	Creating the project …
+Zielordner: darin entsteht ein neuer Ordner für die Karte	Target folder: a new folder for the map is created in it
+Karte wird exportiert …	Exporting the map …
+Exportiert: {0}	Exported: {0}
+Fertig exportiert: {0}	Export finished: {0}
+FEHLER	ERROR
+Prüfung	Check
+Erstelle ein norddeutsches 4x4-km-Kartenlayout mit zwei Dörfern, einem Fluss, mehreren kleinen Seen, überwiegend großen Feldern und einem Bahnhof. Seed 77	Create a north German 4x4 km map layout with two villages, one river, several small lakes, mostly large fields and a railway station. Seed 77
+Ohne Scheibe	No disc
+Rot	Red
+Orange	Orange
+Violett	Violet
+Schwarz	Black
+Braun	Brown
+Blau	Blue
+Grün	Green
+Türkis	Turquoise
+Grau	Grey
+Weiß	White
+Kartenstil	Map style
+1 Symbol	1 symbol
+{0} Symbole	{0} symbols
+Zum Zuweisen zuerst eine Map oder ein Projekt öffnen.	To assign, first open a map or a project.
+In diesem Projekt keiner Art zugewiesen. Einem einzelnen Standort gibst du es im PDA-Editor.	Not assigned to any type in this project. You can give it to a single site in the PDA editor.
+In diesem Projekt für: 	In this project for: 
+Version {0}{1} · {2}	Version {0}{1} · {2}
+ · von 	 · by 
+Version {0} · Autor: {1} · enthält {2}	Version {0} · author: {1} · contains {2}
+nicht angegeben	not given
+Bilder (*.png;*.jpg;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.webp	Pictures (*.png;*.jpg;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.webp
+Allgemein	General
+Zuweisung aufgehoben	Assignment removed
+Alle Standorte dieser Art zeigen jetzt „{0}“	All sites of this type now show “{0}”
+Symbol löschen?	Delete symbol?
+„{0}“ wird aus deiner Bibliothek gelöscht. Projekte, die es schon benutzen, behalten es.	“{0}” is deleted from your library. Projects already using it keep it.
+Löschen	Delete
+Bitte dem Paket zuerst einen Namen geben.	Please give the package a name first.
+PDA-Studio-Paket (*.pdapaket)|*.pdapaket	PDA Studio package (*.pdapaket)|*.pdapaket
+Paket gespeichert	Package saved
+In deine Vorlagen übernommen	Added to your templates
+Bitte zuerst eine Map oder ein Projekt öffnen.	Please open a map or a project first.
+Vorlage anwenden?	Apply template?
+„{0}“ setzt {1} auf das offene Projekt.\n	“{0}” puts {1} on the open project.\n
+Der jetzige Stand wird vorher als Version gespeichert.	The current state is saved as a version first.
+Anwenden	Apply
+Vorlage wird angewendet …	Applying the template …
+Vorlage löschen?	Delete template?
+„{0}“ wird aus deinen Vorlagen gelöscht. Projekte, die sie benutzen, bleiben unverändert.	“{0}” is deleted from your templates. Projects using it stay unchanged.
+Wie alle dieser Art	Like all of this type
+Name als Beschriftung	Name as label
+Symbol löschen	Delete symbol
+Beschriftung löschen	Delete label
+Entf	Del
+Feld {0} bearbeiten	Edit field {0}
+Beschriftung hier setzen	Place label here
+Symbol hier setzen	Place symbol here
+Ganze Karte zeigen	Show whole map
+Rückgängig	Undo
+Strg+Z	Ctrl+Z
+In den geladenen Daten ist nichts aufgefallen.	Nothing unusual was found in the loaded data.
+Ein Haken korrigiert den Punkt beim Übernehmen. Die geladenen Daten bleiben, wie sie sind.	A tick corrects the item when it is taken over. The loaded data stays as it is.
+Zeigen	Show
+„{0}“ bekommt für die angehakten Teile die geladenen Daten. Deine Änderungen wandern mit. Das alte Projekt bleibt, wie es ist. Was in die Teile gehört, bestimmen die Haken oben.	“{0}” gets the loaded data for the ticked parts. Your changes move along. The old project stays as it is. The ticks above decide what belongs to the parts.
+Lade zuerst Kartendaten und Höhen für den Ausschnitt dieses Projekts.	First load map data and heights for this project's area.
+Bitte mindestens einen Teil anhaken.	Please tick at least one part.
+Die neuen Daten werden verglichen …	Comparing the new data …
+Nicht alles passt mehr	Not everything fits any more
+{0}\n\nDie Kopie trotzdem anlegen? Dein bisheriges Projekt bleibt unverändert.	{0}\n\nCreate the copy anyway? Your current project stays unchanged.
+Kopie anlegen	Create copy
+Das aktualisierte Projekt wird angelegt …	Creating the updated project …
+OpenStreetMap-Datei	OpenStreetMap file
+OpenStreetMap-Daten (*.osm)|*.osm	OpenStreetMap data (*.osm)|*.osm
+Datei wird gelesen …	Reading the file …
+In dieser Datei liegt nichts im gewählten Ausschnitt.	This file has nothing inside the chosen area.
+Datei {0} vom {1:dd.MM.yyyy}	File {0} of {1:dd.MM.yyyy}
+Für diesen Ausschnitt gibt es keine Daten.	There is no data for this area.
+Abgebrochen.	Cancelled.
+Der Server hat zu lange nicht geantwortet.	The server took too long to answer.
+Nicht geladen: 	Not loaded: 
+Der Server ist nicht erreichbar. Besteht eine Internetverbindung?	The server cannot be reached. Is there an internet connection?
+Der Arbeitsspeicher reicht für diesen Ausschnitt nicht. Wähle ihn kleiner.	Not enough memory for this area. Choose a smaller one.
+Nichts gefunden für: 	Nothing found for: 
+{0}. {1} Objekte.	{0}. {1} objects.
+Höhenpunkt	Height point
+Höhe       {0:0.0} m\nOrt        {1}	Height     {0:0.0} m\nPlace      {1}
+Ebene      {0}	Layer      {0}
+Fläche     {0} m²	Area       {0} m²
+Länge      {0} m	Length     {0} m
+Höhe hier  {0} m	Height     {0} m
+DGM1 laden	Load DGM1
+DGM1 laden ({0} MB)	Load DGM1 ({0} MB)
+DGM1-Dateien (alle Kacheln des Ausschnitts)	DGM1 files (all tiles of the area)
+DGM1 aus eigenen Dateien	DGM1 from your own files
+{0} Datei(en)	{0} file(s)
+Höhen: Quellenangabe der Stelle, von der deine DGM1-Dateien stammen (siehe deren Lizenz).	Heights: source credit of the office your DGM1 files come from (see their licence).
+Quelle       {0}\nRaster       {1:0.#} m, gerechnet alle {2} m\nStand        {3}\n	Source       {0}\nGrid         {1:0.#} m, computed every {2} m\nDate         {3}\n
+Geladen      {0:dd.MM.yyyy}\nTiefste      {1} m\nHöchste      {2} m\n	Loaded       {0:dd.MM.yyyy}\nLowest       {1} m\nHighest      {2} m\n
+Mittel       {0} m\nUnterschied  {1} m\n	Average      {0} m\nDifference   {1} m\n
+Für die Map  heightScale {0:0}, Höhe − {1:0} m	For the map  heightScale {0:0}, height − {1:0} m
+höchste Stelle	highest point
+tiefste Stelle	lowest point
+Höhenlinien alle {0} m	Contour lines every {0} m
+Klicke den nächsten Punkt der Linie.	Click the next point of the line.
+Länge {0} m · {1} bis {2} m · 	Length {0} m · {1} to {2} m · 
+hinauf {0} m, hinab {1} m · steilste Stelle {2} %	{0} m up, {1} m down · steepest part {2} %
+Ordner für dem.png	Folder for dem.png
+dem.png wird geschrieben …	Writing dem.png …
+Höhenmodell eines echten Ortes\r\n\r\nMitte:          {0}\r\nDatei:          dem.png (16 Bit Graustufen, {1} x {2} Pixel), Norden ist oben\r\nKartengröße:    {3} m\r\nunitsPerPixel:  1\r\nheightScale:    {4:0}\r\nVersatz:        Höhe im Spiel = echte Höhe - {5:0} m\r\nEchte Höhen:    {6:0.0} bis {7:0.0} m\r\nQuelle:         {8}, Raster {9:0} m, {10}\r\n\r\nIm GIANTS Editor:\r\n1. In einer KOPIE einer Map oder Vorlage mit {11} m Kantenlänge data/dem.png ersetzen.\r\n2. Beim Terrain heightScale auf {12:0} stellen.\r\n\r\nWer die Map weitergibt, nennt die Quelle:\r\n{13}	Height map of a real place\r\n\r\nCentre:         {0}\r\nFile:           dem.png (16 bit greyscale, {1} x {2} pixels), north is up\r\nMap size:       {3} m\r\nunitsPerPixel:  1\r\nheightScale:    {4:0}\r\nOffset:         height in game = real height - {5:0} m\r\nReal heights:   {6:0.0} to {7:0.0} m\r\nSource:         {8}, grid {9:0} m, {10}\r\n\r\nIn GIANTS Editor:\r\n1. In a COPY of a map or template with {11} m edge length, replace data/dem.png.\r\n2. Set heightScale of the terrain to {12:0}.\r\n\r\nWhoever passes the map on names the source:\r\n{13}
+Gespeichert in 	Saved in 
+Nicht gespeichert: 	Not saved: 
+Wähle, was in die Map soll. Daraus entsteht ein Projekt, das du im Editor bearbeiten und exportieren kannst.	Choose what goes into the map. This creates a project you can edit and export in the editor.
+Lade zuerst Kartendaten und Höhen für diesen Ausschnitt.	First load map data and heights for this area.
+Echte Daten werden übernommen …	Taking over real data …
+Übernommen: {0} Wegstücke, {1} Gebäude, {2} Felder, 	Taken over: {0} way sections, {1} buildings, {2} fields, 
+{0} Wälder, {1} Seen.	{0} forests, {1} lakes.
+Die Auswahl ließ sich nicht merken: 	The selection could not be remembered: 
+Eigene Auswahl	Own selection
+Mitte        {0}\nKante        {1} km ({2} m)\n	Centre       {0}\nEdge         {1} km ({2} m)\n
+Fläche       {0} km²\n	Area         {0} km²\n
+Nordwest     {0}\nSüdost       {1}	North-west   {0}\nSouth-east   {1}
+Das Höhenmodell der Map hat genau diese Größe.	The map's height map has exactly this size.
+Das Höhenmodell einer Map braucht {0} km Kantenlänge. Gestrichelt siehst du, was rundherum dazukommt, in echten Maßen.	A map's height map needs {0} km edge length. The dashed line shows what is added around it, at true scale.
+Bitte eine Kantenlänge zwischen 0,512 und 8,192 km.	Please enter an edge length between 0.512 and 8.192 km.
+In diesem Link stehen keine Koordinaten.	This link has no coordinates.
+Suche läuft …	Searching …
+Nichts gefunden. Versuche es mit Ort und Landkreis oder mit Koordinaten.	Nothing found. Try town and district, or coordinates.
+Die Suche ist nicht erreichbar. Besteht eine Internetverbindung?	The search cannot be reached. Is there an internet connection?
+Statistik wird berechnet …	Calculating statistics …
+Öffne zuerst eine Map oder ein Projekt.	Open a map or a project first.
+Karte wird geprüft …	Checking the map …
+Nichts gefunden.	Nothing found.
+{0} Fehler · {1} {2} · {3} {4}	{0} errors · {1} {2} · {3} {4}
+Warnung	warning
+Warnungen	warnings
+Hinweis	note
+Hinweise	notes
+ (gezeigt werden die ersten {0})	 (the first {0} are shown)
+Wegenetz	Road network
+Fehler	Errors
+Hauptstraße	Main road
+Straße	Road
+Feldweg	Field track
+Eine Straße braucht mindestens zwei Punkte.	A road needs at least two points.
+Gelände wird an die Straße angepasst …	Fitting the terrain to the road …
+Straße wird eingezeichnet …	Drawing the road …
+Halbmesser: {0:0} m	Radius: {0:0} m
+Kreisverkehr	Roundabout
+Gewählte Straße	Selected road
+Neuer Kreisverkehr	New roundabout
+Neue Straße	New road
+Jeder Klick setzt einen Punkt. Gesetzte Punkte lassen sich ziehen, ein Klick auf die Linie fügt einen ein, Rechtsklick auf einen Punkt entfernt ihn. Enter oder „Straße bauen“ baut die Straße. Rücktaste nimmt den letzten Punkt zurück, Esc bricht ab. Nahe an einer Straße wird angeschlossen.	Each click sets a point. Points can be dragged, a click on the line inserts one, right-click on a point removes it. Enter or “Build road” builds it. Backspace removes the last point, Esc cancels. Close to a road it connects to it.
+Klicke dorthin, wo der Kreisverkehr liegen soll. Straßen, die hineinlaufen, enden an seinem Rand.	Click where the roundabout should be. Roads running into it end at its rim.
+Entf löscht den Kreisverkehr. Zum Verschieben löschen und neu setzen.	Del deletes the roundabout. To move it, delete and set it again.
+Punkte ziehen ändert den Verlauf. Ein Klick auf die Linie setzt einen neuen Punkt, Rechtsklick auf einen Punkt entfernt ihn. Entf löscht die Straße.	Dragging points changes the course. A click on the line sets a new point, right-click on a point removes it. Del deletes the road.
+Das Gelände passt sich an, über Wasser entsteht eine Brücke. Wird eine Straße verschoben, ziehen Häuser, Bäume und Feldränder mit; was sonst im Weg steht, verschwindet.	The terrain adapts, and over water a bridge is built. When a road is moved, houses, trees and field edges move along; whatever else is in the way disappears.
+Auf einer vorhandenen Map ist das nur eine Planung: eine pinke Linie in der Vorschau (Feldwege gestrichelt), nicht im Export. Die Map selbst wird nicht geändert.	On an existing map this is only planning: a pink line in the preview (field tracks dashed), not in the export. The map itself is not changed.
+Guten Morgen	Good morning
+Guten Tag	Good afternoon
+Guten Abend	Good evening
+PDA Studio {0} · Kartenwerkzeug für Farming Simulator 25	PDA Studio {0} · map tool for Farming Simulator 25
+{0} {1} · {2} {3} · {4:0.#} km	{0} {1} · {2} {3} · {4:0.#} km
+Ort	Place
+noch nicht ausgewertet	not yet analysed
+dd.MM.yyyy, HH:mm	dd.MM.yyyy, HH:mm
+ Uhr	
+Noch kein Projekt. Öffne zuerst eine Map.	No project yet. Open a map first.
+Kein Projekt mit diesem Namen.	No project with this name.
+Das hat nicht geklappt	That did not work
+Diese Map hat kein lesbares Höhenmodell.	This map has no readable height map.
+Höhenlinien alle {0:0.#} m, jede fünfte dicker. 	Contour lines every {0:0.#} m, every fifth one thicker. 
+Weiße Dreiecke: höchster und tiefster Punkt. Höhenmodell: ein Wert alle {0:0.##} m.	White triangles: highest and lowest point. Height map: one value every {0:0.##} m.
+X {0:0}   Z {1:0}   Höhe {2:0.0} m   Steigung {3:0} %	X {0:0}   Z {1:0}   Height {2:0.0} m   Slope {3:0} %
+Zeig auf die Karte, um Höhe und Steigung zu lesen.	Point at the map to read height and slope.
+bergauf zusammen {0:0.0} m, bergab {1:0.0} m\n	uphill in total {0:0.0} m, downhill {1:0.0} m\n
+steilstes Stück {0:0} % (über etwa 10 m)	steepest part {0:0} % (over about 10 m)
+Farbthema {0}	Colour theme {0}
+PDA Studio neu starten?	Restart PDA Studio?
+„{0}“ erscheint nach einem Neustart. Dein Projekt ist gespeichert und wird wieder geöffnet. 	“{0}” appears after a restart. Your project is saved and will be opened again. 
+Eine im Map Creator erzeugte, noch nicht übernommene Karte geht dabei verloren.	A map generated in the Map Creator that has not been taken over yet is lost.
+Jetzt neu starten	Restart now
+„{0}“ gilt ab dem nächsten Start.	“{0}” applies from the next start.
+Version {0} ist da, du hast {1}. Lade die neue Setup-Datei und starte sie, deine Projekte bleiben erhalten.	Version {0} is out, you have {1}. Download the new setup file and run it; your projects are kept.
+ · automatisch	 · automatic
+„{0}“ und jetzt	“{0}” and now
+Kein Unterschied: dieser Stand entspricht dem jetzigen.	No difference: this state matches the current one.
+Version gespeichert	Version saved
+Version zurückholen?	Restore version?
+Stil, Ebenen und deine Änderungen werden auf den Stand „{0}“ gesetzt.\n	Style, layers and your changes are set to the state “{0}”.\n
+Der jetzige Stand wird vorher als eigene Version gespeichert.	The current state is first saved as its own version.
+Zurückholen	Restore
+Version wird zurückgeholt …	Restoring the version …
+Version löschen?	Delete version?
+„{0}“ vom {1:dd.MM.yyyy HH:mm} wird endgültig gelöscht.	“{0}” of {1:dd.MM.yyyy HH:mm} is deleted for good.
+Normales Objekt	Normal object
+Version {0}	Version {0}
+Map wird gelesen (etwa 10 bis 20 Sekunden) …	Reading the map (about 10 to 20 seconds) …
+Der Spielordner ist nicht lesbar. Deshalb fehlen auf der Karte Gebäude und Orte aus dem Grundspiel.\n\n	The game folder cannot be read. So buildings and places from the base game are missing on the map.\n\n
+Wähle auf der Startseite den Installationsordner von Farming Simulator 25 und lies die Map neu ein. 	On the start page, choose the installation folder of Farming Simulator 25 and read the map again. 
+Ist dein Spielordner nur eine Verknüpfung, wähle den echten Ordner.	If your game folder is only a shortcut, choose the real folder.
+Fertig. Das Projekt ist gespeichert.	Done. The project is saved.
+Das hat nicht geklappt.	That did not work.
+Erzeugte Karte (gespeichert neben dem Projekt)	Generated map (saved next to the project)
+Map: {0}	Map: {0}
+{0}\nProjekt (wird automatisch gespeichert): {1}	{0}\nProject (saved automatically): {1}
+Noch keine Map geöffnet.	No map opened yet.
+Karte neu laden	Reload map
+Map neu einlesen	Read map again
+Erzeugte Karte	Generated map
+Bestehende Map	Existing map
+Das enthält deine erzeugte Karte.	This is what your generated map contains.
+Das wurde in deiner Map gefunden. Prüfe die Hinweise, bevor du exportierst.	This is what was found in your map. Check the notes before you export.
+Straßen und Feldwege	Roads and field tracks
+Modelle gelesen	models read
+PDA-Datei (overview.dds)	PDA file (overview.dds)
+Nur die PDA-Datei (DDS)	PDA file only (DDS)
+Die PDA-Datei mit 4096 × 4096 Pixeln für deine neue Map. Dazu die Daten für den GIANTS Editor: Höhenmodell, Hintergrund, Bauplan und Plan.	The PDA file with 4096 × 4096 pixels for your new map. Plus the data for GIANTS Editor: height map, background, building plan and plan.
+Der Test-Mod ist eine Kopie der Map mit deiner neuen PDA, als ZIP mit dem Zusatz _PDATest. Du kopierst sie selbst in deinen Mods-Ordner.	The test mod is a copy of the map with your new PDA, as a ZIP ending in _PDATest. You copy it into your mods folder yourself.
+Nicht gefunden. Ohne Spielordner fehlen Gebäude und Teile aus dem Grundspiel.	Not found. Without the game folder, buildings and parts from the base game are missing.
+nicht gefunden	not found
+Noch keiner gewählt.	None chosen yet.
+Straßen-Modelle	Road models
+Weg-Modelle	Track models
+Map-Mod (*.zip)|*.zip	Map mod (*.zip)|*.zip
+Map öffnen	Open map
+Map-Ordner öffnen (mit modDesc.xml)	Open map folder (with modDesc.xml)
+PDA-Studio-Projekt (*.pdaproj)|*.pdaproj	PDA Studio project (*.pdaproj)|*.pdaproj
+Projekt wird gespeichert …	Saving the project …
+Projekt gespeichert.	Project saved.
+Map wird neu gelesen …	Reading the map again …
+Installationsordner von Farming Simulator 25	Installation folder of Farming Simulator 25
+Spielordner wird übernommen …	Applying the game folder …
+Zielordner für den Export	Target folder for the export
+Noch kein Ordner gewählt.	No folder chosen yet.
+Diese Karte ist noch nicht geladen.	This map is not loaded yet.
+Auf vorhandenen Maps entstehen Modelle nur für selbst eingezeichnete Straßen. Noch ist keine eingezeichnet.	On existing maps, models are only made for roads you drew yourself. None has been drawn yet.
+{0} Straßen und Wege der erzeugten Karte.	{0} roads and tracks of the generated map.
+{0} von dir eingezeichnete Straßen und Wege.	{0} roads and tracks drawn by you.
+Ordner für die 3D-Assets	Folder for the 3D assets
+3D-Assets werden gebaut …	Building the 3D assets …
+Dateien ersetzen?	Replace files?
+Diese Dateien gibt es schon mit anderem Inhalt:\n	These files already exist with different content:\n
+Ersetzen	Replace
+Nicht exportiert.	Not exported.
+3D-Assets werden geschrieben …	Writing the 3D assets …
+1 Datei war unverändert	1 file was unchanged
+{0} Dateien waren unverändert	{0} files were unchanged
+Gespeichert in {0}	Saved in {0}
+Vorschau wird gezeichnet …	Drawing the preview …
+Nur diese exportieren	Export only these
+Den Ordner gibt es noch nicht. Er entsteht beim ersten Export.	The folder does not exist yet. It is created with the first export.
+Export läuft …	Exporting …
+Datei ersetzen?	Replace file?
+Diese Datei gibt es schon:\n{0}	This file already exists:\n{0}
+Quellenangabe kopiert.	Source credit copied.
+Die Zwischenablage ist gerade belegt. Bitte noch einmal.	The clipboard is busy. Please try again.
+3D-Ansicht wird gebaut …	Building the 3D view …
+Daten für den GIANTS Editor werden geschrieben …	Writing the data for GIANTS Editor …
+Die Karte kann nicht geladen werden. Besteht eine Internetverbindung?	The map cannot be loaded. Is there an internet connection?
+Höhen 1 ×	Heights 1 ×
+Höhen {0:0.#} ×	Heights {0:0.#} ×
+Ansicht zurücksetzen	Reset view
+Linke Maustaste dreht, rechte verschiebt, Mausrad vergrößert. Häuser und Bäume sind vereinfacht.	Left mouse button rotates, right moves, wheel zooms. Houses and trees are simplified.
+Graphit und Vermesser-Grün	Graphite and surveyor green
+Nachtschicht	Night shift
+Dunkelblau, ruhig für lange Abende	Dark blue, calm for long evenings
+Erntezeit	Harvest time
+Warmes Braun und Weizengelb	Warm brown and wheat yellow
+Flieder	Lilac
+Dunkel mit sanftem Violett	Dark with a soft violet
+Papier	Paper
+Hell, wie eine gedruckte Karte	Light, like a printed map
+Spielordner unbekannt: 	Game folder unknown: 
+Mod nicht installiert: 	Mod not installed: 
+Keine GRLE-Datei.	Not a GRLE file.
+PNG-Format nicht unterstützt (Typ {0}, {1} Bit).	PNG format not supported (type {0}, {1} bit).
+Keine modDesc.xml gefunden. Ist das ein Map-Mod?	No modDesc.xml found. Is this a map mod?
+Die modDesc.xml enthält keine Map.	The modDesc.xml contains no map.
+Map-Datei fehlt: {0}	Map file missing: {0}
+i3d fehlt: {0}	i3d missing: {0}
+Szene gelesen nach	Scene read after
+Mapgröße	Map size
+Version {0}, {1} Einträge, Typen: 	Version {0}, {1} entries, types: 
+Wasser-Modelle	Water models
+{0} (Verweise: {1}, Modelle: {2})	{0} (references: {1}, models: {2})
+Analysezeit	Analysis time
+{0}: nicht lesbar ({1})	{0}: not readable ({1})
+Geometrie fehlt: {0}	Geometry missing: {0}
+Spielordner unbekannt: Teile aus dem Spiel (z. B. Bäche) fehlen. Bitte --game angeben.	Game folder unknown: parts from the game (e.g. streams) are missing. Please give --game.
+Verwiesene Datei nicht gefunden: {0}	Referenced file not found: {0}
+Modell {0} nicht lesbar: {1}	Model {0} not readable: {1}
+{0} gebündelte Straßen-/Wasser-Modelle übersprungen (noch nicht unterstützt).	{0} merged road/water models skipped (not yet supported).
+Geometrie entschlüsselt in	Geometry decrypted in
+{0:0.0} s ({1} Modelle)	{0:0.0} s ({1} models)
+Kein Terrain in der i3d gefunden.	No terrain found in the i3d.
+Mapgröße laut map.xml {0:0} m, laut Höhenmodell {1:0} m. Höhenmodell wird verwendet.	Map size is {0:0} m according to map.xml, {1:0} m according to the height map. The height map is used.
+Höhenmodell (dem.png) nicht gefunden.	Height map (dem.png) not found.
+Bodenebene {0} nicht lesbar: {1}	Ground layer {0} not readable: {1}
+Farmland-Ebene nicht gefunden: keine Grundstücksgrenzen und Feldnummern.	Farmland layer not found: no property boundaries and field numbers.
+{0}: Feld ohne gültiges Polygon.	{0}: field without a valid polygon.
+{0}: kein Farmland unter dem Feld, Nummer aus dem Namen.	{0}: no farmland under the field, number taken from the name.
+Feldnummer {0} kommt {1}-mal vor.	Field number {0} occurs {1} times.
+Platzierte Objekte	Placed objects
+{0} fest eingebaute Objekte: Funktion nicht bestimmbar (keine lesbare Beschreibung).	{0} built-in objects: function cannot be determined (no readable description).
+{0} platzierte Objekte ohne lesbares Modell.	{0} placed objects without a readable model.
+Nicht installierte Mods, deren Objekte auf der Karte fehlen: 	Mods that are not installed and whose objects are missing on the map: 
+Objekte von oben	Objects from above
+{0} Flächen aus {1} Modellen	{0} areas from {1} models
+Flächen ohne eigene Farbe	Areas without their own colour
+{0} gebündelte Objekt-Modelle übersprungen (noch nicht unterstützt).	{0} merged object models skipped (not yet supported).
+{0} Objekt-Modelle nicht lesbar.	{0} object models not readable.
+{0} Texturen nicht lesbar (Objekte damit in Standardfarbe): 	{0} textures not readable (objects with them in default colour): 
+{0}: Ort nicht bestimmbar, daher ohne Symbol.	{0}: place cannot be determined, so no symbol.
+{0}: liegt außerhalb der Map, daher ohne Symbol.	{0}: lies outside the map, so no symbol.
+Texte von {0} nicht lesbar ({1})	Texts of {0} not readable ({1})
+der Map	the map
+Hof	Farm
+Verkaufsstelle	Selling point
+Produktion	Production
+Tankstelle	Filling station
+Tierhaltung	Animal husbandry
+Händler/Werkstatt	Dealer/workshop
+Einkauf	Buying point
+Ladestation	Charging station
+Lager	Storage
+keine erkannt	none recognised
+Nicht unterstützte Shapes-Version {0} (unterstützt: 7 bis 10).	Unsupported shapes version {0} (supported: 7 to 10).
+Shapes-Datei lässt sich nicht entschlüsseln.	The shapes file cannot be decrypted.
+Ungültige Eintragsgröße bei Eintrag {0}.	Invalid entry size at entry {0}.
+Shape {0}: Index außerhalb des Bereichs.	Shape {0}: index out of range.
+Getreidehandel	Grain dealer
+Landmaschinenhändler	Machinery dealer
+Molkerei	Dairy
+Sägewerk	Sawmill
+Bäckerei	Bakery
+Betrieb	Business
+Das Gebäude läge außerhalb der Karte.	The building would lie outside the map.
+Dort läuft eine Straße.	A road runs there.
+Dort ist Wasser.	There is water there.
+Der Platz läge außerhalb der Karte.	The yard would lie outside the map.
+Dort liegt schon ein Hof oder Betrieb.	There is already a farm or business there.
+Der Wald läge außerhalb der Karte.	The forest would lie outside the map.
+Das Gewässer ist zu klein. Bitte größer zeichnen.	The water is too small. Please draw it larger.
+Dort liegt schon ein anderes Gewässer.	There is already another water body there.
+Dort steht ein Gebäude.	A building stands there.
+Das Feld ist zu klein. Bitte größer zeichnen.	The field is too small. Please draw it larger.
+Das Gewässer läge außerhalb der Karte.	The water would lie outside the map.
+Dort läuft eine Straße. Bitte das Gewässer daneben setzen.	A road runs there. Please place the water next to it.
+Dort steht ein Gebäude. Bitte das Gewässer daneben setzen.	A building stands there. Please place the water next to it.
+Höhenwerte sind ungültig.	Height values are invalid.
+Höhen außerhalb des darstellbaren Bereichs: {0:0.0} bis {1:0.0} m.	Heights outside the displayable range: {0:0.0} to {1:0.0} m.
+Steilwand oder Zacke: {0:0} % Neigung.	Cliff or spike: {0:0} % slope.
+{0:0.00} % der Fläche sind steiler als für diese Landschaft erlaubt.	{0:0.00} % of the area is steeper than allowed for this landscape.
+Gewässer {0} läuft bergauf.	Water {0} runs uphill.
+Gewässer {0} endet im Nichts.	Water {0} ends in nothing.
+Gewässer {0} läuft neben einem anderen her.	Water {0} runs alongside another one.
+Gewässer {0}: an {1} Stellen liegt der Grund über dem Wasser.	Water {0}: in {1} places the bed lies above the water.
+Die Karte hat kein Dorf.	The map has no village.
+{0} Straßen hängen nicht am Netz.	{0} roads are not connected to the network.
+Keine Straße führt aus der Karte.	No road leads out of the map.
+{0} hat keine Straße.	{0} has no road.
+{0} von {1} Straßenstücken sind zu steil.	{0} of {1} road pieces are too steep.
+{0} von {1} Straßenstücken liegen schief.	{0} of {1} road pieces are tilted.
+{0} Straßenstücke liegen ohne Brücke im Wasser.	{0} road pieces lie in water without a bridge.
+Brücke von {0:0} m Länge.	Bridge of {0:0} m length.
+Ein Haus steht auf einer Straße.	A house stands on a road.
+Nur {0} Felder.	Only {0} fields.
+Kein Hof.	No farm.
+Zu wenige Verkaufsstellen und Betriebe.	Too few selling points and businesses.
+{0} Felder und {1} Wälder: zusammen mehr als {2} Farmlands.	{0} fields and {1} forests: together more than {2} farmlands.
+Felder überlappen sich ({0} von {1} Proben).	Fields overlap ({0} of {1} samples).
+Straßen liegen in Feldern ({0} von {1} Proben).	Roads lie in fields ({0} of {1} samples).
+Felder liegen im Wasser ({0} Proben).	Fields lie in water ({0} samples).
+Zu steile Felder ({0} von {1} Proben).	Fields too steep ({0} of {1} samples).
+{0} Felder ohne Weg.	{0} fields without a track.
+{0}: Hof nicht eben ({1:0.0} m).	{0}: farm not level ({1:0.0} m).
+Echter Ort: {0}\r\nWer die Map weitergibt, nennt die Quellen:\r\n{1}\r\nDie Umgebung in hintergrund.i3d ist frei erfunden, ebenso der Standort der einzelnen Bäume in den Wäldern.\r\n\r\n	Real place: {0}\r\nWhoever passes the map on names the sources:\r\n{1}\r\nThe surroundings in hintergrund.i3d are invented, and so is the position of the single trees in the forests.\r\n\r\n
+Höhenmodell für den GIANTS Editor\r\n\r\nDatei:          dem.png (16 Bit Graustufen, {0} x {1} Pixel)\r\nKartengröße:    {2} m\r\nunitsPerPixel:  1\r\nheightScale:    {3:0}\r\nHöhen:          {4:0.0} bis {5:0.0} m\r\n{6}\r\n\r\nAusprobieren:\r\n1. Eine KOPIE einer Map oder Map-Vorlage mit {7} m Kantenlänge anlegen.\r\n2. In der Kopie die Datei data/dem.png durch diese dem.png ersetzen.\r\n3. Die Kopie im GIANTS Editor öffnen.\r\nObjekte, Texturen und Wasser der Vorlage passen nicht zum neuen Gelände. Wasserflächen, Straßen, Häuser, Felder und Wälder\r\nsind hier nicht als Objekte enthalten; das Gelände ist für sie aber schon vorbereitet. Straßen, Feldwege, Brücken, Bäume,\r\nLaternen und Bildstöcke gibt es als eigene I3D-Dateien: in PDA Studio unter Export > 3D-Assets > Straßennetz exportieren.\r\n\r\nUmgebung rund um die Karte (hintergrund.i3d):\r\n1. hintergrund.i3d und hintergrund.png zusammen in einen Ordner der Map kopieren, z. B. maps/background.\r\n2. Im GIANTS Editor File > Import und die hintergrund.i3d wählen. Sie bleibt auf Position 0 0 0.\r\nSie ist reine Kulisse ohne Kollision; Flüsse sind dort nur aufgemalt.	Height map for GIANTS Editor\r\n\r\nFile:           dem.png (16 bit greyscale, {0} x {1} pixels)\r\nMap size:       {2} m\r\nunitsPerPixel:  1\r\nheightScale:    {3:0}\r\nHeights:        {4:0.0} to {5:0.0} m\r\n{6}\r\n\r\nTrying it out:\r\n1. Make a COPY of a map or map template with {7} m edge length.\r\n2. In the copy, replace data/dem.png with this dem.png.\r\n3. Open the copy in GIANTS Editor.\r\nObjects, textures and water of the template do not fit the new terrain. Water areas, roads, houses, fields and forests\r\nare not included here as objects; the terrain is already prepared for them. Roads, field tracks, bridges, trees,\r\nlamps and wayside shrines exist as own I3D files: export them in PDA Studio under Export > 3D assets > Export road network.\r\n\r\nSurroundings of the map (hintergrund.i3d):\r\n1. Copy hintergrund.i3d and hintergrund.png together into a folder of the map, e.g. maps/background.\r\n2. In GIANTS Editor use File > Import and choose hintergrund.i3d. It stays at position 0 0 0.\r\nIt is pure scenery without collision; rivers are only painted on there.
+Seed:           {0}  ({1}, {2}, Landwirtschaft {3})	Seed:           {0}  ({1}, {2}, farming {3})
+Herkunft:       echte Höhen, siehe oben	Origin:         real heights, see above
+Unbrauchbare Objekte	Unusable objects
+Gebäude ohne Fläche oder Wege ohne Länge.	Buildings without area or ways without length.
+Doppelte Objekte	Duplicate objects
+Dasselbe Gebäude oder derselbe Weg ist zweimal eingetragen.	The same building or way is entered twice.
+nur einmal übernehmen	take over only once
+Lücken im Straßennetz	Gaps in the road network
+Eine Straße endet höchstens {0:0} m vor einer anderen, ohne sie zu berühren.	A road ends at most {0:0} m before another without touching it.
+Gebäude auf der Straße	Buildings on the road
+Die Mitte liegt auf einer Fahrbahn. Das kann eine echte Durchfahrt sein.	The centre lies on a carriageway. It may be a real passage.
+Gebäude weglassen	leave the building out
+Außerhalb des Ausschnitts	Outside the area
+Der Server liefert auch Objekte, die ganz außerhalb liegen. Sie kommen nicht in die Karte.	The server also delivers objects lying entirely outside. They do not go into the map.
+Karte_{0}	Map_{0}
+Fluss	River
+Bach	Stream
+See	Lake
+Kirche	Church
+Marktplatz	Market square
+Rathaus	Town hall
+Schule	School
+Die Kartendatei ist leer.	The map file is empty.
+Diese Karte wurde mit einer neueren Version von PDA Studio gespeichert.	This map was saved with a newer version of PDA Studio.
+Die Kartendatei ist beschädigt.	The map file is damaged.
+Die Kartendatei ist unvollständig.	The map file is incomplete.
+Kartendaten und Höhen gehören nicht zum selben Ausschnitt.	Map data and heights do not belong to the same area.
+Der Höhenunterschied von {0:0} m passt nicht in das Spiel: Die Höhen sind auf {1:0} % gestaucht.	The height difference of {0:0} m does not fit into the game: heights are compressed to {1:0} %.
+{0} Tunnelstrecken sind ausgelassen.	{0} tunnel sections are left out.
+Gebäude sind Rechtecke mit Satteldach in Größe und Richtung der echten Grundrisse.	Buildings are rectangles with gable roofs in the size and direction of the real footprints.
+{0} Flächen unter 0,3 ha sind keine Felder geworden.	{0} areas below 0.3 ha did not become fields.
+Von {0} Feldern sind nur die {1} größten übernommen (Grenze {2} Felder und Wälder).	Of {0} fields only the {1} largest are taken over (limit {2} fields and forests).
+Die Wälder sind sehr groß: Die Bäume stehen weiter auseinander.	The forests are very large: the trees stand further apart.
+Ort {0:0.000} {1:0.000}	Place {0:0.000} {1:0.000}
+Kartendaten: © OpenStreetMap-Mitwirkende, Lizenz ODbL (https://www.openstreetmap.org/copyright).\n{0}\nEchte Höhe = Höhe im Spiel{1} + {2:0.0} m.	Map data: © OpenStreetMap contributors, licence ODbL (https://www.openstreetmap.org/copyright).\n{0}\nReal height = height in game{1} + {2:0.0} m.
+ Die Stelle ist auf der Karte rot markiert.	 The spot is marked red on the map.
+Die Straße läuft über den Kartenrand hinaus.	The road runs beyond the edge of the map.
+Die Straße führt durch einen See. Bitte außen herum zeichnen.	The road leads through a lake. Please draw around it.
+Hier müsste das Gelände um bis zu {0:0} m {1} werden, 	Here the terrain would have to be {1} by up to {0:0} m, 
+aufgeschüttet	raised
+möglich sind {0:0} m. Bitte die Straße dort anders legen.	{0:0} m are possible. Please lay the road differently there.
+Die Kartengröße muss zwischen 512 und 8192 Metern liegen.	The map size must be between 512 and 8192 metres.
+Hof {0}	Farm {0}
+Hof 1	Farm 1
+Landstraße	Country road
+{0} endet kurz vor einem anderen Weg	{0} ends just short of another way
+Es fehlen {0:0} m bis zum Anschluss.	{0:0} m are missing to the connection.
+Bis zum Weg verlängern	Extend to the way
+{0} endet im Nirgendwo	{0} ends in nowhere
+Am Ende liegt kein Hof, Haus, Feld oder Wald und kein anderer Weg.	At the end there is no farm, house, field or forest and no other way.
+Weg entfernen	Remove way
+Bis zur letzten Abzweigung kürzen	Shorten to the last junction
+{0} ohne Verbindung zum Netz	{0} without connection to the network
+Dieser Weg hängt an keinem anderen.	This way is not attached to any other.
+{0} Wege bilden eine eigene Insel.	{0} ways form their own island.
+An das Netz anschließen	Connect to the network
+Zwei Wege liegen nebeneinander	Two ways lie side by side
+{0} und {1} laufen auf derselben Strecke.	{0} and {1} run along the same stretch.
+Doppelten Weg entfernen	Remove duplicate way
+{0} knickt scharf ab	{0} bends sharply
+Die Richtung kehrt sich auf kurzer Strecke fast um.	The direction almost reverses over a short distance.
+{0} kreuzt sich selbst	{0} crosses itself
+Der Weg läuft eine unnötige Schleife.	The way runs an unnecessary loop.
+{0} hat keine Zufahrt	{0} has no access way
+Kein Weg führt bis auf das Grundstück.	No way leads onto the property.
+Zufahrt anlegen	Create access way
+Feld {0} hat keinen Weg	Field {0} has no track
+Am Rand des Felds liegt kein Weg.	No way runs along the edge of the field.
+Wald ohne Waldweg	Forest without forest track
+{0:0.0} ha Wald, an die kein Weg heranführt.	{0:0.0} ha of forest with no way leading to it.
+{0} hat keine Straße	{0} has no road
+In der Ortsmitte liegt keine Straße.	There is no road in the village centre.
+Diese Höhendatei wird nicht unterstützt: 	This height file is not supported: 
+sie ist kein einfaches GeoTIFF	it is not a simple GeoTIFF
+erwartet wird ein Höhenwert (32 Bit) je Bildpunkt	one height value (32 bit) per pixel is expected
+unbekannte Kompression	unknown compression
+die Lage der Werte fehlt	the position of the values is missing
+die Koordinaten sind kein UTM (ETRS89)	the coordinates are not UTM (ETRS89)
+die Bilddaten fehlen	the image data is missing
+Der Ausschnitt liegt nicht ganz in Mecklenburg-Vorpommern (oder reicht aufs Meer). Nimm die Copernicus-Höhen oder eigene DGM1-Dateien.	The area does not lie entirely in Mecklenburg-Vorpommern (or reaches the sea). Use the Copernicus heights or your own DGM1 files.
+Der Server der Landesvermessung antwortet mit Fehler {0}.	The state survey server answers with error {0}.
+Kachel {0} von {1}: {2:0.0} MB …	Tile {0} of {1}: {2:0.0} MB …
+DGM1 Mecklenburg-Vorpommern (Laserscan)	DGM1 Mecklenburg-Vorpommern (laser scan)
+Lieferstand {0}	Delivery date {0}
+Höhen: © GeoBasis-DE/M-V ({0}), Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), Höhen verändert.	Heights: © GeoBasis-DE/M-V ({0}), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), heights modified.
+Jahr unbekannt	year unknown
+Gelände wird berechnet: {0}	Computing the terrain: {0}
+Die Höhendateien decken {0:0} % des Ausschnitts nicht ab.	The height files do not cover {0:0} % of the area.
+Die gespeicherten Höhen sind beschädigt.	The stored heights are damaged.
+Die gespeicherten Höhen sind unvollständig.	The stored heights are incomplete.
+Copernicus DEM GLO-30 (ESA), Oberflächenmodell	Copernicus DEM GLO-30 (ESA), surface model
+Höhen: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 und © Airbus Defence and Space GmbH 2014-2018, 	Heights: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, 
+bereitgestellt im Rahmen von COPERNICUS durch die Europäische Union und die ESA.	provided under COPERNICUS by the European Union and ESA.
+Gelände wird berechnet …	Computing the terrain …
+Radaraufnahmen 2011–2015	Radar recordings 2011–2015
+Für dieses Gebiet gibt es keine freien Copernicus-Höhen (offenes Meer oder ein gesperrtes Land).	There are no free Copernicus heights for this region (open sea or a restricted country).
+Der Höhenserver antwortet mit Fehler {0}.	The height server answers with error {0}.
+Der Höhenserver hat ein unvollständiges Stück geliefert.	The height server delivered an incomplete piece.
+Höhen: {0:0.0} MB geladen …	Heights: {0:0.0} MB loaded …
+Die Höhendaten enthalten ungültige Werte.	The height data contains invalid values.
+Diese Höhendatei hat nicht die erwartete Form (GeoTIFF).	This height file does not have the expected form (GeoTIFF).
+Diese Höhendatei ist anders aufgebaut als erwartet.	This height file is built differently than expected.
+Wohngebiete	Residential areas
+Industriegebiete	Industrial areas
+Gewerbegebiete	Commercial areas
+Äcker	Farm land
+Sonstige Flächen	Other areas
+Wälder	Forests
+Seen und Wasserflächen	Lakes and water areas
+Ortsgrenzen	Place boundaries
+Bäche und Gräben	Streams and ditches
+Fußwege	Footpaths
+Waldwege	Forest tracks
+Feld- und Wirtschaftswege	Field and service tracks
+Zufahrten	Access ways
+Dorfstraßen	Village streets
+Nebenstraßen	Side roads
+Hauptstraßen	Main roads
+Der Server hat die Daten nicht vollständig geliefert: 	The server did not deliver the data completely: 
+Das ist keine .osm-Datei.	This is not an .osm file.
+Verkehrswege	Traffic routes
+Gewässer und Flächen	Water and areas
+{0}/3 {1}: wird gelesen …	{0}/3 {1}: reading …
+OpenStreetMap, geladen am {0:dd.MM.yyyy}	OpenStreetMap, loaded on {0:dd.MM.yyyy}
+{0}: warte auf den Server …	{0}: waiting for the server …
+Der freie OpenStreetMap-Server ist gerade überlastet. Bitte später noch einmal, oder lade eine .osm-Datei.	The free OpenStreetMap server is overloaded right now. Please try later, or load an .osm file.
+Der OpenStreetMap-Server antwortet mit Fehler {0}.	The OpenStreetMap server answers with error {0}.
+{0}: Server ausgelastet, neuer Versuch in {1:0} s …	{0}: server busy, trying again in {1:0} s …
+© OpenStreetMap-Mitwirkende	© OpenStreetMap contributors
+Der Kartendienst von OpenStreetMap	The map service of OpenStreetMap
+Die Ortssuche von OpenStreetMap	The place search of OpenStreetMap
+hat zu viele Anfragen gezählt. Bitte etwas warten.	has counted too many requests. Please wait a moment.
+hat die Anfrage abgelehnt.	has refused the request.
+ist gerade überlastet oder gestört. Bitte später noch einmal.	is overloaded or disturbed right now. Please try later.
+antwortet mit Fehler {0}.	answers with error {0}.
+Asphaltstraßen	Asphalt roads
+Brücken	Bridges
+Laternen	Street lamps
+Bildstöcke	Wayside shrines
+Kartenmitte	Map centre
+Osten	East
+Süden	South
+Die PDA-Datei ist keine DXT1-DDS.	The PDA file is not a DXT1 DDS.
+Bildgröße muss durch 4 teilbar sein.	The image size must be divisible by 4.
+Diese Textur kann nicht gelesen werden. Möglich sind PNG, JPG, BMP, WEBP und DDS (BC1, BC3, BC7).	This texture cannot be read. Possible are PNG, JPG, BMP, WEBP and DDS (BC1, BC3, BC7).
+Es ist keine Kategorie ausgewählt.	No category is selected.
+Diese Datei gibt es schon: {0}	This file already exists: {0}
+Keine {0} zu setzen.	No {0} to place.
+Für die Modelle wird der Spielordner gebraucht. Wähle ihn auf der Startseite.	The game folder is needed for the models. Choose it on the start page.
+Keine Asphaltstraßen vorhanden.	There are no asphalt roads.
+Keine Feldwege vorhanden.	There are no field tracks.
+Keine Brücken vorhanden.	There are no bridges.
+Für die Straßenmaterialien wird der Spielordner gebraucht. Wähle ihn auf der Startseite.	The game folder is needed for the road materials. Choose it on the start page.
+Das Spielmaterial {0} wurde in der mapEU nicht gefunden.	The game material {0} was not found in mapEU.
+{0}: Die Originaldatei fehlt. Exportiert wurde die kleine Kopie aus dem Projekt.	{0}: the original file is missing. The small copy from the project was exported.
+{0} kann nicht gelesen werden.	{0} cannot be read.
+{0}: {1} × {2} Pixel. Das Spiel braucht Zweierpotenzen (z. B. 1024 × 1024).	{0}: {1} × {2} pixels. The game needs powers of two (e.g. 1024 × 1024).
+Das ist kein Bild, das gelesen werden kann (PNG, JPG, BMP oder WEBP).	This is not an image that can be read (PNG, JPG, BMP or WEBP).
+Ungültige Kennung.	Invalid identifier.
+Straßen und Wege liegen nur als Flächen vor, nicht als Linien. Längen sind nicht bekannt.	Roads and tracks only exist as areas, not as lines. Lengths are unknown.
+Gewässer liegen nur als Flächen vor. Anzahl und Länge sind nicht bekannt.	Water only exists as areas. Number and length are unknown.
+Wald ist nur als einzelne Bäume bekannt, nicht als Flächen.	Forest is only known as single trees, not as areas.
+Unbekannter Stil "{0}". Vorhanden: {1} oder eine .json-Datei.	Unknown style "{0}". Available: {1} or a .json file.
+{0}: keine Stil-Datei.	{0}: not a style file.
+{0}: unbekannte basis "{1}".	{0}: unknown base "{1}".
+{0}: unbekannte Einstellung "{1}".	{0}: unknown setting "{1}".
+  // Ausgangsstil: {0}	  // Starting style: {0}
+  // Zum Ändern bei einer Zeile die beiden Schrägstriche entfernen und den Wert anpassen.	  // To change a line, remove the two slashes and adjust the value.
+  // Die Werte zeigen den Stil "{0}".	  // The values show the style "{0}".
+  // Symbole zum Ausblenden: {0}	  // Symbols that can be hidden: {0}
+feldfarben braucht mindestens eine Farbe.	feldfarben needs at least one colour.
+symboleAusblenden: "{0}" gibt es nicht. Möglich: {1}	symboleAusblenden: "{0}" does not exist. Possible: {1}
+Keine Farbe: "{0}" (erwartet z. B. #4E7046).	Not a colour: "{0}" (expected e.g. #4E7046).
+Die Datei ist kein gültiges PDA-Studio-Paket.	The file is not a valid PDA Studio package.
+Dieses Paket wurde mit einer neueren Version von PDA Studio gespeichert.	This package was saved with a newer version of PDA Studio.
+Vorlage	Template
+Diese Map bringt keine eigene PDA-Datei mit, die ersetzt werden kann.	This map has no PDA file of its own that could be replaced.
+Unerwartetes PDA-Format {0}x{1}.	Unexpected PDA format {0}x{1}.
+Diese Map verweist in {0} auf ihren eigenen Mod-Namen. Eine umbenannte Testkopie würde nicht funktionieren.	In {0} this map refers to its own mod name. A renamed test copy would not work.
+{0} gibt es schon. Bitte löschen oder einen anderen Zielordner wählen.	{0} already exists. Please delete it or choose another target folder.
+Zu wenig Speicherplatz, es werden bis zu {0} MB gebraucht.	Not enough disk space, up to {0} MB are needed.
+Der Zielordner darf nicht bei der Original-Map liegen. Bitte einen anderen Ordner wählen.	The target folder must not be next to the original map. Please choose another folder.
+Die neuen Daten haben eine andere Kartengröße.	The new data has a different map size.
+Änderung an einem Feld	Change to a field
+Änderung an einem Objekt: {0}	Change to an object: {0}
+Eine geänderte Straße gibt es nicht mehr. Dein Verlauf bleibt als eigene Straße.	A changed road no longer exists. Your course stays as its own road.
+Änderung an Feld {0}	Change to field {0}
+Keine PDA-Studio-Projektdatei.	Not a PDA Studio project file.
+Projektdatei ist leer.	The project file is empty.
+Dieses Modell fehlt im Spielordner: {0}	This model is missing in the game folder: {0}
+In diesem Ordner gibt es keinen Unterordner "data". Bitte den Installationsordner des Spiels wählen.	There is no "data" subfolder in this folder. Please choose the game's installation folder.
+ Bitte die ZIP-Datei oder den Ordner eines Map-Mods wählen.	 Please choose the ZIP file or the folder of a map mod.
+Hier gibt es keine modDesc.xml.	There is no modDesc.xml here.
+Dieser Mod enthält keine Map.	This mod contains no map.
+Die Datei ist keine lesbare ZIP-Datei.	The file is not a readable ZIP file.
+Die modDesc.xml ist nicht lesbar.	The modDesc.xml cannot be read.
+Stand beim Öffnen	State when opened
+Es ist kein Projekt geöffnet.	No project is open.
+Stand vom {0:dd.MM.yyyy HH:mm}	State of {0:dd.MM.yyyy HH:mm}
+Vor dem Zurückholen von „{0}“	Before restoring “{0}”
+Die eigene Stil-Datei wurde seither geändert	The custom style file has been changed since
+Die Map wurde nicht gefunden: {0}	The map was not found: {0}
+Die Datei mit der erzeugten Karte fehlt: {0}	The file with the generated map is missing: {0}
+Herkunft	Origin
+echte Daten: {0} (OpenStreetMap und Höhenmodell)	real data: {0} (OpenStreetMap and height map)
+erzeugt, Seed {0}	generated, seed {0}
+Die Map wurde noch nicht analysiert.	The map has not been analysed yet.
+Steigung	Slope
+Die 3D-Assets sind in diesem Projekt ausgeschaltet.	3D assets are switched off in this project.
+Bitte zuerst einen Ordner für die 3D-Assets wählen.	Please choose a folder for the 3D assets first.
+Es gibt keine Straßen, aus denen Modelle entstehen können.	There are no roads to make models from.
+Das offene Projekt gehört nicht zu diesem Ausschnitt.	The open project does not belong to this area.
+Gebäude, Gewässer und Wälder lassen sich nur auf erzeugten Karten ändern.	Buildings, water and forests can only be changed on generated maps.
+Neu zeichnen geht nur auf erzeugten Karten.	Redrawing only works on generated maps.
+Mehr als 250 Felder kann das Spiel nicht.	The game cannot do more than 250 fields.
+Bitte zuerst ein Projekt öffnen.	Please open a project first.
+Bitte dem Paket einen Namen geben.	Please give the package a name.
+Das Paket wäre leer: es gibt noch keine eigenen Symbole.	The package would be empty: there are no own symbols yet.
+Vor der Vorlage „{0}“	Before template “{0}”
+Bitte zuerst einen Zielordner wählen.	Please choose a target folder first.
+Diese Map bringt keine eigene PDA-Datei mit.	This map has no PDA file of its own.
+Ein Test-Mod braucht eine vorhandene Map.	A test mod needs an existing map.
+ Mapdaten	 map data
+{0} Mapdaten ({1})	{0} map data ({1})
+Nur erzeugte Karten haben ein eigenes Höhenmodell.	Only generated maps have their own height map.
+Echter Ort: {0}\nWer die Map oder ihre Bilder weitergibt, nennt diese Quellen:\n{1}	Real place: {0}\nWhoever passes the map or its pictures on names these sources:\n{1}
+über {0:0} %	over {0:0} %
+{0:0} bis {1:0} %	{0:0} to {1:0} %
+Kuppe	Hilltop
+leicht erhöht	slightly raised
+wie die Umgebung	like the surroundings
+leicht vertieft	slightly lower
+Senke oder Tal	Hollow or valley
+{0} ({1}{2:0.0} m und mehr)	{0} ({1}{2:0.0} m and more)
+Keine Versionsdatei.	Not a version file.
+Versionsdatei ist leer.	The version file is empty.
+Wege	Tracks
+Beschriftungen	Labels
+Kartenstil: {0} → {1}	Map style: {0} → {1}
+Feldnummern	Field numbers
+Farmland-Grenzen	Farmland boundaries
+Symbole	Symbols
+Feldnummern im Export	Field numbers in the export
+Symbole im Export	Symbols in the export
+Ebene {0} {1}	Layer {0} {1}
+Farbe „{0}“: {1} → {2}	Colour “{0}”: {1} → {2}
+aus dem Stil	from the style
+Größe der Symbole	Symbol size
+Größe der Feldnummern	Field number size
+Straßenrand	Road edge
+Feldrand	Field edge
+Schriftart: {0} → {1}	Font: {0} → {1}
+Eigene Symbole geändert	Own symbols changed
+Straßen: {0} neu	Roads: {0} new
+Straßen: {0} geändert	Roads: {0} changed
+Straßen: {0} entfernt	Roads: {0} removed
+Beschriftung „{0}“ neu	Label “{0}” new
+Beschriftung „{0}“ heißt jetzt „{1}“	Label “{0}” is now “{1}”
+Beschriftung „{0}“ verschoben oder in der Größe geändert	Label “{0}” moved or resized
+Beschriftung „{0}“ entfernt	Label “{0}” removed
+Standort „{0}“ neu	Site “{0}” new
+Standort „{0}“ ist jetzt „{1}“	Site “{0}” is now “{1}”
+Standort „{0}“ verschoben	Site “{0}” moved
+Standort „{0}“ entfernt	Site “{0}” removed
+ohne Namen	without name
+Standort „{0}“ {1}	Site “{0}” {1}
+wieder da	back again
+Standort „{0}“: Art oder Name geändert	Site “{0}”: type or name changed
+Feld {0} {1}	Field {0} {1}
+wieder eingeblendet	shown again
+Feldnummer {0} → {1}	Field number {0} → {1}
+Zuordnung des Materials „{0}“ geändert	Assignment of material “{0}” changed
+Minimieren	Minimise
+Maximieren	Maximise
+Schließen	Close
+Seitenleiste ein- oder ausklappen	Collapse or expand the sidebar
+START	START
+Herunterladen	Download
+Update verfügbar	Update available
+Willkommen	Welcome
+Von der Map zur Karte.	From the mod to the map.
+Lies deine LS25-Map ein und gestalte ihre PDA, oder erzeuge eine neue Landschaft. Deine Originaldateien bleiben unverändert.	Read your FS25 map and design its PDA, or generate a new landscape. Your original files stay unchanged.
+Map-Ordner	Map folder
+Neue Map erzeugen	Generate new map
+Gelände, Gewässer, Orte und Felder nach deinen Vorgaben	Terrain, water, places and fields to your settings
+Projekt öffnen	Open project
+An einer gespeicherten .pdaproj-Datei weiterarbeiten	Continue working on a saved .pdaproj file
+Zum PDA-Editor	To the PDA editor
+Ebenen, Farben, Symbole und Beschriftungen	Layers, colours, symbols and labels
+Alle Projekte	All projects
+Zuletzt geöffnet	Recently opened
+Noch kein Projekt. Öffne oben deine erste Map oder zieh sie auf das Fenster.	No project yet. Open your first map above or drag it onto the window.
+Speichern unter	Save as
+Aktuelles Projekt	Current project
+Projekte	Projects
+Projektdatei öffnen	Open project file
+Alle Projekte, die du zuletzt bearbeitet hast.	All projects you have worked on recently.
+Projekte durchsuchen	Search projects
+Projekt suchen	Search project
+PROJEKT	PROJECT
+Map hierher ziehen	Drag a map here
+ZIP-Datei oder Ordner eines LS25-Map-Mods. Die Map wird nur gelesen, nie verändert.	ZIP file or folder of an FS25 map mod. The map is only read, never changed.
+ZIP wählen	Choose ZIP
+Ordner wählen	Choose folder
+Neu einlesen	Read again
+Zum Editor	To the editor
+mit Grenzen und Nummer	with boundaries and number
+mit Funktion erkannt	recognised with function
+Meter Kantenlänge	metres edge length
+Ergebnis im Einzelnen	Result in detail
+Hinweise – bitte prüfen	Notes – please check
+Erkannte Orte	Recognised places
+Nicht lesbare Modelle	Unreadable models
+Materialien zuordnen	Assign materials
+Fehlt eine Straße oder ein Weg? Wähle beim Material, was es zeigt.	Is a road or track missing? Choose at the material what it shows.
+Übernehmen und neu einlesen	Apply and read again
+PDA-Editor	PDA editor
+Noch keine Karte	No map yet
+Öffne zuerst eine Map, dann erscheint hier die Vorschau.	Open a map first, then the preview appears here.
+Auswählen und verschieben	Select and move
+Beschriftung setzen	Place label
+Symbol setzen	Place symbol
+Feld bearbeiten	Edit field
+Straße zeichnen	Draw road
+Kreisverkehr setzen	Place roundabout
+Gebäude, Felder, Gewässer und Wälder zeichnen und bearbeiten (nur erzeugte Karten)	Draw and edit buildings, fields, water and forests (generated maps only)
+Gebäude, Gewässer und Wälder bearbeiten	Edit buildings, water and forests
+Rückgängig (Strg+Z)	Undo (Ctrl+Z)
+Verkleinern	Zoom out
+Vergrößern	Zoom in
+Eigenschaften ein- und ausblenden	Show and hide properties
+Karte wird gezeichnet	Drawing the map
+Breite der Eigenschaften ziehen	Drag to set the width of the properties
+Auswahl	Selection
+Ebenen	Layers
+Stil	Style
+Art des neuen Symbols	Type of the new symbol
+Eigenes Symbol	Own symbol
+Text (Enter übernimmt)	Text (Enter applies)
+Schriftgröße	Font size
+Straße bauen	Build road
+Abbrechen	Cancel
+Neu zeichnen	Redraw
+Haus	House
+Häuserzeile	Row of houses
+Hof / Betrieb / Shop	Farm / business / shop
+Bach / Fluss	Stream / river
+Art des Platzes	Type of yard
+Abstand der Häuser: 18 m	Distance between houses: 18 m
+Original wiederherstellen	Restore original
+Ziehen verschiebt. Weiße Punkte ziehen ändert die Form, ein Klick auf die Linie setzt einen Punkt dazu, Rechtsklick auf einen Punkt entfernt ihn. Entf löscht, Strg+Z nimmt zurück.	Drag to move. Dragging white points changes the shape, a click on the line adds a point, right-click on a point removes it. Del deletes, Ctrl+Z undoes.
+Angezeigte Nummer (Enter übernimmt)	Shown number (Enter applies)
+Feld ausblenden	Hide field
+Rechtsklick auf die Karte öffnet das Kontextmenü.	Right-click on the map opens the context menu.
+Symbole der Orte	Place symbols
+Grundstücksgrenzen	Property boundaries
+Echte Texturen (Straßen, Wege, Höfe)	Real textures (roads, tracks, yards)
+Ebenen und Beschriftungen gelten auch im Export. Symbole und Feldnummern nur, wenn du sie dort einschaltest.	Layers and labels also apply to the export. Symbols and field numbers only if you switch them on there.
+Eigene Datei	Own file
+Neue Vorlage	New template
+Neu laden	Reload
+Eigene Texturen	Own textures
+Am besten eine nahtlos kachelbare Textur. Die Atlas-Texturen des Spiels mit Markierungen eignen sich nicht.	A seamlessly tiling texture works best. The game's atlas textures with markings are not suitable.
+Datei wählen	Choose file
+Kachelgröße Straßen	Tile size roads
+Kachelgröße Feldwege	Tile size field tracks
+Farben	Colours
+Farben zurücksetzen	Reset colours
+Größen, Linien, Schrift	Sizes, lines, font
+Schriftart auf der Karte	Font on the map
+Alles hier stammt aus dem Höhenmodell. Zieh eine Linie auf der Karte für ein Höhenprofil.	Everything here comes from the height map. Drag a line on the map for a height profile.
+3D-Ansicht öffnen	Open 3D view
+Wird gezeichnet …	Drawing …
+Darstellung	Display
+Täler und Kuppen	Valleys and hilltops
+Farbskala	Colour scale
+Landschaft	Landscape
+Graustufen	Greyscale
+Blau bis Rot	Blue to red
+Höhenlinien	Contour lines
+alle 1 m	every 1 m
+alle 2 m	every 2 m
+alle 5 m	every 5 m
+alle 10 m	every 10 m
+Schattierung	Shading
+Karte durchscheinen lassen	Let the map shine through
+Legende	Legend
+Höhenprofil	Height profile
+Drück auf der Karte am Anfang (A), zieh bis zum Ende (B) und lass los.	Press on the map at the start (A), drag to the end (B) and let go.
+Linie löschen	Delete line
+Ansicht als Bild speichern	Save view as picture
+Statistik	Statistics
+Zahlen zu deiner Karte, mit Herkunft. Was die Daten nicht hergeben, steht als unbekannt da.	Figures about your map, with their origin. What the data does not give is shown as unknown.
+Qualität	Quality
+Neu prüfen	Check again
+Mögliche Fehler in deiner Karte, jeweils mit Begründung.	Possible errors in your map, each with a reason.
+Auf der Karte zeigen	Show on the map
+Ablehnen	Reject
+Diesen Fund nicht mehr anzeigen	Do not show this finding again
+Vorschlag übernehmen (mit Rückgängig widerrufbar)	Accept suggestion (can be undone)
+Versionen	Versions
+Halte Stände fest und hol sie zurück: Stil, Ebenen und deine Änderungen. Die Map selbst gehört nicht dazu.	Keep states and bring them back: style, layers and your changes. The map itself is not included.
+Name (freiwillig)	Name (optional)
+Jetzigen Stand speichern	Save current state
+Noch keine Version. Beim ersten Ändern nach dem Öffnen wird der Stand davor von selbst gesichert.	No version yet. On the first change after opening, the state before is saved automatically.
+Vergleichen	Compare
+Damals	Then
+Jetzt	Now
+Geändert seither	Changed since
+Name dieser Version	Name of this version
+Umbenennen	Rename
+Symbole & Vorlagen	Symbols & templates
+Symbole und Vorlagen	Symbols and templates
+Eigene Kartensymbole und Stil-Pakete zum Weitergeben. Alles bleibt auf deinem Rechner.	Own map symbols and style packages to pass on. Everything stays on your computer.
+Eigene Symbole	Own symbols
+Noch keine. Am besten eignen sich quadratische PNG-Bilder mit durchsichtigem Hintergrund.	None yet. Square PNG pictures with a transparent background work best.
+Bild importieren	Import picture
+Name	Name
+Gruppe	Group
+Größe	Size
+Scheibe dahinter	Disc behind it
+Bild weiß einfärben	Tint picture white
+Allen Standorten einer Art geben	Give to all sites of a type
+Zuweisen	Assign
+Aufheben	Unassign
+Meine Vorlagen	My templates
+Noch keine. Lies ein Paket ein, das du bekommen oder selbst gespeichert hast.	None yet. Read in a package you received or saved yourself.
+Paket einlesen	Read package
+In meine Vorlagen übernehmen	Add to my templates
+Verwerfen	Discard
+Als Paket weitergeben	Pass on as a package
+Autor (freiwillig)	Author (optional)
+Version	Version
+Beschreibung (freiwillig)	Description (optional)
+Kartenstil dieses Projekts	Map style of this project
+Paket speichern	Save package
+Export	Export
+Bring deine Karte ins Spiel oder speichere sie als Bild.	Bring your map into the game or save it as a picture.
+Für das Spiel	For the game
+Test-Mod bauen	Build test mod
+Höhenmodell, Hintergrund und Plan	Height map, background and plan
+3D-Ansicht	3D view
+Als Bild	As picture
+PNG 4096 × 4096	PNG 4096 × 4096
+PNG 2048 × 2048	PNG 2048 × 2048
+Quellenangabe (echter Ort)	Source credit (real place)
+Gehört in die Beschreibung deiner Map, wenn du sie weitergibst. Beim Export liegt sie zusätzlich als PDAStudio_quellen.txt neben den Dateien.	Belongs in the description of your map when you pass it on. On export it also lies next to the files as PDAStudio_quellen.txt.
+Text kopieren	Copy text
+Für die Planung	For planning
+Der Blueprint ist eine Datei mit den Planungsdaten: Koordinaten, Felder, Standorte, bei erzeugten Karten auch Straßen und Gewässer. Ein eigenes Format von PDA Studio, nicht für den GIANTS Editor.	The blueprint is a file with the planning data: coordinates, fields, sites, on generated maps also roads and water. A format of PDA Studio's own, not for GIANTS Editor.
+Blueprint speichern (JSON)	Save blueprint (JSON)
+3D-Assets (optional)	3D assets (optional)
+3D-Assets generieren (GIANTS I3D)	Generate 3D assets (GIANTS I3D)
+Straßen und Feldwege sind ebene Flächen auf Höhe 0 (Terrain-Decals, ohne Kollision), in Kacheln von 256 m. Du legst sie im GIANTS Editor auf dein Gelände. Brücken, Bäume, Laternen und Bildstöcke sind eigene Dateien und stehen auf der richtigen Höhe. Teststücke sind 4 m breit und liegen auf Höhe 0.	Roads and field tracks are flat surfaces at height 0 (terrain decals, without collision), in tiles of 256 m. You place them on your terrain in GIANTS Editor. Bridges, trees, lamps and wayside shrines are separate files at the correct height. Test pieces are 4 m wide and lie at height 0.
+Asphaltstraße	Asphalt road
+Brücken (mit Kollision, nur im Straßennetz)	Bridges (with collision, road network only)
+Bäume (Modelle des Spiels, nur im Straßennetz)	Trees (the game's models, road network only)
+Straßenlaternen in den Orten (nur im Straßennetz)	Street lamps in the villages (road network only)
+Bildstöcke an Feldweg-Abzweigen (nur im Straßennetz)	Wayside shrines at field track forks (road network only)
+Straßennetz exportieren	Export road network
+Vorschau	Preview
+Teststücke exportieren	Export test pieces
+Zielordner	Target folder
+Ordner öffnen	Open folder
+Aus Sicherheit darf der Zielordner nicht bei der Original-Map liegen.	For safety the target folder must not be next to the original map.
+Was soll mit ins Bild?	What should go into the picture?
+Feldnummern einzeichnen	Draw field numbers
+Symbole einzeichnen	Draw symbols
+Für das Spiel besser beides aus lassen: Es zeichnet eigene Nummern und Symbole.	For the game better leave both off: it draws its own numbers and symbols.
+Vorschau aus dem Editor	Preview from the editor
+NEUE MAP	NEW MAP
+Map Creator	Map Creator
+Karte erzeugen	Generate map
+Legt ein Projekt an und öffnet die Karte im PDA-Editor	Creates a project and opens the map in the PDA editor
+Im Editor bearbeiten	Edit in the editor
+Karte merken	Keep map
+Exportieren …	Export …
+Gleicher Seed und gleiche Auswahl ergeben dieselbe Karte.	The same seed and the same choices give the same map.
+Assistent	Assistant
+Beschreib deine Karte, zum Beispiel: „4 km, norddeutsch, zwei Dörfer, ein Fluss, große Felder“. Er sucht nach bekannten Stichwörtern und arbeitet ohne Internet.	Describe your map, for example: “4 km, northern German, two villages, one river, large fields”. It looks for known keywords and works without internet.
+Beschreibung der Karte	Description of the map
+Vorschlag erstellen	Make a suggestion
+Vorschlag	Suggestion
+Alles andere bleibt, wie es unten eingestellt ist.	Everything else stays as set below.
+Übernehmen und erzeugen	Apply and generate
+Nur übernehmen	Apply only
+Leere Vorlage (nur Gelände)	Empty template (terrain only)
+Grüne Fläche mit Höhenmodell. Straßen, Häuser, Felder, Wälder und Gewässer zeichnest du selbst im Editor.	Green area with a height map. You draw roads, houses, fields, forests and water yourself in the editor.
+Seed	Seed
+Würfeln	Roll
+Kartengröße	Map size
+Landwirtschaft und Feldgröße	Farming and field size
+Anzahl der Orte	Number of places
+Straßennetz	Road network
+Höfe und Verkaufsstellen	Farms and selling points
+Anzahl der Höfe	Number of farms
+Aussehen der PDA-Karte	Look of the PDA map
+Deine neue Landschaft	Your new landscape
+Stell links ein, wie sie aussehen soll, und wähle „Karte erzeugen“.	Set on the left what it should look like and choose “Generate map”.
+Mausrad: vergrößern · Ziehen: verschieben	Mouse wheel: zoom · drag: move
+Vergleich beenden	End comparison
+Gemerkte Karten ein- und ausblenden	Show and hide kept maps
+Gemerkte Karten	Kept maps
+Öffnen	Open
+Daneben vergleichen	Compare side by side
+Noch keine. Mit „Karte merken“ kommt die aktuelle Karte hierher.	None yet. “Keep map” puts the current map here.
+Real World	Real World
+Real World Import	Real World Import
+Wähle den echten Ort für deine Map.	Choose the real place for your map.
+Ort finden	Find place
+Ortsname oder Koordinaten	Place name or coordinates
+Ortsname oder Koordinaten, z. B. 48.1372, 11.5761. Auch ein kopierter Google-Maps-Link mit Koordinaten geht. Oder klicke in die Karte.	Place name or coordinates, e.g. 48.1372, 11.5761. A copied Google Maps link with coordinates works too. Or click in the map.
+Suchen	Search
+2 × 2 km	2 × 2 km
+4 × 4 km	4 × 4 km
+8 × 8 km	8 × 8 km
+Eigene Kantenlänge in km	Own edge length in km
+Kantenlänge in Kilometern	Edge length in kilometres
+Ausschnitt	Area
+Kartendaten	Map data
+Straßen, Wege, Gebäude, Gewässer und Flächen aus OpenStreetMap.	Roads, tracks, buildings, water and areas from OpenStreetMap.
+Der Ausschnitt ist geändert. Die gezeigten Daten gehören zum alten.	The area has changed. The data shown belongs to the old one.
+Daten laden	Load data
+Neu vom Server	Fresh from server
+.osm-Datei öffnen	Open .osm file
+Weltweit frei: Copernicus DEM, 30 m, mit Wäldern und Häusern als Buckel. Genau und glatt ist das DGM1 (1 m): automatisch für Mecklenburg-Vorpommern, sonst aus Dateien deiner Landesvermessung.	Free worldwide: Copernicus DEM, 30 m, with forests and houses as bumps. Exact and smooth is DGM1 (1 m): automatic for Mecklenburg-Vorpommern, otherwise from files of your state survey.
+Der Ausschnitt ist geändert. Die gezeigten Höhen gehören zum alten.	The area has changed. The heights shown belong to the old one.
+Höhen laden (30 m)	Load heights (30 m)
+DGM1-Dateien öffnen	Open DGM1 files
+Geländebild zeigen	Show terrain picture
+Art des Geländebilds	Type of terrain picture
+Steigungen	Slopes
+dem.png speichern …	Save dem.png …
+Importprüfung	Import check
+In den Map Creator	Into the Map Creator
+Straßen und Zufahrten	Roads and access ways
+Feld- und Waldwege	Field and forest tracks
+Fußwege (als schmale Wege)	Footpaths (as narrow tracks)
+Äcker als Felder	Farm land as fields
+Wiesen als Felder	Meadows as fields
+Wälder mit Bäumen	Forests with trees
+Als Projekt übernehmen	Take over as project
+Offenes Projekt aktualisieren	Update open project
+Gewässer (mit Gelände)	Water (with terrain)
+Als aktualisierte Kopie anlegen	Create an updated copy
+Zum Ausschnitt	To the area
+Klick zeigt Objekte	Click shows objects
+Klick zeichnet ein Höhenprofil	Click draws a height profile
+Klick setzt den Ausschnitt	Click sets the area
+Profil löschen	Delete profile
+Einstellungen	Settings
+Ordner und Darstellung von PDA Studio.	Folders and look of PDA Studio.
+Spielordner	Game folder
+Spielordner wählen	Choose game folder
+Projekte und gemerkte Karten	Projects and kept maps
+Animationen	Animations
+Seitenleiste nur mit Symbolen	Sidebar with icons only
+Farbthema	Colour theme
+Updates	Updates
+Beim Start und alle 6 Stunden nach Updates suchen	Look for updates at start and every 6 hours
+Dabei fragt PDA Studio nur bei GitHub nach der neuesten Versionsnummer. Installiert wird nichts von selbst.	PDA Studio only asks GitHub for the newest version number. Nothing is installed by itself.
+Bereit.	Ready.
+{0} mit {1}	{0} with {1}
+mindestens 	at least 
+ und 	 and 
+an	on
+aus	off
+Orte: {0} gewünscht, {1} erzeugt.	Places: {0} wanted, {1} generated.
+Höfe: {0} gewünscht, {1} erzeugt.	Farms: {0} wanted, {1} generated.
+Für die Stadt war kein Platz.	There was no room for the town.
+Es ist kein Fluss entstanden.	No river was created.
+Es ist kein See entstanden.	No lake was created.
+Es ist kein größerer Wald entstanden. Mehr Wald gibt es mit „Wald: viel“ oder weniger Landwirtschaft.	No larger forest was created. You get more forest with “Forest: lots” or less farming.

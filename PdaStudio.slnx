@@ -3,6 +3,7 @@
     <Project Path="src/PdaStudio.Analysis/PdaStudio.Analysis.csproj" />
     <Project Path="src/PdaStudio.App/PdaStudio.App.csproj" />
     <Project Path="src/PdaStudio.Cli/PdaStudio.Cli.csproj" />
+    <Project Path="src/PdaStudio.Text/PdaStudio.Text.csproj" />
     <Project Path="src/PdaStudio.Core/PdaStudio.Core.csproj" />
     <Project Path="src/PdaStudio.Generator/PdaStudio.Generator.csproj" />
     <Project Path="src/PdaStudio.Geo/PdaStudio.Geo.csproj" />

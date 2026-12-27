@@ -5,58 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDA Studio: Karten und PDA-Bilder für den LS25</title>
 <meta name="description" content="Windows-Programm für Map-Modder: PDA-Karten zu LS25-Maps zeichnen und neue Landschaften mit Höhenmodell erzeugen.">
-<style>
-:root{--bg0:#0E1110;--bg1:#121615;--s1:#171C1A;--s2:#1F2523;--line:#232A28;--text:#ECF2EF;--muted:#98A6A1;--faint:#66736F;
-  --accent:#3DD6A8;--on:#06231A;--moss:#9CCB6B;--sand:#E3B968;--water:#5CB4D6;--clay:#E07A62}
-*{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg0);color:var(--text);font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
-a{color:inherit}
-img{max-width:100%;display:block;height:auto}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-header{border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:12px;min-height:68px;flex-wrap:wrap}
-.logo{display:grid;grid-template-columns:12px 9px;grid-template-rows:10px 11px;gap:2px}
-.logo i:nth-child(1){background:var(--accent)}.logo i:nth-child(2){background:var(--moss)}
-.logo i:nth-child(3){background:var(--sand)}.logo i:nth-child(4){background:#2F6B55}
-.name{font-weight:600}
-nav{margin-left:auto;display:flex;gap:22px;font-size:15px}
-nav a{color:var(--muted);text-decoration:none}nav a:hover,nav a:focus-visible{color:var(--text)}
-h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;line-height:1.15;text-wrap:balance}
-h1{font-size:clamp(34px,5.4vw,58px);letter-spacing:-.02em}
-h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.01em}
-h3{font-size:19px}
-.tag{font-family:Bahnschrift,"Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;font-size:13px;color:var(--accent)}
-.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-top:72px;padding-bottom:72px}
-.hero p{color:var(--muted);font-size:19px;margin-top:20px;max-width:34em}
-.hero .tag{margin:0 0 14px;font-size:13px;color:var(--accent)}
-.button{display:inline-block;margin-top:30px;background:var(--accent);color:var(--on);font-weight:600;text-decoration:none;padding:13px 22px;border-radius:9px}
-.button:hover{filter:brightness(1.08)}
-.map{border-radius:14px;border:1px solid var(--line);overflow:hidden}
-.scale{font:13px "Cascadia Mono",Consolas,monospace;color:var(--faint);margin-top:10px}
-section{padding:72px 0;border-top:1px solid var(--line)}
-section>.wrap>p{color:var(--muted);margin-top:14px;max-width:40em}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:34px}
-.card{background:var(--s1);border-radius:14px;padding:26px}
-.card ul{list-style:none;padding:0;margin-top:14px;color:var(--muted)}
-.card li{padding:8px 0 8px 22px;position:relative}
-.card li::before{content:"";position:absolute;left:0;top:17px;width:9px;height:9px;background:var(--accent)}
-.card:nth-child(2) li::before{background:var(--sand)}
-.shot{margin-top:56px}
-.shot h3{margin-bottom:6px}
-.shot p{color:var(--muted);margin-bottom:18px;max-width:44em}
-.shot img{border-radius:12px;border:1px solid var(--s2);width:100%}
-.steps{counter-reset:n;list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
-.steps li{counter-increment:n;border-top:2px solid var(--accent);padding-top:16px;color:var(--muted)}
-.steps li::before{content:counter(n);display:block;font:28px Bahnschrift,"Segoe UI",sans-serif;color:var(--text);margin-bottom:6px}
-dl{margin-top:30px;max-width:48em}
-dt{font-weight:600;margin-top:22px}dd{color:var(--muted);margin:6px 0 0}
-footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--faint);font-size:14px}
-footer p+p{margin-top:8px}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media (max-width:860px){.hero,.two,.steps{grid-template-columns:1fr}.hero{padding-top:44px;padding-bottom:52px}nav{width:100%;margin-left:0;padding-bottom:12px}section{padding:52px 0}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -170,6 +119,7 @@ footer p+p{margin-top:8px}
 <footer>
   <div class="wrap">
     <p>PDA Studio · Version 1.13.0</p>
+    <p><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></p>
     <p>Ein privates Fanprojekt, nicht von GIANTS Software und nicht mit GIANTS Software verbunden. Farming Simulator, Landwirtschafts-Simulator und GIANTS Editor sind Marken ihrer Inhaber.</p>
   </div>
 </footer>

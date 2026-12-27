@@ -63,9 +63,11 @@ internal sealed class LandStage
     {
         var profile = Profile.Of(_settings.Landscape);
         _bend = new Noise(new Rng(_settings.Seed, "feldraender"));
-        float arable = Math.Clamp(profile.MaxSlope * 0.55f, 0.11f, 0.145f);
+        float wooded = Math.Clamp(profile.MaxSlope * 0.55f, 0.11f, 0.145f);    // above this the woods take the slopes
+        // where much farming is wanted, gentle slopes are ploughed as well
+        float arable = Math.Clamp(profile.MaxSlope * 0.55f, 0.11f, _settings.Agriculture switch { Agriculture.Viel => 0.19f, Agriculture.Wenig => 0.145f, _ => 0.16f });
 
-        Forests(arable);
+        Forests(wooded);
         // what is built on or wet is neither field nor forest
         for (int i = 0; i < _use.Length; i++)
         {

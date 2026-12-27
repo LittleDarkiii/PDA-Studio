@@ -15,7 +15,7 @@ public enum RoadNet { Normal, Sparsam, Dicht }
 
 public sealed record GeneratorSettings
 {
-    public const int Version = 9;
+    public const int Version = 10;
     public ulong Seed { get; init; } = 1;
     /// <summary>Edge length in metres. The height model for the editor needs 2048, 4096 or 8192.</summary>
     public int Size { get; init; } = 2048;

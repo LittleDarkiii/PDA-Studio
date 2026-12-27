@@ -90,8 +90,8 @@ public static class MapGenerator
         // what was mended has corners again; then the tracks turn in with a curve
         Rounding.Run(network.Roads, planner, Clear);
         Rounding.TurnIns(network.Roads, planner, Clear);
-        var fields = FieldShapes.Tidy(land.Fields, network.Roads, network.Houses, network.Sites, land.Trees, planner,
-            LandStage.MaxFarmlands - land.Woods.Count);
+        var fields = FieldShapes.Tidy(land.Fields, network.Roads, network.Houses, network.Sites, land.Trees, planner, fine,
+            settings.Agriculture, LandStage.MaxFarmlands - land.Woods.Count);
         land.Fields.Clear();
         land.Fields.AddRange(fields);
         // where a field gave way, the track to it may now lead nowhere

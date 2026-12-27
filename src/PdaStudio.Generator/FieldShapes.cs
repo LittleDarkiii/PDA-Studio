@@ -11,7 +11,7 @@ internal static class FieldShapes
     private const float Cell = 2;
 
     public static List<Parcel> Tidy(List<Parcel> fields, IReadOnlyList<Road> roads, IReadOnlyList<House> houses,
-        IReadOnlyList<Site> sites, IReadOnlyList<Vector2> trees, Planner plan, int room)
+        IReadOnlyList<Site> sites, IReadOnlyList<Vector2> trees, Planner plan, Grid ground, Agriculture farming, int room)
     {
         int n = (int)(plan.Size / Cell);
         float half = plan.Size / 2;
@@ -59,10 +59,15 @@ internal static class FieldShapes
                 if (TerrainChecks.Inside(field.Outline, At(x, z))) owner[z * n + x] = field.Number;
         }
 
+        // meadow left between a field and the next way, wood or field is ploughed with it
+        var boxes = fields.ToDictionary(f => f.Number, f => Box(f.Outline));
+        int reach = farming switch { Agriculture.Viel => 40, Agriculture.Wenig => 0, _ => 20 };    // cells of 2 m
+        if (reach > 0) Grow(owner, blocked, boxes, houses, sites, ground, At, Index, n, reach);
+
         var result = new List<(Vector2[] Outline, Vector2 Label, float Area, int From)>();
         foreach (var field in fields)
         {
-            var (min, max) = Box(field.Outline);
+            var (min, max) = boxes[field.Number];
             int x0 = Index(min.X) - 8, z0 = Index(min.Y) - 8, w = Index(max.X) - Index(min.X) + 17, h = Index(max.Y) - Index(min.Y) + 17;
             var own = new bool[w * h];
             var closed = new bool[w * h];
@@ -119,6 +124,60 @@ internal static class FieldShapes
             .Take(Math.Max(0, room)).ToList();
         return [.. kept.OrderBy(f => (int)((f.Label.Y + half) / 250)).ThenBy(f => f.Label.X)
             .Select((f, i) => new Parcel(i + 1, f.Outline, f.Label, f.Area))];
+    }
+
+    /// <summary>
+    /// All fields grow at once, cell by cell, over free and gentle ground; a strip of meadow stays between neighbours
+    /// and round the houses and yards.
+    /// </summary>
+    private static void Grow(int[] owner, bool[] blocked, Dictionary<int, (Vector2 Min, Vector2 Max)> boxes,
+        IReadOnlyList<House> houses, IReadOnlyList<Site> sites, Grid ground, Func<int, int, Vector2> at, Func<float, int> index, int n, int reach)
+    {
+        var closed = (bool[])blocked.Clone();
+        foreach (var house in houses)
+        {
+            float r = house.Length / 2 + 18;
+            for (int z = index(house.Centre.Y - r); z <= index(house.Centre.Y + r); z++)
+            for (int x = index(house.Centre.X - r); x <= index(house.Centre.X + r); x++)
+                if (Vector2.Distance(at(x, z), house.Centre) < r) closed[z * n + x] = true;
+        }
+        foreach (var site in sites)
+        {
+            float r = site.Length + site.Depth;
+            for (int z = index(site.Centre.Y - r); z <= index(site.Centre.Y + r); z++)
+            for (int x = index(site.Centre.X - r); x <= index(site.Centre.X + r); x++)
+                if (site.Distance(at(x, z)) < 10) closed[z * n + x] = true;
+        }
+        var front = new List<int>();
+        for (int i = 0; i < owner.Length; i++)
+            if (owner[i] != 0) front.Add(i);
+        for (int step = 0; step < reach && front.Count > 0; step++)
+        {
+            var next = new List<int>();
+            foreach (var c in front)
+            {
+                int number = owner[c];
+                foreach (var i in (ReadOnlySpan<int>)[c - 1, c + 1, c - n, c + n])
+                {
+                    int x = i % n, z = i / n;
+                    if (i < 0 || i >= owner.Length || x < 6 || z < 6 || x >= n - 6 || z >= n - 6 || owner[i] != 0 || closed[i]) continue;
+                    bool near = false;
+                    for (int dz = -3; dz <= 3 && !near; dz++)
+                    for (int dx = -3; dx <= 3 && !near; dx++)
+                        near = owner[i + dz * n + dx] is not 0 and var other && other != number;
+                    if (near) continue;
+                    var p = at(x, z);
+                    var slope = new Vector2(ground.At(p + new Vector2(8, 0)) - ground.At(p - new Vector2(8, 0)),
+                        ground.At(p + new Vector2(0, 8)) - ground.At(p - new Vector2(0, 8))) / 16;
+                    if (slope.Length() > 0.19f) continue;
+                    owner[i] = number;
+                    var (min, max) = boxes[number];
+                    boxes[number] = (Vector2.Min(min, p), Vector2.Max(max, p));
+                    next.Add(i);
+                }
+            }
+            front = next;
+        }
     }
 
     private static IEnumerable<Vector2> Middles(Vector2[] line) => line.Select((p, i) => (p + line[(i + 1) % line.Length]) / 2);

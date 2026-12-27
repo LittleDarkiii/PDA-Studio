@@ -1185,3 +1185,12 @@ Für die Stadt war kein Platz.	There was no room for the town.
 Es ist kein Fluss entstanden.	No river was created.
 Es ist kein See entstanden.	No lake was created.
 Es ist kein größerer Wald entstanden. Mehr Wald gibt es mit „Wald: viel“ oder weniger Landwirtschaft.	No larger forest was created. You get more forest with “Forest: lots” or less farming.
+Jetzt aktualisieren	Update now
+Update jetzt installieren?	Install the update now?
+PDA Studio lädt die neue Version, schließt sich, installiert sie und startet wieder. Dein Projekt ist gespeichert und wird wieder geöffnet. 	PDA Studio downloads the new version, closes, installs it and starts again. Your project is saved and will be reopened. 
+Update wird geladen …	Downloading the update …
+Update wird geladen … {0:P0}	Downloading the update … {0:P0}
+Zu diesem Release gibt es keine prüfbare Setup-Datei. Bitte lade sie von der Download-Seite.	This release has no setup file that can be checked. Please get it from the download page.
+Die geladene Datei ist beschädigt und wurde nicht gestartet. Bitte versuche es noch einmal.	The downloaded file is damaged and was not started. Please try again.
+Der Download ist abgebrochen. Prüfe deine Internetverbindung und versuche es noch einmal.	The download was interrupted. Check your internet connection and try again.
+Version {0} ist da, du hast {1}. Deine Projekte bleiben erhalten.	Version {0} is here, you have {1}. Your projects stay.

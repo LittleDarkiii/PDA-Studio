@@ -134,4 +134,45 @@ public class RoadCutsFieldTests
         }
         finally { if (Directory.Exists(home)) Directory.Delete(home, true); }
     }
+
+    [Fact]
+    public void The_parts_of_a_drawn_field_stay_when_the_large_one_is_changed_or_removed()
+    {
+        var plan = MapGenerator.Generate(new GeneratorSettings { Seed = 1, Blank = true });
+        var home = Path.Combine(Path.GetTempPath(), "pdastudio-cut-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var session = new Session(home);
+            session.CreateGenerated(plan, "agrar", "Gezeichnet");
+            session.Analyze();
+            List<AreaInfo> Fields() => [.. session.Areas().Where(a => a.Kind == AreaItemKind.Field)];
+
+            var key = session.AddArea(AreaItemKind.Field, [new(-200, -100), new(200, -100), new(200, 150), new(-200, 150)]);
+            session.SetRoad(new RoadEdit { Id = "t", Kind = RoadKind.Street, Points = [[-230, -20], [230, -20]] });
+            var part = Fields().Single(a => a.Key != key);
+            var large = Fields().Single(a => a.Key == key);
+            Assert.True(large.Size > part.Size);
+
+            // the large part moved, then given new corners: the other one is untouched
+            session.ChangeArea(key, e => e.Dx += 25);
+            Assert.Equal(large.Line.Average(p => p.X) + 25, Fields().Single(a => a.Key == key).Line.Average(p => p.X), 8f);
+            Assert.Equal(part.Line, Fields().Single(a => a.Key == part.Key).Line);
+            session.ChangeArea(key, e => { e.Points = [[-150, 20], [150, 20], [150, 140], [-150, 140]]; (e.Dx, e.Dz, e.Scale) = (0, 0, 1); });
+            Assert.Equal(150 - -150, Fields().Single(a => a.Key == key).Line.Max(p => p.X) - Fields().Single(a => a.Key == key).Line.Min(p => p.X), 8f);
+            Assert.Equal(part.Line, Fields().Single(a => a.Key == part.Key).Line);
+
+            // removed: the other one stays, also after the project is opened again, and its number is not given away
+            session.ChangeArea(key, e => e.Removed = true);
+            Assert.Equal(part.Key, Fields().Single().Key);
+            var number = session.Plan!.Fields.Single().Number;
+            var again = new Session(home);
+            again.OpenProject(session.ProjectPath!);
+            again.Analyze();
+            Assert.Equal(part.Key, again.Areas().Single(a => a.Kind == AreaItemKind.Field).Key);
+            session.AddArea(AreaItemKind.Field, [new(-300, 250), new(-200, 250), new(-200, 330), new(-300, 330)]);
+            Assert.Equal(session.Plan!.Fields.Count, session.Plan.Fields.Select(f => f.Number).Distinct().Count());
+            Assert.Contains(session.Plan.Fields, f => f.Number == number);
+        }
+        finally { if (Directory.Exists(home)) Directory.Delete(home, true); }
+    }
 }

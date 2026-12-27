@@ -34,6 +34,11 @@ public sealed class AreaEdit
     /// <summary>How many road changes there were when the user last set <see cref="Points"/>: only later ones move them.</summary>
     public int After { get; set; }
 
+    /// <summary>A drawn field that was changed after a road had come: as it was drawn, and after how many road changes.
+    /// The roads cut it in that shape; the change then goes to the part that kept its number.</summary>
+    public List<float[]>? Drawn { get; set; }
+    public int DrawnAfter { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Changes => Add is not null || Points is not null || Removed || Dx != 0 || Dz != 0 || Turn != 0 || Scale != 1 || Length is not null || Depth is not null || Height is not null || Width is not null;
 }

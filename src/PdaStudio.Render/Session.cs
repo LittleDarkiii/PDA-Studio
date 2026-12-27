@@ -590,7 +590,19 @@ public sealed class Session
         foreach (var (key, edit) in areas)
             if (edit.Add is null && edit.Changes && key[0] == 'p' && int.Parse(key[1..]) is var index && index < stored.Fields.Count)
                 history[stored.Fields[index].Number] = (stored.Fields[index].Outline, edit, 0);
-            else if (edit.Add == AreaItemKind.Field && !edit.Removed && changed.Fields.FirstOrDefault(f => f.Number == edit.Number) is { } drawn)
+            else if (edit.Add != AreaItemKind.Field) continue;
+            else if (edit.Drawn is { } first)
+            {
+                // the roads cut it as it was drawn; what the user did since applies to the part that kept the number
+                var change = new AreaEdit
+                {
+                    Removed = edit.Removed, Dx = edit.Dx, Dz = edit.Dz, Scale = edit.Scale, After = edit.After,
+                    Points = edit.Points is { } points && !(points.Count == first.Count && points.Zip(first).All(p => p.First.SequenceEqual(p.Second))) ? points : null,
+                };
+                float half = stored.Heights.Size / 2 - 1;
+                history[edit.Number] = ([.. first.Select(p => System.Numerics.Vector2.Clamp(new(p[0], p[1]), new(-half), new(half)))], change, edit.DrawnAfter);
+            }
+            else if (!edit.Removed && changed.Fields.FirstOrDefault(f => f.Number == edit.Number) is { } drawn)
                 history[drawn.Number] = (drawn.Outline, edit, edit.After);
         var pieces = new Dictionary<Parcel, string>(ReferenceEqualityComparer.Instance);
         var (plan, roads) = RoadDesigner.Build(changed, edits, moved, placed, shaped, yardsPlaced,
@@ -650,12 +662,16 @@ public sealed class Session
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;
         var edit = next.TryGetValue(key, out var old) ? old : next[key] = new AreaEdit();
         var points = edit.Points;
+        // a drawn field a road has come across since: the shape it was drawn in is kept, the roads cut that one
+        if (edit is { Add: AreaItemKind.Field, Drawn: null } && Project.Edits.Roads.Count > edit.After)
+            (edit.Drawn, edit.DrawnAfter) = (edit.Points, edit.After);
         change(edit);
         if (!ReferenceEquals(points, edit.Points) && edit.Points is not null
             // a field is cut by the roads in turn: every change to one is remembered with its place among them
-            || edit.Add is null && key[0] is 'p' or 'c') edit.After = Project.Edits.Roads.Count;
+            || edit.Add is null && key[0] is 'p' or 'c' || edit.Drawn is not null) edit.After = Project.Edits.Roads.Count;
         // what the user drew is simply gone when removed
-        if (!edit.Changes || edit.Add is not null && edit.Removed) next.Remove(key);
+        // (a removed drawn field stays on the list where roads may have cut parts off it)
+        if (!edit.Changes || edit.Add is not null && edit.Removed && edit.Drawn is null) next.Remove(key);
         _tried = Built(stored, Project.Edits.Roads, next);       // fails here, before anything is taken over
         Edit(x => x.Areas = next);
         Rebuild();
@@ -816,7 +832,8 @@ public sealed class Session
         var built = Built(stored, Project.Edits.Roads);
         if (kind == AreaItemKind.Field)
         {
-            edit.Number = built.Plan.Fields.Select(f => f.Number).DefaultIfEmpty(0).Max() + 1;
+            // nor the number of a removed drawn field whose parts are still there
+            edit.Number = built.Plan.Fields.Select(f => f.Number).Concat(Project.Edits.Areas.Values.Select(a => a.Number)).DefaultIfEmpty(0).Max() + 1;
             if (edit.Number > 250) throw new InvalidOperationException(L.T("Mehr als 250 Felder kann das Spiel nicht."));
         }
         var next = JsonSerializer.Deserialize<Dictionary<string, AreaEdit>>(JsonSerializer.Serialize(Project.Edits.Areas, ProjectFile.Json), ProjectFile.Json)!;

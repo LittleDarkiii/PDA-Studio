@@ -1217,12 +1217,21 @@
                                 <StackPanel>
                                     <TextBlock x:Name="HallInfo" Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                     <Button Style="{StaticResource Primary}" HorizontalAlignment="Stretch" MinHeight="42" Margin="0" Click="OnSaveHall" Content="{app:T 'Als Mod speichern …'}"/>
+                                    <Button x:Name="CollectButton" HorizontalAlignment="Stretch" Margin="0,8,0,0" Click="OnCollectHall"/>
+                                    <Button x:Name="SaveCollectionButton" HorizontalAlignment="Stretch" Margin="0,8,0,0" Click="OnSaveCollection"/>
                                 </StackPanel>
                             </Border>
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="18,16,18,8">
                                     <TextBlock Style="{StaticResource PageTitle}" FontSize="22" Text="{app:T 'Hallen-Generator'}"/>
                                     <TextBlock Style="{StaticResource Lead}" FontSize="12" Margin="0,2,0,12" TextWrapping="Wrap" Text="{app:T 'Eine Halle als Mod fürs Baumenü, mit Toren und Türen zum Öffnen und Licht.'}"/>
+                                    <Border x:Name="CollectionBox" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Margin="0,0,0,10" Padding="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource Label}" Text="{app:T 'Sammlung: mehrere Gebäude in einem Mod'}"/>
+                                            <TextBox x:Name="CollectionName" MaxLength="40" Margin="0,6,0,8" AutomationProperties.Name="{app:T 'Name der Sammlung'}"/>
+                                            <StackPanel x:Name="CollectionList"/>
+                                        </StackPanel>
+                                    </Border>
                                     <StackPanel x:Name="HallControls"/>
                                 </StackPanel>
                             </ScrollViewer>

@@ -27,35 +27,11 @@ public partial class MainWindow
     {
         if (_hall is not null) return;
         _hall = new HallSpec { Name = L.T("Meine Halle") };
-
-        var name = new TextBox { Text = _hall.Name, MaxLength = 40, Margin = new Thickness(0, 6, 0, 8) };
-        System.Windows.Automation.AutomationProperties.SetName(name, L.T("Name"));
-        name.TextChanged += (_, _) => _hall = _hall! with { Name = name.Text };
-        Caption(L.T("Name"));
-        HallControls.Children.Add(name);
-
-        Choice(L.T("Gebäudeart"), [L.T("Halle"), L.T("Halle mit Hühnerstall"), L.T("Halle mit Schafstall"), L.T("Halle mit Schweinestall"), L.T("Halle mit Kuhstall")], (int)_hall.Use, i => _hall! with { Use = (HallUse)i });
-        var run = new CheckBox { Content = L.T("Stall mit umzäuntem Auslauf"), IsChecked = _hall.Run, Margin = new Thickness(0, 0, 0, 14) };
-        run.Click += (_, _) => { _hall = _hall! with { Run = run.IsChecked == true }; DrawHall(); };
-        HallControls.Children.Add(run);
-        Amount(L.T("Tiefe des Stall-Anbaus"), 3, 8, 0.5, _hall.Annex, "m", v => _hall! with { Annex = v });
-        Amount(L.T("Breite"), 8, 30, 0.5, _hall.Width, "m", v => _hall! with { Width = v });
-        Amount(L.T("Länge"), 8, 50, 0.5, _hall.Length, "m", v => _hall! with { Length = v });
-        Amount(L.T("Wandhöhe"), 3, 8, 0.1, _hall.Eaves, "m", v => _hall! with { Eaves = v });
-        Choice(L.T("Dachform"), [L.T("Satteldach"), L.T("Pultdach")], 0, i => _hall! with { Roof = (HallRoof)i });
-        Amount(L.T("Dachneigung"), 5, 30, 1, _hall.Pitch, "°", v => _hall! with { Pitch = v });
-        Amount(L.T("Tore vorne (Giebel)"), 0, 3, 1, _hall.FrontGates, "", v => _hall! with { FrontGates = (int)v });
-        Amount(L.T("Tore an der rechten Seite"), 0, 5, 1, _hall.SideGates, "", v => _hall! with { SideGates = (int)v });
-        Amount(L.T("Torbreite"), 2.5, 8, 0.1, _hall.GateWidth, "m", v => _hall! with { GateWidth = v });
-        Amount(L.T("Torhöhe"), 2.5, 7.5, 0.1, _hall.GateHeight, "m", v => _hall! with { GateHeight = v });
-        Amount(L.T("Türen an der linken Seite"), 0, 2, 1, _hall.Doors, "", v => _hall! with { Doors = (int)v });
-        var opened = new CheckBox { Content = L.T("Tore in der Vorschau öffnen"), Margin = new Thickness(0, 0, 0, 14) };
-        opened.Click += (_, _) => { _hallOpen = opened.IsChecked == true; DrawHall(); };
-        HallControls.Children.Add(opened);
-        Colour(L.T("Wandfarbe"), _hall.WallColour, c => _hall! with { WallColour = c });
-        Colour(L.T("Innenfarbe"), _hall.InsideColour, c => _hall! with { InsideColour = c });
-        Colour(L.T("Dachfarbe"), _hall.RoofColour, c => _hall! with { RoofColour = c });
-        Colour(L.T("Farbe von Toren und Kanten"), _hall.TrimColour, c => _hall! with { TrimColour = c });
+        _collection = HallCollection.Load(_home);
+        BuildHallControls();
+        CollectionName.Text = _collection.Name.Length > 0 ? _collection.Name : L.T("Meine Gebäude");
+        CollectionName.TextChanged += (_, _) => { _collection.Name = CollectionName.Text; _collection.Save(_home); };
+        ShowCollection();
 
         var view = new Viewport3D { Camera = _hallCamera, ClipToBounds = true };
         view.Children.Add(new ModelVisual3D { Content = _hallScene });
@@ -74,6 +50,67 @@ public partial class MainWindow
         };
         HallStage.MouseWheel += (_, e) => { _hallZoom = Math.Clamp(_hallZoom * (e.Delta > 0 ? 1 / 1.15 : 1.15), 0.15, 3); LookAtHall(); };
         DrawHall();
+    }
+
+    /// <summary>The settings on the left, showing the building at hand; made anew when another one is taken up.</summary>
+    private void BuildHallControls()
+    {
+        _hallShown = () => { };         // the old controls go: do not touch them while the new ones are made
+        HallControls.Children.Clear();
+
+        var name = new TextBox { Text = _hall!.Name, MaxLength = 40, Margin = new Thickness(0, 6, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(name, L.T("Name"));
+        name.TextChanged += (_, _) => { _hall = _hall! with { Name = name.Text }; ShowCollectButton(); };
+        Caption(L.T("Name"));
+        HallControls.Children.Add(name);
+
+        Choice(L.T("Gebäudeart"), [L.T("Halle"), L.T("Halle mit Hühnerstall"), L.T("Halle mit Schafstall"), L.T("Halle mit Schweinestall"), L.T("Halle mit Kuhstall")], (int)_hall.Use, i => _hall! with { Use = (HallUse)i });
+        var run = new CheckBox { Content = L.T("Stall mit umzäuntem Auslauf"), IsChecked = _hall.Run, Margin = new Thickness(0, 0, 0, 14) };
+        run.Click += (_, _) => { _hall = _hall! with { Run = run.IsChecked == true }; DrawHall(); };
+        HallControls.Children.Add(run);
+        var annex = Added(() => Amount(L.T("Tiefe des Stall-Anbaus"), 3, 8, 0.5, _hall.Annex, "m", v => _hall! with { Annex = v }));
+        Amount(L.T("Breite"), 8, 30, 0.5, _hall.Width, "m", v => _hall! with { Width = v });
+        Amount(L.T("Länge"), 8, 50, 0.5, _hall.Length, "m", v => _hall! with { Length = v });
+        Amount(L.T("Wandhöhe"), 3, 8, 0.1, _hall.Eaves, "m", v => _hall! with { Eaves = v });
+        Choice(L.T("Dachform"), [L.T("Satteldach"), L.T("Pultdach")], (int)_hall.Roof, i => _hall! with { Roof = (HallRoof)i });
+        Amount(L.T("Dachneigung"), 5, 30, 1, _hall.Pitch, "°", v => _hall! with { Pitch = v });
+        Amount(L.T("Tore vorne (Giebel)"), 0, 3, 1, _hall.FrontGates, "", v => _hall! with { FrontGates = (int)v });
+        var side = Added(() => Amount(L.T("Tore an der rechten Seite"), 0, 5, 1, _hall.SideGates, "", v => _hall! with { SideGates = (int)v }));
+        Amount(L.T("Torbreite"), 2.5, 8, 0.1, _hall.GateWidth, "m", v => _hall! with { GateWidth = v });
+        Amount(L.T("Torhöhe"), 2.5, 7.5, 0.1, _hall.GateHeight, "m", v => _hall! with { GateHeight = v });
+        Amount(L.T("Türen an der linken Seite"), 0, 2, 1, _hall.Doors, "", v => _hall! with { Doors = (int)v });
+        Amount(L.T("Fenster vorne"), 0, 8, 1, _hall.FrontWindows, "", v => _hall! with { FrontWindows = (int)v });
+        Amount(L.T("Fenster hinten"), 0, 8, 1, _hall.BackWindows, "", v => _hall! with { BackWindows = (int)v });
+        Amount(L.T("Fenster links"), 0, 12, 1, _hall.LeftWindows, "", v => _hall! with { LeftWindows = (int)v });
+        Amount(L.T("Fenster rechts"), 0, 12, 1, _hall.RightWindows, "", v => _hall! with { RightWindows = (int)v });
+        Amount(L.T("Fensterbreite"), 0.6, 3, 0.1, _hall.WindowWidth, "m", v => _hall! with { WindowWidth = v });
+        Amount(L.T("Fensterhöhe"), 0.5, 2.5, 0.1, _hall.WindowHeight, "m", v => _hall! with { WindowHeight = v });
+        Amount(L.T("Brüstungshöhe der Fenster"), 0.6, 4, 0.1, _hall.Sill, "m", v => _hall! with { Sill = v });
+        var opened = new CheckBox { IsChecked = _hallOpen, Content = L.T("Tore in der Vorschau öffnen"), Margin = new Thickness(0, 0, 0, 14) };
+        opened.Click += (_, _) => { _hallOpen = opened.IsChecked == true; DrawHall(); };
+        HallControls.Children.Add(opened);
+        Colour(L.T("Wandfarbe"), _hall.WallColour, c => _hall! with { WallColour = c });
+        Colour(L.T("Innenfarbe"), _hall.InsideColour, c => _hall! with { InsideColour = c });
+        Colour(L.T("Dachfarbe"), _hall.RoofColour, c => _hall! with { RoofColour = c });
+        Colour(L.T("Farbe von Toren und Kanten"), _hall.TrimColour, c => _hall! with { TrimColour = c });
+
+        // only what the chosen kind of building has: a run for chickens, a depth for any stable, and gates on the
+        // right only where no stable stands against that wall
+        _hallShown = () =>
+        {
+            static Visibility If(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            run.Visibility = If(_hall!.Use == HallUse.Chickens);
+            foreach (var part in annex) part.Visibility = If(_hall.Stable);
+            foreach (var part in side) part.Visibility = If(!_hall.Stable);
+        };
+        _hallShown();
+
+        UIElement[] Added(Action add)
+        {
+            int before = HallControls.Children.Count;
+            add();
+            return [.. HallControls.Children.Cast<UIElement>().Skip(before)];
+        }
 
         void Caption(string text) => HallControls.Children.Add(new TextBlock { Style = (Style)FindResource("Label"), Text = text, Margin = new Thickness(0, 6, 0, 0) });
 
@@ -109,8 +146,11 @@ public partial class MainWindow
         }
     }
 
+    private Action _hallShown = () => { };
+
     private void DrawHall()
     {
+        _hallShown();
         var model = HallModel.Build(_hall!);
         var spec = model.Spec;
         _hallScene.Children.Clear();
@@ -135,6 +175,7 @@ public partial class MainWindow
         }
         Add(model.Concrete, -1, 0x9A9994);
         Add(model.Inside, -1, spec.InsideColour);
+        Add(model.Marking, -1, 0xE3B21C);
         var lawn = new HallMesh();
         float x = spec.Width / 2 + 12, z = spec.Length / 2 + 12;
         lawn.Face(Vector3.UnitY, _ => default, new(-x, -0.02f, -z), new(x, -0.02f, -z), new(x, -0.02f, z), new(-x, -0.02f, z));
@@ -149,9 +190,12 @@ public partial class MainWindow
         // say when the walls have no room for what was asked
         if (model.FrontGates != spec.FrontGates || model.SideGates != spec.SideGates || model.GateWidth < spec.GateWidth - 0.05f)
             HallInfo.Text += "\n" + L.F($"Es passen: {model.FrontGates} Tore vorne, {model.SideGates} an der Seite, {model.GateWidth:0.#} m breit.");
+        int windows = spec.FrontWindows + spec.BackWindows + spec.LeftWindows + spec.RightWindows;
+        if (model.Windows < windows) HallInfo.Text += "\n" + L.F($"Es passen nur {model.Windows} Fenster.");
+        Add(model.Glass, -1, 0x9CC4E4, 0.45);         // last: seen through onto what was drawn before
         LookAtHall();
 
-        void Add(HallMesh mesh, int only, int rgb)
+        void Add(HallMesh mesh, int only, int rgb, double opacity = 1)
         {
             var geometry = new MeshGeometry3D();
             for (int i = 0; i < mesh.Indices.Count; i += 3)
@@ -167,7 +211,7 @@ public partial class MainWindow
             }
             if (geometry.Positions.Count == 0) return;
             geometry.Freeze();
-            var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+            var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)) { Opacity = opacity };
             _hallScene.Children.Add(new GeometryModel3D(geometry, new DiffuseMaterial(brush)));
         }
     }
@@ -183,15 +227,99 @@ public partial class MainWindow
         _hallCamera.UpDirection = new Vector3D(0, 1, 0);
     }
 
-    private async void OnSaveHall(object sender, RoutedEventArgs e)
+    // ---------------------------------------------------------------- the collection: several buildings in one mod
+
+    private HallCollection _collection = new();
+
+    /// <summary>The entry of the collection that was loaded or added last: changes to it are not to be lost.</summary>
+    private HallSpec? _entry;
+
+    private void KeepEntry()
+    {
+        int at = _collection.Buildings.FindIndex(b => ReferenceEquals(b, _entry));
+        // under another name it is another building, added by the button only
+        if (at < 0 || _hall == _entry || !string.Equals(_hall!.Name, _entry!.Name, StringComparison.CurrentCultureIgnoreCase)) return;
+        _collection.Buildings[at] = _entry = _hall;
+        _collection.Save(_home);
+        ShowCollection();
+    }
+
+    private int InCollection(string name) => _collection.Buildings.FindIndex(b => string.Equals(b.Name, name, StringComparison.CurrentCultureIgnoreCase));
+
+    private void ShowCollectButton() =>
+        CollectButton.Content = InCollection(_hall!.Name) >= 0 ? L.T("In der Sammlung aktualisieren") : L.T("Zur Sammlung hinzufügen");
+
+    private void ShowCollection()
+    {
+        CollectionList.Children.Clear();
+        foreach (var building in _collection.Buildings)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+            var remove = new Button { Content = "✕", Margin = new Thickness(6, 0, 0, 0), ToolTip = L.T("Aus der Sammlung nehmen") };
+            System.Windows.Automation.AutomationProperties.SetName(remove, L.F($"„{building.Name}“ aus der Sammlung nehmen"));
+            remove.Click += (_, _) => { _collection.Buildings.Remove(building); _collection.Save(_home); ShowCollection(); };
+            DockPanel.SetDock(remove, Dock.Right);
+            row.Children.Add(remove);
+            var take = new Button { Content = building.Name, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0), ToolTip = L.T("Zum Bearbeiten laden") };
+            take.Click += (_, _) =>
+            {
+                KeepEntry();
+                // the list may have been made anew just now: take the entry as it stands there
+                int at = InCollection(building.Name);
+                _hall = _entry = at >= 0 ? _collection.Buildings[at] : building;
+                BuildHallControls(); DrawHall();
+                ShowCollectButton();
+            };
+            row.Children.Add(take);
+            CollectionList.Children.Add(row);
+        }
+        // nothing gathered yet: neither the list nor its button takes room
+        CollectionBox.Visibility = SaveCollectionButton.Visibility = _collection.Buildings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SaveCollectionButton.Content = L.F($"Sammel-Mod speichern ({_collection.Buildings.Count}) …");
+        ShowCollectButton();
+    }
+
+    /// <summary>Puts the building at hand into the collection; one of the same name is replaced.</summary>
+    private void OnCollectHall(object sender, RoutedEventArgs e)
     {
         var spec = _hall!;
-        var dialog = new SaveFileDialog { Filter = L.T("LS25-Mod (*.zip)|*.zip"), FileName = HallMod.FileName(spec.Name) };
-        if (dialog.ShowDialog(this) != true) return;
+        int at = InCollection(spec.Name);
+        if (at >= 0) _collection.Buildings[at] = spec;
+        else _collection.Buildings.Add(spec);
+        _entry = spec;
+        _collection.Save(_home);
+        ShowCollection();
+        Say(L.F($"„{spec.Name}“ ist in der Sammlung."));
+    }
+
+    private async void OnSaveCollection(object sender, RoutedEventArgs e)
+    {
+        KeepEntry();
+        var buildings = _collection.Buildings.ToList();
+        var name = CollectionName.Text.Trim().Length > 0 ? CollectionName.Text.Trim() : L.T("Meine Gebäude");
+        if (await AskWhereToSave(name) is not { } path) return;
+        await Run(L.T("Sammel-Mod wird gespeichert …"), async () =>
+        {
+            await Task.Run(() => HallMod.Write(name, buildings, path));
+            Say(L.F($"Gespeichert: {Path.GetFileName(path)}"));
+        });
+    }
+
+    private async Task<string?> AskWhereToSave(string name)
+    {
+        var dialog = new SaveFileDialog { Filter = L.T("LS25-Mod (*.zip)|*.zip"), FileName = HallMod.FileName(name) };
+        if (dialog.ShowDialog(this) != true) return null;
         // the game accepts few characters in a mod's file name
         var path = Path.Combine(Path.GetDirectoryName(dialog.FileName)!, HallMod.FileName(Path.GetFileNameWithoutExtension(dialog.FileName).Replace("FS25_", "")));
         if (path != dialog.FileName && File.Exists(path)
-            && !await Ask(L.T("Halle speichern"), L.F($"„{Path.GetFileName(path)}“ gibt es schon. Ersetzen?"), L.T("Ersetzen"))) return;
+            && !await Ask(L.T("Halle speichern"), L.F($"„{Path.GetFileName(path)}“ gibt es schon. Ersetzen?"), L.T("Ersetzen"))) return null;
+        return path;
+    }
+
+    private async void OnSaveHall(object sender, RoutedEventArgs e)
+    {
+        var spec = _hall!;
+        if (await AskWhereToSave(spec.Name) is not { } path) return;
         await Run(L.T("Halle wird gespeichert …"), async () =>
         {
             await Task.Run(() => HallMod.Write(spec, path));

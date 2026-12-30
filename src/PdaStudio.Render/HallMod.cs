@@ -32,29 +32,72 @@ public static partial class HallMod
         return "FS25_" + (clean.Length == 0 ? "Halle" : clean) + ".zip";
     }
 
-    /// <summary>The files of the mod, by their path in the archive.</summary>
+    /// <summary>The files of the mod of one building, by their path in the archive.</summary>
     public static Dictionary<string, byte[]> Files(HallSpec spec)
+    {
+        var files = Building(spec, "");
+        files["modDesc.xml"] = Utf8(ModDesc(spec.Name, [(spec.Clamped(), "")]));
+        return files;
+    }
+
+    /// <summary>The files of one mod holding several buildings, each with its own entry in the build menu.</summary>
+    public static Dictionary<string, byte[]> Files(string name, IReadOnlyList<HallSpec> specs)
+    {
+        if (specs.Count == 0) throw new ArgumentException("no buildings", nameof(specs));
+        var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        var buildings = new List<(HallSpec, string)>();
+        foreach (var (spec, suffix) in specs.Zip(Suffixes(specs)))
+        {
+            var own = Building(spec, suffix);
+            if (buildings.Count == 0) own["icon_hall.dds"] = own[$"store_hall{suffix}.dds"];      // the mod's picture
+            foreach (var (path, content) in own) files[path] = content;
+            buildings.Add((spec.Clamped(), suffix));
+        }
+        files["modDesc.xml"] = Utf8(ModDesc(name, buildings));
+        return files;
+    }
+
+    /// <summary>
+    /// What sets each building's files apart, from its name: a building already standing in a savegame is known by
+    /// its file, so taking another one out of the collection must not rename it.
+    /// </summary>
+    private static List<string> Suffixes(IReadOnlyList<HallSpec> specs)
+    {
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return specs.Select(spec =>
+        {
+            var plain = "_" + FileName(spec.Name)[5..^4];
+            var suffix = plain;
+            for (int n = 2; !used.Add(suffix); n++) suffix = $"{plain}_{n}";
+            return suffix;
+        }).ToList();
+    }
+
+    private static Dictionary<string, byte[]> Building(HallSpec spec, string suffix)
     {
         var model = HallModel.Build(spec);
         spec = model.Spec;
         var root = Scene(model);
         var files = new Dictionary<string, byte[]>
         {
-            ["modDesc.xml"] = Utf8(ModDesc(spec)),
-            ["hall.xml"] = Utf8(Placeable(model, root)),
-            ["hall.i3d"] = Encoding.Latin1.GetBytes(I3d(spec, root)),
-            ["textures/paint_diffuse.dds"] = PaintTexture(spec),
-            ["textures/inside_diffuse.dds"] = InsideTexture(spec),
+            [$"hall{suffix}.xml"] = Utf8(Placeable(model, root, suffix)),
+            [$"hall{suffix}.i3d"] = Encoding.Latin1.GetBytes(I3d(spec, root, suffix)),
+            [$"textures/paint{suffix}_diffuse.dds"] = PaintTexture(spec),
+            [$"textures/inside{suffix}_diffuse.dds"] = InsideTexture(spec),
             ["textures/marking_diffuse.dds"] = MarkingTexture(),
         };
         using var picture = Picture(model, 512);
-        files["icon_hall.dds"] = files["store_hall.dds"] = DdsChain(picture, 4);
+        files[$"store_hall{suffix}.dds"] = DdsChain(picture, 4);
+        if (suffix.Length == 0) files["icon_hall.dds"] = files["store_hall.dds"];
         return files;
     }
 
-    public static void Write(HallSpec spec, string zipPath)
+    public static void Write(HallSpec spec, string zipPath) => Pack(Files(spec), zipPath);
+
+    public static void Write(string name, IReadOnlyList<HallSpec> specs, string zipPath) => Pack(Files(name, specs), zipPath);
+
+    private static void Pack(Dictionary<string, byte[]> files, string zipPath)
     {
-        var files = Files(spec);
         var temporary = zipPath + ".tmp";
         using (var stream = File.Create(temporary))
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
@@ -191,6 +234,7 @@ public static partial class HallMod
                 new Node("walls") { Mesh = model.Paint, Material = 1, Look = Shadows },
                 new Node("floor") { Mesh = model.Concrete, Material = 2, Look = Shadows },
                 new Node("lining") { Mesh = model.Inside, Material = 4, Look = Shadows })
+                .Add(model.Glass.Indices.Count == 0 ? [] : [new Node("glass") { Mesh = model.Glass, Material = 7, Look = "receiveShadows=\"true\" clipDistance=\"600\"" }])
                 .Add(model.Marking.Indices.Count == 0 ? [] : [new Node("marking") { Mesh = model.Marking, Material = 5, Look = "receiveShadows=\"true\"" }]),
             new Node("collisions").Add(
                 new Node("collision") { Mesh = solid, Material = 3, Look = "static=\"true\" collisionFilterGroup=\"0x1034\" collisionFilterMask=\"0xfffffbff\" nonRenderable=\"true\"" },
@@ -212,7 +256,7 @@ public static partial class HallMod
         }
     }
 
-    private static string I3d(HallSpec spec, Node root)
+    private static string I3d(HallSpec spec, Node root, string suffix)
     {
         var c = CultureInfo.InvariantCulture;
         string N(float v) => v.ToString("0.#####", c);
@@ -257,8 +301,8 @@ public static partial class HallMod
 
         var files = new (int Id, string Path, bool Own)[]
         {
-            (1, "textures/paint_diffuse.dds", true), (2, "$data/shared/default_normal.png", false), (3, "$data/shared/default_specular.png", false),
-            (4, Concrete + "diffuse.png", false), (5, Concrete + "normal.png", false), (6, "textures/inside_diffuse.dds", true), (7, "textures/marking_diffuse.dds", true),
+            (1, $"textures/paint{suffix}_diffuse.dds", true), (2, "$data/shared/default_normal.png", false), (3, "$data/shared/default_specular.png", false),
+            (4, Concrete + "diffuse.png", false), (5, Concrete + "normal.png", false), (6, $"textures/inside{suffix}_diffuse.dds", true), (7, "textures/marking_diffuse.dds", true),
             (8, "$data/placeables/rudolfHormann/shared/strawBed_diffuse.png", false), (9, "$data/placeables/rudolfHormann/shared/strawBed_normal.png", false),
         };
         var text = new StringBuilder();
@@ -270,6 +314,8 @@ public static partial class HallMod
         text.Append("  </Files>\n  <Materials>\n");
         foreach (var (id, name, diffuse, normal) in new[] { (1, "paint_mat", 1, 2), (2, "concrete_mat", 4, 5), (4, "inside_mat", 6, 2), (5, "marking_mat", 7, 2), (6, "straw_mat", 8, 9) })
             text.Append(c, $"    <Material name=\"{name}\" materialId=\"{id}\">\n      <Texture fileId=\"{diffuse}\"/>\n      <Normalmap fileId=\"{normal}\"/>\n      <Glossmap fileId=\"3\"/>\n    </Material>\n");
+        // as the game's own window panes: a tinted colour with an opacity and no picture
+        text.Append("    <Material name=\"glass_mat\" materialId=\"7\" diffuseColor=\"0.1 0.13 0.16 0.3\" specularColor=\"0.5 0.5 0.5\" alphaBlending=\"true\"/>\n");
         text.Append("    <Material name=\"collision_mat\" materialId=\"3\" diffuseColor=\"0.5 0.5 0.5 1\"/>\n");
         text.Append("  </Materials>\n  <Shapes>\n").Append(shapes).Append("  </Shapes>\n  <Scene>\n").Append(scene).Append("  </Scene>\n</i3D>\n");
         return text.ToString();
@@ -277,23 +323,32 @@ public static partial class HallMod
 
     // ---------------------------------------------------------------- xml
 
-    private static XDocument ModDesc(HallSpec spec)
+    private static XDocument ModDesc(string name, IReadOnlyList<(HallSpec Spec, string Suffix)> buildings)
     {
         XElement Both(string tag, string de, string en) => new(tag, new XElement("en", en), new XElement("de", de));
-        var size = string.Create(CultureInfo.InvariantCulture, $"{spec.Width:0.#} x {spec.Length:0.#} m");
+        string Size(HallSpec spec) => string.Create(CultureInfo.InvariantCulture, $"{spec.Width:0.#} x {spec.Length:0.#} m");
+        var one = buildings[0].Spec;
+        var list = string.Join(", ", buildings.Select(b => $"{b.Spec.Name} ({Size(b.Spec)})"));
+        var description = buildings.Count > 1
+            ? Both("description", $"{name}: {buildings.Count} Gebäude: {list}. Erstellt mit PDA Studio.",
+                $"{name}: {buildings.Count} buildings: {list}. Made with PDA Studio.")
+            : one.Stable ? Both("description", $"{one.Name}: Halle mit Stall, {Size(one)}. Erstellt mit PDA Studio. Im Baumenü unter Tiere.",
+                $"{one.Name}: shed with stable, {Size(one)}. Made with PDA Studio. In the build menu under Animals.")
+            : Both("description", $"{one.Name}: Halle, {Size(one)}. Erstellt mit PDA Studio. Im Baumenü unter Gebäude, Hallen.",
+                $"{one.Name}: shed, {Size(one)}. Made with PDA Studio. In the build menu under Buildings, Sheds.");
         return new XDocument(new XElement("modDesc", new XAttribute("descVersion", "117"),
             new XElement("author", "PDA Studio"),
             new XElement("version", "1.0.0.0"),
-            Both("title", spec.Name, spec.Name),
-            Both("description", $"{spec.Name}: Halle, {size}. Erstellt mit PDA Studio. Im Baumenü unter Gebäude, Hallen.",
-                $"{spec.Name}: shed, {size}. Made with PDA Studio. In the build menu under Buildings, Sheds."),
+            Both("title", name, name),
+            description,
             new XElement("iconFilename", "icon_hall.dds"),
             new XElement("multiplayer", new XAttribute("supported", "true")),
-            new XElement("storeItems", new XElement("storeItem", new XAttribute("xmlFilename", "hall.xml"))),
-            new XElement("l10n", new XElement("text", new XAttribute("name", "hall_name"), new XElement("en", spec.Name), new XElement("de", spec.Name)))));
+            new XElement("storeItems", buildings.Select(b => new XElement("storeItem", new XAttribute("xmlFilename", $"hall{b.Suffix}.xml")))),
+            new XElement("l10n", buildings.Select(b => new XElement("text", new XAttribute("name", $"hall_name{b.Suffix}"),
+                new XElement("en", b.Spec.Name), new XElement("de", b.Spec.Name))))));
     }
 
-    private static XDocument Placeable(HallModel model, Node root)
+    private static XDocument Placeable(HallModel model, Node root, string suffix)
     {
         var spec = model.Spec;
         XElement E(string name, params object[] content) => new(name, content);
@@ -307,12 +362,12 @@ public static partial class HallMod
 
         var placeable = new XDocument(E("placeable", A("type", sheep ? "sheepHusbandry" : pigs ? "pigHusbandryPasture" : cows ? "cowHusbandryBarnMilk" : spec.HasRun ? "chickenHusbandryPasture" : coop ? "chickenHusbandry" : "simplePlaceable"),
             E("storeData",
-                E("name", "$l10n_hall_name"),
+                E("name", "$l10n_hall_name" + suffix),
                 sheep ? E("functions", E("function", "$l10n_function_animalPenSheep"), E("function", "$l10n_function_adjustableMeadow"))
                     : pigs ? E("functions", E("function", "$l10n_function_animalPenPig"), E("function", "$l10n_function_adjustableMeadow"))
                     : cows ? E("functions", E("function", "$l10n_function_animalPenCow"), E("function", "$l10n_function_adjustableMeadow"))
                     : E("functions", E("function", coop ? "$l10n_function_animalPenChicken" : "$l10n_function_garage")),
-                E("image", "store_hall.dds"),
+                E("image", $"store_hall{suffix}.dds"),
                 E("price", spec.Price),
                 E("dailyUpkeep", Math.Max(5, spec.Price / 4000)),
                 E("lifetime", 1000),
@@ -324,7 +379,7 @@ public static partial class HallMod
                     : E("brush", E("type", "placeable"), E("category", "buildings"), E("tab", "sheds")),
                 E("canBeSold", "true"),
                 E("showInStore", "true")),
-            E("base", E("filename", "hall.i3d")),
+            E("base", E("filename", $"hall{suffix}.i3d")),
             E("placement", A("useRandomYRotation", "false"), A("useManualYRotation", "true"),
                 E("testAreas", Span("testArea", "testArea")),
                 E("sounds", E("place", A("template", "medImp")))),
@@ -523,7 +578,7 @@ public static partial class HallMod
                     closed.Indices.Add(closed.Vertices.Count);
                     closed.Vertices.Add((mover.World(leaf, p, false), uv, HallModel.Turned(normal, mover.Turn)));
                 }
-        foreach (var (mesh, fixedColour) in new (HallMesh, uint?)[] { (model.Concrete, 0xFF9A9994), (model.Inside, 0xFF000000 | (uint)model.Spec.InsideColour), (model.Marking, MarkingColour), (model.Paint, null), (closed, null) })
+        foreach (var (mesh, fixedColour) in new (HallMesh, uint?)[] { (model.Concrete, 0xFF9A9994), (model.Inside, 0xFF000000 | (uint)model.Spec.InsideColour), (model.Marking, MarkingColour), (model.Glass, 0xFF4A5C6E), (model.Paint, null), (closed, null) })
             for (int i = 0; i < mesh.Indices.Count; i += 3)
             {
                 var v = new[] { mesh.Vertices[mesh.Indices[i]], mesh.Vertices[mesh.Indices[i + 1]], mesh.Vertices[mesh.Indices[i + 2]] };

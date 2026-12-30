@@ -187,6 +187,62 @@ public class HallTests
     }
 
     [Fact]
+    public void ACollectionHoldsEveryBuildingWithItsOwnFiles()
+    {
+        HallSpec[] specs = [new() { Name = "Stall" }, new() { Name = "Stall", Use = HallUse.Cows, WallColour = 0x7A2F28 }, new() { Name = "Hühner", Use = HallUse.Chickens }];
+        var files = HallMod.Files("Mein Hof", specs);
+        var desc = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(files["modDesc.xml"]).TrimStart('\uFEFF'));
+        var items = desc.Descendants("storeItem").Select(i => i.Attribute("xmlFilename")!.Value).ToList();
+        Assert.Equal(["hall_Stall.xml", "hall_Stall_2.xml", "hall_Huehner.xml"], items);
+        var names = desc.Descendants("text").Select(t => t.Attribute("name")!.Value).ToList();
+        foreach (var item in items)
+        {
+            var placeable = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(files[item]));
+            Assert.Contains(placeable.Root!.Element("storeData")!.Element("name")!.Value["$l10n_".Length..], names);
+            Assert.True(files.ContainsKey(placeable.Root.Element("storeData")!.Element("image")!.Value));
+            var i3d = placeable.Root.Element("base")!.Element("filename")!.Value;
+            var model = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.Latin1.GetString(files[i3d]));
+            foreach (var file in model.Descendants("File").Where(f => f.Attribute("relativePath") is not null))
+                Assert.True(files.ContainsKey(file.Attribute("filename")!.Value), file.Attribute("filename")!.Value);
+        }
+        Assert.True(files.ContainsKey(desc.Root!.Element("iconFilename")!.Value));
+        // another colour, another texture: the second building does not take the first one's
+        Assert.NotEqual(files["textures/paint_Stall_diffuse.dds"], files["textures/paint_Stall_2_diffuse.dds"]);
+    }
+
+    [Fact]
+    public void WindowsKeepClearOfGatesAndDoorsAndStaySolid()
+    {
+        var spec = new HallSpec { FrontWindows = 2, BackWindows = 3, LeftWindows = 4, RightWindows = 4 };
+        var model = HallModel.Build(spec);
+        Assert.Equal(13, model.Windows);
+        Assert.Equal(13 * 2 * 2, model.Glass.Indices.Count / 3);      // two faces of two triangles each
+        foreach (var pane in model.Glass.Vertices)
+        {
+            Assert.DoesNotContain(model.Openings, o => Inside(o, pane.P));
+            Assert.Contains(model.Solids, o => Inside(o, pane.P));
+        }
+        // no steel post stands behind a pane of the side walls
+        var posts = model.Solids.Where(b => Math.Abs(b.Max.X - b.Min.X - 0.15f) < 0.001f && Math.Abs(b.Max.Z - b.Min.Z - 0.15f) < 0.001f).ToList();
+        Assert.NotEmpty(posts);
+        for (int i = 0; i < model.Glass.Vertices.Count; i += 6)
+        {
+            var pane = model.Glass.Vertices.Skip(i).Take(6).Select(v => v.P).ToList();
+            if (Math.Abs(pane[0].X - pane[2].X) > 0.001f) continue;
+            Assert.DoesNotContain(posts, b => Math.Abs(b.Min.X - pane[0].X) < 0.4f && b.Max.Z > pane.Min(p => p.Z) && b.Min.Z < pane.Max(p => p.Z));
+        }
+        // a wall without room takes what fits, and no window stands higher than it
+        var narrow = HallModel.Build(new HallSpec { Width = 8, FrontWindows = 8, Sill = 4, WindowHeight = 2.5f, Eaves = 3 });
+        Assert.InRange(narrow.Windows, 0, 2);
+        Assert.All(narrow.Glass.Vertices, v => Assert.True(v.P.Y < 3.9f));
+        foreach (HallUse use in Enum.GetValues<HallUse>())
+            Assert.True(HallModel.Build(spec with { Use = use }).Windows > 0, use.ToString());
+
+        static bool Inside(HallBox box, System.Numerics.Vector3 p) =>
+            p.X > box.Min.X - 0.001f && p.X < box.Max.X + 0.001f && p.Y > box.Min.Y - 0.001f && p.Y < box.Max.Y + 0.001f && p.Z > box.Min.Z - 0.001f && p.Z < box.Max.Z + 0.001f;
+    }
+
+    [Fact]
     public void ADoorSwingsOutOfTheHall()
     {
         var model = HallModel.Build(new HallSpec { Doors = 2 });
@@ -234,6 +290,9 @@ public class HallTests
         HallMod.Write(new HallSpec { Name = "PDA Schafstall", Use = HallUse.Sheep }, Path.Combine(folder, "FS25_PDA_Schafstall.zip"));
         HallMod.Write(new HallSpec { Name = "PDA Schweinestall", Use = HallUse.Pigs }, Path.Combine(folder, "FS25_PDA_Schweinestall.zip"));
         HallMod.Write(new HallSpec { Name = "PDA Kuhstall", Use = HallUse.Cows }, Path.Combine(folder, "FS25_PDA_Kuhstall.zip"));
+        HallMod.Write("PDA Sammlung", [new HallSpec { Name = "PDA Sammel-Halle", WallColour = 0x7A2F28 }, new HallSpec { Name = "PDA Sammel-Schafstall", Use = HallUse.Sheep, WallColour = 0x2E4C6E }],
+            Path.Combine(folder, "FS25_PDA_Sammlung.zip"));
+        HallMod.Write(new HallSpec { Name = "PDA Fensterhalle", FrontWindows = 2, BackWindows = 3, LeftWindows = 4, RightWindows = 4 }, Path.Combine(folder, "FS25_PDA_Fensterhalle.zip"));
         HallMod.Write(new HallSpec { Name = "PDA Stall ohne Auslauf", Use = HallUse.Chickens, Run = false }, Path.Combine(folder, "FS25_PDA_Stall_ohne_Auslauf.zip"));
     }
 }

@@ -1265,3 +1265,22 @@ Halle mit Schweinestall	Shed with pig stable
 Preis im Spiel: {0:N0} €. Im Baumenü unter Tiere → Schweine. Der Stall steht rechts an der Halle, mit Auslauf. Bis {1} Schweine.	Price in game: €{0:N0}. In the build menu under Animals → Pigs. The stable is on the right of the shed, with a run. Up to {1} pigs.
 Halle mit Kuhstall	Shed with cow barn
 Preis im Spiel: {0:N0} €. Im Baumenü unter Tiere → Kühe. Der Stall steht rechts an der Halle, mit Weide; Milch und Gülle holst du hinter der Halle ab. Bis {1} Kühe.	Price in game: €{0:N0}. In the build menu under Animals → Cows. The barn is on the right of the shed, with a pasture; milk and slurry are fetched behind the shed. Up to {1} cows.
+Sammlung: mehrere Gebäude in einem Mod	Collection: several buildings in one mod
+Name der Sammlung	Name of the collection
+Meine Gebäude	My buildings
+In der Sammlung aktualisieren	Update in the collection
+Zur Sammlung hinzufügen	Add to the collection
+Aus der Sammlung nehmen	Remove from the collection
+„{0}“ aus der Sammlung nehmen	Remove “{0}” from the collection
+Zum Bearbeiten laden	Load to edit
+Sammel-Mod speichern ({0}) …	Save collection mod ({0}) …
+„{0}“ ist in der Sammlung.	“{0}” is in the collection.
+Sammel-Mod wird gespeichert …	Saving the collection mod …
+Fenster vorne	Windows at the front
+Fenster hinten	Windows at the back
+Fenster links	Windows on the left
+Fenster rechts	Windows on the right
+Fensterbreite	Window width
+Fensterhöhe	Window height
+Brüstungshöhe der Fenster	Height of the window sills
+Es passen nur {0} Fenster.	Only {0} windows fit.

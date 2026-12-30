@@ -37,6 +37,15 @@ public sealed record HallSpec
     public float GateHeight { get; init; } = 3.8f;
     /// <summary>Doors for people, in the left wall.</summary>
     public int Doors { get; init; } = 1;
+    /// <summary>Windows wanted per wall; "right" is the stable's outer wall where a stable stands there.</summary>
+    public int FrontWindows { get; init; }
+    public int BackWindows { get; init; }
+    public int LeftWindows { get; init; }
+    public int RightWindows { get; init; }
+    public float WindowWidth { get; init; } = 1.2f;
+    public float WindowHeight { get; init; } = 1;
+    /// <summary>Height of a window's lower edge above the ground.</summary>
+    public float Sill { get; init; } = 1.3f;
 
     /// <summary>Every value inside what a hall can be built with.</summary>
     public HallSpec Clamped()
@@ -46,7 +55,10 @@ public sealed record HallSpec
         {
             Width = Math.Clamp(Width, 8, 30), Length = Math.Clamp(Length, 8, 50), Eaves = eaves, Pitch = Math.Clamp(Pitch, 5, 30),
             FrontGates = Math.Clamp(FrontGates, 0, 3), SideGates = Stable ? 0 : Math.Clamp(SideGates, 0, 5), Annex = Math.Clamp(Annex, 3, 8),
-            Doors = Math.Clamp(Doors, 0, 2), GateWidth = Math.Clamp(GateWidth, 2.5f, 8), GateHeight = Math.Clamp(GateHeight, 2.5f, eaves - 0.3f),
+            Doors = Math.Clamp(Doors, 0, 2),
+            FrontWindows = Math.Clamp(FrontWindows, 0, 8), BackWindows = Math.Clamp(BackWindows, 0, 8),
+            LeftWindows = Math.Clamp(LeftWindows, 0, 12), RightWindows = Math.Clamp(RightWindows, 0, 12),
+            WindowWidth = Math.Clamp(WindowWidth, 0.6f, 3), WindowHeight = Math.Clamp(WindowHeight, 0.5f, 2.5f), Sill = Math.Clamp(Sill, 0.6f, 4), GateWidth = Math.Clamp(GateWidth, 2.5f, 8), GateHeight = Math.Clamp(GateHeight, 2.5f, eaves - 0.3f),
         };
     }
 
@@ -124,6 +136,9 @@ public sealed partial class HallModel
     public HallMesh Straw { get; } = new();
     /// <summary>Yellow lines on the ground: where the pallets come out.</summary>
     public HallMesh Marking { get; } = new();
+    /// <summary>The window panes, which one sees through.</summary>
+    public HallMesh Glass { get; } = new();
+    public int Windows { get; private set; }
     /// <summary>What vehicles and the player bump into.</summary>
     public List<HallBox> Solids { get; } = [];
     /// <summary>The roofs, which slope and so are no boxes, as vehicles and players bump into them.</summary>
@@ -237,8 +252,10 @@ public sealed partial class HallModel
             walls.Add((new(_half + Spec.Annex, 0, -_long), -Vector3.UnitX, -Vector3.UnitZ, 180, Spec.Annex, [], false, false));
             walls.Add((new(_half + Spec.Annex, 0, _long), -Vector3.UnitZ, Vector3.UnitX, 90, Spec.Length, [], false, Spec.HasRun));
         }
-        foreach (var (origin, along, outward, turn, length, open, door, hatched) in walls)
+        float corner = front.Count > 0 ? front[0].From : Spec.Width / 2;
+        for (int wall = 0; wall < walls.Count; wall++)
         {
+            var (origin, along, outward, turn, length, open, door, hatched) = walls[wall];
             float Over(float u)
             {
                 float x = (origin + along * u).X;
@@ -252,7 +269,32 @@ public sealed partial class HallModel
             // the animals' way out into the run is in the right wall
             var hatches = hatched ? Hatches(open) : [];
             var holes = open.Select(o => (o.From, o.To, High: height))
-                .Concat(hatches.Select(o => (o.From, o.To, High: HatchHigh))).OrderBy(o => o.From);
+                .Concat(hatches.Select(o => (o.From, o.To, High: HatchHigh))).ToList();
+
+            // where no window may go: gates with the room their leaves slide over, doors with their swing, hatches
+            var taken = open.Select(o => door ? (From: o.From - 0.5f, To: o.To + 0.25f) : (From: o.From - (o.To - o.From) / 2 - 0.25f, To: o.To + (o.To - o.From) / 2 + 0.25f))
+                .Concat(hatches.Select(o => (From: o.From - 0.25f, To: o.To + 0.25f))).ToList();
+            if (wall == 3 || wall == 2 && !Spec.Stable)                             // the steel posts behind the side walls
+                taken.AddRange(PostPlaces().Select(z => wall == 3 ? z + _long : _long - z).Select(u => (From: u - 0.18f, To: u + 0.18f)));
+            if (wall == 0) taken.Add((corner - 0.8f, corner));                      // the light switch
+            if (wall == 1 && Spec.Use == HallUse.Cows)                              // the pipes for milk and slurry, and their plates
+                foreach (var station in new[] { MilkStation, SlurryStation })
+                    taken.Add((_half - station.X - 1.4f, _half - station.X + 0.6f));       // the plate is 0.7 to 1.3 m to the side
+            int wanted = wall switch
+            {
+                0 => Spec.FrontWindows, 1 => Spec.BackWindows, 3 => Spec.LeftWindows,
+                2 => Spec.Stable ? 0 : Spec.RightWindows, 6 => Spec.RightWindows, _ => 0,
+            };
+            var panes = new List<(float From, float To, float Low, float High)>();
+            foreach (var (from, to) in WindowPlaces(length, wanted, taken))
+            {
+                float high = MathF.Min(Spec.Sill + Spec.WindowHeight, MathF.Min(Over(from), Over(to)) - 0.2f);
+                float low = MathF.Min(Spec.Sill, high - 0.5f);
+                if (low >= 0.3f) panes.Add((from, to, low, high));
+            }
+            Windows += panes.Count;
+            holes.AddRange(panes.Select(p => (p.From, p.To, p.High)));
+            holes.Sort((a, b) => a.From.CompareTo(b.From));
 
             // full height between the openings, above them from the lintel
             var pieces = new List<(float From, float To, float Bottom)>();
@@ -267,9 +309,16 @@ public sealed partial class HallModel
 
             foreach (var (from, to, bottom) in pieces.Where(p => p.To - p.From > 0.01f))
             {
-                Sheet(from, to, bottom);
+                Sheet(from, to, bottom, float.MaxValue);
                 float top = MathF.Min(Over(from), Over(to));
                 Solids.Add(Box(At(from, bottom, -Thick), At(to, top, Rib)));
+            }
+            foreach (var (from, to, low, high) in panes)
+            {
+                Sheet(from, to, 0, low);
+                // the pane stops whoever bumps into it, so the wall below is solid up to the lintel
+                Solids.Add(Box(At(from, 0, -Thick), At(to, high, Rib)));
+                Window(from, to, low, high);
             }
             for (int i = 0; i < open.Count; i++)
             {
@@ -292,7 +341,20 @@ public sealed partial class HallModel
             Block(At(0, 0, -Thick), At(0.09f, Over(0), Rib + 0.02f), Trim);
             Block(At(length - 0.09f, 0, -Thick), At(length, Over(length), Rib + 0.02f), Trim);
 
-            void Sheet(float from, float to, float bottom)
+            // frame, sill board, a post in wide ones, and the glass in the middle of the wall
+            void Window(float from, float to, float low, float high)
+            {
+                const float frame = 0.07f, back = -Thick - 0.01f, out_ = Rib + 0.03f;
+                Block(At(from - frame, low - frame, back), At(from, high + frame, out_), Trim);
+                Block(At(to, low - frame, back), At(to + frame, high + frame, out_), Trim);
+                Block(At(from, high, back), At(to, high + frame, out_), Trim);
+                Block(At(from, low - frame, back), At(to, low, out_ + 0.05f), Trim);
+                if (to - from > 1) Block(At((from + to) / 2 - 0.025f, low, -0.1f), At((from + to) / 2 + 0.025f, high, -0.04f), Trim);
+                foreach (var (side, depth) in new[] { (1f, -0.065f), (-1f, -0.075f) })
+                    Glass.Face(outward * side, _ => Vector2.Zero, At(from, low, depth), At(to, low, depth), At(to, high, depth), At(from, high, depth));
+            }
+
+            void Sheet(float from, float to, float bottom, float ceiling)
             {
                 var steps = new SortedSet<float> { from, to };
                 for (float start = 0; start < length; start += Period)
@@ -308,10 +370,11 @@ public sealed partial class HallModel
                 foreach (float u in steps.Skip(1))
                 {
                     float d0 = Depth(previous), d1 = Depth(u);
-                    Paint.Face(outward, Colour(Wall), At(previous, bottom, d0), At(u, bottom, d1), At(u, Over(u), d1), At(previous, Over(previous), d0));
+                    float h0 = MathF.Min(Over(previous), ceiling), h1 = MathF.Min(Over(u), ceiling);
+                    Paint.Face(outward, Colour(Wall), At(previous, bottom, d0), At(u, bottom, d1), At(u, h1, d1), At(previous, h0, d0));
                     // the lining has the same ribs, reaching into the wall so that nothing stands further into the hall
                     Inside.Face(-outward, p => Lining(Vector3.Dot(p - origin, along), p.Y),
-                        At(previous, bottom, d0 - Thick), At(u, bottom, d1 - Thick), At(u, Over(u), d1 - Thick), At(previous, Over(previous), d0 - Thick));
+                        At(previous, bottom, d0 - Thick), At(u, bottom, d1 - Thick), At(u, h1, d1 - Thick), At(previous, h0, d0 - Thick));
                     previous = u;
                 }
             }
@@ -368,8 +431,38 @@ public sealed partial class HallModel
             }
         }
         // beside the front gate, on its left seen from inside the hall
-        float corner = front.Count > 0 ? front[0].From : Spec.Width / 2;
         Switch = new(-_half + MathF.Max(corner - 0.45f, 0.45f), 1.3f, _long - Thick - 0.01f);
+    }
+
+    /// <summary>
+    /// Windows spread along a wall: each as near to its even share as the gates, doors and other windows let it.
+    /// Where there is no room left there are fewer.
+    /// </summary>
+    private List<(float From, float To)> WindowPlaces(float length, int wanted, List<(float From, float To)> taken)
+    {
+        float width = Spec.WindowWidth, half = width / 2;
+        const float edge = 0.4f, between = 0.3f;
+        var placed = new List<(float From, float To)>();
+        for (int i = 0; i < wanted; i++)
+        {
+            float ideal = length * (i + 0.5f) / wanted;
+            for (float off = 0; off < length; off += 0.05f)
+            {
+                float? found = null;
+                foreach (float centre in new[] { ideal - off, ideal + off })
+                {
+                    float from = centre - half, to = centre + half;
+                    if (from < edge || to > length - edge) continue;
+                    if (taken.Any(t => to > t.From && from < t.To) || placed.Any(p => to > p.From - between && from < p.To + between)) continue;
+                    found = from;
+                    break;
+                }
+                if (found is not { } at) continue;
+                placed.Add((at, at + width));
+                break;
+            }
+        }
+        return [.. placed.OrderBy(p => p.From)];
     }
 
     /// <summary>A hatch for chickens, a doorway for the larger animals.</summary>
@@ -483,14 +576,19 @@ public sealed partial class HallModel
     }
 
     /// <summary>Steel rafters every few metres on posts inside the long walls, where no gate is.</summary>
-    private void Frame()
+    /// <summary>Where along the hall the frame's posts stand, one pair to a bay.</summary>
+    private IEnumerable<float> PostPlaces()
     {
         int bays = Math.Max(1, (int)MathF.Ceiling(Spec.Length / 5));
+        return Enumerable.Range(0, bays + 1).Select(i => Math.Clamp(-_long + Spec.Length * i / bays, -_long + Thick + 0.08f, _long - Thick - 0.08f));
+    }
+
+    private void Frame()
+    {
         var gates = Gates(Spec.Length, Spec.SideGates);
         var doors = Doors(Spec.Length);
-        for (int i = 0; i <= bays; i++)
+        foreach (float z in PostPlaces())
         {
-            float z = Math.Clamp(-_long + Spec.Length * i / bays, -_long + Thick + 0.08f, _long - Thick - 0.08f);
             foreach (float side in new[] { -1f, 1f })
             {
                 float x = side * (_half - Thick - 0.075f);

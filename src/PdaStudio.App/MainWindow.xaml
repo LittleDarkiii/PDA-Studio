@@ -1209,6 +1209,31 @@
             </TabItem>
 
             <!-- ============ settings ============ -->
+            <TabItem x:Name="PageHall" Uid="" Header="{app:T 'Hallen-Generator'}" Tag="{StaticResource I.Barn}" ToolTip="{app:T 'Hallen-Generator'}" AutomationProperties.Name="{app:T 'Hallen-Generator'}" Style="{StaticResource NavItem}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="320" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="18,14">
+                                <StackPanel>
+                                    <TextBlock x:Name="HallInfo" Style="{StaticResource Hint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                    <Button Style="{StaticResource Primary}" HorizontalAlignment="Stretch" MinHeight="42" Margin="0" Click="OnSaveHall" Content="{app:T 'Als Mod speichern …'}"/>
+                                </StackPanel>
+                            </Border>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="18,16,18,8">
+                                    <TextBlock Style="{StaticResource PageTitle}" FontSize="22" Text="{app:T 'Hallen-Generator'}"/>
+                                    <TextBlock Style="{StaticResource Lead}" FontSize="12" Margin="0,2,0,12" TextWrapping="Wrap" Text="{app:T 'Eine Halle als Mod fürs Baumenü, mit Toren und Türen zum Öffnen und Licht.'}"/>
+                                    <StackPanel x:Name="HallControls"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                    <Grid x:Name="HallStage" Background="Transparent">
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="16" Text="{app:T 'Ziehen dreht die Halle, das Mausrad vergrößert.'}"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
             <!-- switched off for now: remove Visibility to bring the tab back -->
             <TabItem x:Name="PageRealWorld" Visibility="Collapsed" Uid="" Header="{app:T 'Real World'}" Tag="{StaticResource I.Globe}" ToolTip="{app:T 'Real World Import'}" AutomationProperties.Name="{app:T 'Real World'}" Style="{StaticResource NavItem}">
                 <Grid Margin="32,24,32,16">

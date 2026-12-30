@@ -99,6 +99,7 @@ public partial class MainWindow
         if (Tabs.SelectedItem == PageTerrain) _ = ShowTerrain();
         if (Tabs.SelectedItem == PageVersions) ShowVersions();
         if (Tabs.SelectedItem == PageLibrary) ShowLibrary();
+        if (Tabs.SelectedItem == PageHall) ShowHall();
         if (Tabs.SelectedItem == PageStatistics) _ = ShowStatistics();
         if (Tabs.SelectedItem == PageQuality) _ = ShowFindings();
         if (Tabs.SelectedItem == PageRealWorld) { ShowRealWorld(); ShowTakeState(); }

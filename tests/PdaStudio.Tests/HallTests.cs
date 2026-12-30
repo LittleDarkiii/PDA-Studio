@@ -1,0 +1,239 @@
+using System.IO.Compression;
+using System.Numerics;
+using System.Xml.Linq;
+using System.Xml.Schema;
+using PdaStudio.Render;
+using SkiaSharp;
+
+namespace PdaStudio.Tests;
+
+public class HallTests
+{
+    private static readonly HallSpec[] All =
+    [
+        new HallSpec(),
+        new HallSpec { Width = 8, Length = 8, Eaves = 3, FrontGates = 0 },
+        new HallSpec { Width = 30, Length = 50, Eaves = 8, Pitch = 30, Roof = HallRoof.Mono, FrontGates = 3, SideGates = 5, GateWidth = 8, GateHeight = 9 },
+        new HallSpec { Width = 8, Length = 50, FrontGates = 3, SideGates = 5, GateWidth = 8, Name = "Müller's <Halle> & Co" },
+        new HallSpec { Use = HallUse.Chickens, Width = 10, Length = 14, FrontGates = 0 },
+        new HallSpec { Use = HallUse.Chickens, Width = 8, Length = 8, Eaves = 3 },
+        new HallSpec { Use = HallUse.Chickens, Width = 10, Length = 14, Run = false },
+        new HallSpec { Use = HallUse.Sheep },
+        new HallSpec { Use = HallUse.Pigs },
+        new HallSpec { Use = HallUse.Cows },
+        new HallSpec { Use = HallUse.Cows, Width = 8, Length = 8, Eaves = 3, Annex = 3 },
+        new HallSpec { Use = HallUse.Pigs, Width = 8, Length = 8, Eaves = 3, Annex = 3 },
+        new HallSpec { Use = HallUse.Sheep, Width = 8, Length = 8, Eaves = 3, Annex = 3 },
+    ];
+
+    public static IEnumerable<object[]> Specs => All.Select(s => new object[] { s });
+
+    [Theory]
+    [MemberData(nameof(Specs))]
+    public void TrianglesHaveAreaAndLookWhereTheirNormalPoints(HallSpec spec)
+    {
+        var model = HallModel.Build(spec);
+        foreach (var mesh in new[] { model.Paint, model.Concrete, model.Inside, model.RoofSolid, model.Marking, model.Straw })
+            for (int i = 0; i < mesh.Indices.Count; i += 3)
+            {
+                var (a, b, c) = (mesh.Vertices[mesh.Indices[i]], mesh.Vertices[mesh.Indices[i + 1]], mesh.Vertices[mesh.Indices[i + 2]]);
+                var cross = Vector3.Cross(b.P - a.P, c.P - a.P);
+                Assert.True(cross.Length() > 1e-6f);
+                Assert.True(Vector3.Dot(cross, a.Normal) > 0);
+            }
+    }
+
+    [Theory]
+    [MemberData(nameof(Specs))]
+    public void NothingSolidStandsInAGate(HallSpec spec)
+    {
+        var model = HallModel.Build(spec);
+        Assert.Equal(model.FrontGates + model.SideGates + model.Spec.Doors + (model.Spec.Stable ? 1 : 0), model.Openings.Count);
+        foreach (var gate in model.Openings)
+        foreach (var box in model.Solids)
+            Assert.False(gate.Min.X < box.Max.X && box.Min.X < gate.Max.X && gate.Min.Y < box.Max.Y && box.Min.Y < gate.Max.Y
+                         && gate.Min.Z < box.Max.Z && box.Min.Z < gate.Max.Z, $"{box} in {gate}");
+    }
+
+    [Theory]
+    [MemberData(nameof(Specs))]
+    public void TheModHoldsWhatItNamesAndEveryMappingFindsItsNode(HallSpec spec)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".zip");
+        try
+        {
+            HallMod.Write(spec, path);
+            using var zip = ZipFile.OpenRead(path);
+            XDocument Xml(string name)
+            {
+                using var stream = zip.GetEntry(name)!.Open();
+                return XDocument.Load(stream);
+            }
+            var placeable = Xml("hall.xml").Root!;
+            var i3d = Xml("hall.i3d").Root!;
+            var desc = Xml("modDesc.xml").Root!;
+            foreach (var named in new[] { "iconFilename" }.Select(n => desc.Element(n)!.Value)
+                         .Append(desc.Element("storeItems")!.Element("storeItem")!.Attribute("xmlFilename")!.Value)
+                         .Append(placeable.Element("base")!.Element("filename")!.Value)
+                         .Append(placeable.Element("storeData")!.Element("image")!.Value)
+                         .Concat(i3d.Element("Files")!.Elements("File").Select(f => f.Attribute("filename")!.Value).Where(f => !f.StartsWith('$'))))
+                Assert.NotNull(zip.GetEntry(named));
+
+            var scene = i3d.Element("Scene")!.Elements().Single();
+            // the game builds collision only from shapes marked for it
+            foreach (var shape in scene.Descendants("Shape"))
+            {
+                var set = i3d.Element("Shapes")!.Elements().Single(s => s.Attribute("shapeId")!.Value == shape.Attribute("shapeId")!.Value);
+                // the ground of a coop is no collision, but the game has to read it to work out the chickens' ways
+                Assert.Equal(shape.Attribute("collisionFilterGroup") is not null || shape.Attribute("name")!.Value == "navigationMeshShape",
+                    set.Attribute("meshUsage")?.Value == "256");
+                Assert.Equal(shape.Attribute("collisionFilterGroup") is not null, (shape.Attribute("static") ?? shape.Attribute("kinematic")) is not null);
+            }
+            var mapped = new HashSet<string>();
+            foreach (var mapping in placeable.Element("i3dMappings")!.Elements())
+            {
+                var parts = mapping.Attribute("node")!.Value.Split('>');
+                var node = parts[1].Split('|').Aggregate(scene, (at, i) => at.Elements().ElementAt(int.Parse(i)));
+                Assert.Equal(mapping.Attribute("id")!.Value, node.Attribute("name")!.Value);
+                mapped.Add(node.Attribute("name")!.Value);
+            }
+            foreach (var used in placeable.Descendants().Attributes().Where(a => a.Name.LocalName.EndsWith("Node")
+                         || a.Name.LocalName == "shape" && a.Parent!.Name.LocalName == "navigation"
+                         || a.Name.LocalName == "node" && a.Parent!.Name.LocalName is "part" or "light" or "foodPlace" or "triggerMarker" or "palletTrigger" or "loadingTrigger" or "node" or "foodPlane" or "waterPlace" or "baleTrigger" or "strawPlane" or "loadTrigger"))
+                Assert.Contains(used.Value, mapped);
+            foreach (var link in placeable.Descendants("dynamicallyLoadedPart"))
+                Assert.Contains(link.Attribute("linkNode")!.Value, mapped);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Specs))]
+    public void EveryGateOpensFullyAndStaysOnItsWall(HallSpec spec)
+    {
+        var model = HallModel.Build(spec);
+        float x = model.Spec.Width / 2 + 0.3f, z = model.Spec.Length / 2 + 0.3f;
+        foreach (var gate in model.Movers.Where(m => !m.Door))
+        foreach (var leaf in gate.Leaves)
+        {
+            var open = new[] { gate.World(leaf, leaf.Solid.Min, true), gate.World(leaf, leaf.Solid.Max, true) };
+            Assert.All(open, p => Assert.True(MathF.Abs(p.X) <= x && MathF.Abs(p.Z) <= z, $"{p} past the corner"));
+            var box = new HallBox(Vector3.Min(open[0], open[1]), Vector3.Max(open[0], open[1]));
+            foreach (var hole in model.Openings)
+            {
+                // leaves run in front of the wall: compare along it and in height, and reach outward for the depth
+                var deeper = new HallBox(hole.Min - Grow(hole), hole.Max + Grow(hole));
+                Assert.False(deeper.Min.X < box.Max.X && box.Min.X < deeper.Max.X && deeper.Min.Z < box.Max.Z && box.Min.Z < deeper.Max.Z
+                             && hole.Min.Y < box.Max.Y && box.Min.Y < hole.Max.Y, $"leaf {box} still in {hole}");
+            }
+        }
+    }
+
+    /// <summary>Half a metre more through the wall, nothing along it.</summary>
+    private static Vector3 Grow(HallBox hole) =>
+        hole.Max.X - hole.Min.X < hole.Max.Z - hole.Min.Z ? new(0.5f, 0, 0) : new(0, 0, 0.5f);
+
+    [Theory]
+    [MemberData(nameof(Specs))]
+    public void PaintStaysInsideItsColourStripe(HallSpec spec)
+    {
+        var model = HallModel.Build(spec);
+        var meshes = model.Movers.SelectMany(m => m.Leaves).Select(l => l.Mesh).Append(model.Paint);
+        Assert.All(meshes.SelectMany(m => m.Vertices), v => Assert.InRange(v.Uv.X * 4 - MathF.Floor(v.Uv.X * 4), 0.03f, 0.97f));
+    }
+
+    [Fact]
+    public void TheHatchesIntoTheRunAreOpen()
+    {
+        var spec = new HallSpec { Use = HallUse.Chickens, Width = 10, Length = 14, FrontGates = 0 };
+        var model = HallModel.Build(spec);
+        Assert.Equal(2, model.HatchPlaces.Count);
+        foreach (float z in model.HatchPlaces)
+        {
+            var through = new Vector3(5 + model.Spec.Annex - 0.07f, 0.3f, z);
+            Assert.DoesNotContain(model.Solids, s => s.Min.X < through.X && through.X < s.Max.X && s.Min.Y < through.Y && through.Y < s.Max.Y && s.Min.Z < z && z < s.Max.Z);
+        }
+        Assert.Empty(HallModel.Build(spec with { Run = false }).HatchPlaces);
+    }
+
+    [Theory]
+    [MemberData(nameof(Specs))]
+    public void TheRoofsCanBeBumpedInto(HallSpec spec)
+    {
+        var model = HallModel.Build(spec);
+        var s = model.Spec;
+        // something to stand on above every place of the hall and of the stable beside it
+        float right = s.Width / 2 + (s.Stable ? s.Annex : 0);
+        for (float x = -s.Width / 2 + 0.1f; x < right; x += 0.7f)
+            for (float z = -s.Length / 2 + 0.1f; z < s.Length / 2; z += 1.3f)
+                Assert.True(Below(model.RoofSolid, x, z), $"no roof collision at {x} {z}");
+    }
+
+    /// <summary>Whether an upright line meets a triangle of the mesh that looks up.</summary>
+    private static bool Below(HallMesh mesh, float x, float z)
+    {
+        for (int i = 0; i < mesh.Indices.Count; i += 3)
+        {
+            var (a, b, c) = (mesh.Vertices[mesh.Indices[i]], mesh.Vertices[mesh.Indices[i + 1]], mesh.Vertices[mesh.Indices[i + 2]]);
+            if (a.Normal.Y < 0.3f) continue;
+            float Side(Vector3 p, Vector3 q) => (q.X - p.X) * (z - p.Z) - (q.Z - p.Z) * (x - p.X);
+            float d = Side(a.P, b.P), e = Side(b.P, c.P), f = Side(c.P, a.P);
+            if ((d >= -1e-4f && e >= -1e-4f && f >= -1e-4f) || (d <= 1e-4f && e <= 1e-4f && f <= 1e-4f)) return true;
+        }
+        return false;
+    }
+
+    [Fact]
+    public void ADoorSwingsOutOfTheHall()
+    {
+        var model = HallModel.Build(new HallSpec { Doors = 2 });
+        var doors = model.Movers.Where(m => m.Door).ToList();
+        Assert.Equal(2, doors.Count);
+        foreach (var door in doors)
+            Assert.True(door.World(door.Leaves[0], new(1, 1, 0), true).X < -model.Spec.Width / 2 - 0.5f);
+    }
+
+    [Fact]
+    public void ThePlaceableFitsTheGamesSchema()
+    {
+        const string schema = @"C:\Farming Simulator 2025\shared\xml\schema\placeable.xsd";
+        if (!File.Exists(schema)) return;
+        var set = new XmlSchemaSet();
+        set.Add(null, schema);
+        var files = HallMod.Files(new HallSpec());
+        var document = XDocument.Load(new MemoryStream(files["hall.xml"]));
+        var faults = new List<string>();
+        document.Validate(set, (_, e) => faults.Add(e.Message));
+        Assert.Empty(faults);
+    }
+
+    [Theory]
+    [InlineData("Halle 1", "FS25_Halle_1.zip")]
+    [InlineData("Große Scheune (neu)", "FS25_Grosse_Scheune_neu.zip")]
+    [InlineData("  ", "FS25_Halle.zip")]
+    public void TheFileNameIsOneTheGameAccepts(string name, string expected) => Assert.Equal(expected, HallMod.FileName(name));
+
+    [Fact]
+    public void Pictures()
+    {
+        var folder = Environment.GetEnvironmentVariable("HALL_OUT");
+        if (folder is null) return;
+        int n = 0;
+        foreach (var spec in All)
+        {
+            using var picture = HallMod.Picture(HallModel.Build(spec), 800);
+            using var png = picture.Encode(SKEncodedImageFormat.Png, 90);
+            File.WriteAllBytes(Path.Combine(folder, $"hall{n++}.png"), png.ToArray());
+        }
+        HallMod.Write(new HallSpec { Name = "PDA Testhalle", SideGates = 2 }, Path.Combine(folder, "FS25_PDA_Testhalle.zip"));
+        HallMod.Write(new HallSpec { Name = "PDA Huehnerstall", Use = HallUse.Chickens },
+            Path.Combine(folder, "FS25_PDA_Huehnerstall.zip"));
+        HallMod.Write(new HallSpec { Name = "PDA Schafstall", Use = HallUse.Sheep }, Path.Combine(folder, "FS25_PDA_Schafstall.zip"));
+        HallMod.Write(new HallSpec { Name = "PDA Schweinestall", Use = HallUse.Pigs }, Path.Combine(folder, "FS25_PDA_Schweinestall.zip"));
+        HallMod.Write(new HallSpec { Name = "PDA Kuhstall", Use = HallUse.Cows }, Path.Combine(folder, "FS25_PDA_Kuhstall.zip"));
+        HallMod.Write(new HallSpec { Name = "PDA Stall ohne Auslauf", Use = HallUse.Chickens, Run = false }, Path.Combine(folder, "FS25_PDA_Stall_ohne_Auslauf.zip"));
+    }
+}

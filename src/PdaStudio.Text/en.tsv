@@ -1218,3 +1218,50 @@ Die Map für das Gelände gibt es nicht mehr: {0}	The map for the terrain no lon
 Das Gelände dieser Map passt nicht zu dieser Karte (Übereinstimmung {0:0} %). Zeigt die Map wirklich denselben Ort?	The terrain of this map does not match this map (agreement {0:0} %). Does it really show the same place?
 Straßen auf das Gelände ausrichten	Fitting the roads to the terrain
 Straßen sind auf die im vermessenen Gelände sichtbare Fahrbahn gerückt.	Roads were moved onto the carriageway visible in the surveyed terrain.
+Meine Halle	My shed
+Breite	Width
+Länge	Length
+Wandhöhe	Wall height
+Dachform	Roof shape
+Satteldach	Gable roof
+Pultdach	Mono-pitch roof
+Dachneigung	Roof pitch
+Tore vorne (Giebel)	Gates at the front (gable)
+Tore an der rechten Seite	Gates on the right side
+Torbreite	Gate width
+Torhöhe	Gate height
+Wandfarbe	Wall colour
+Dachfarbe	Roof colour
+Farbe von Toren und Kanten	Colour of gates and edges
+Blassgrün	Sage green
+Dunkelgrün	Dark green
+Ziegelrot	Brick red
+Anthrazit	Anthracite
+Hellgrau	Light grey
+Preis im Spiel: {0:N0} €. Im Baumenü unter Gebäude → Hallen.	Price in the game: €{0:N0}. In the build menu under Buildings → Sheds.
+LS25-Mod (*.zip)|*.zip	FS25 mod (*.zip)|*.zip
+Halle speichern	Save shed
+„{0}“ gibt es schon. Ersetzen?	“{0}” already exists. Replace it?
+Halle wird gespeichert …	Saving shed …
+Gespeichert: {0}	Saved: {0}
+Hallen-Generator	Shed generator
+Als Mod speichern …	Save as mod …
+Eine Halle als Mod fürs Baumenü, mit Toren und Türen zum Öffnen und Licht.	A shed as a mod for the build menu, with gates and doors that open, and lights.
+Ziehen dreht die Halle, das Mausrad vergrößert.	Drag to turn the shed, mouse wheel to zoom.
+Türen an der linken Seite	Doors on the left side
+Tore in der Vorschau öffnen	Open the gates in the preview
+Es passen: {0} Tore vorne, {1} an der Seite, {2:0.#} m breit.	There is room for: {0} gates at the front, {1} at the side, {2:0.#} m wide.
+Innenfarbe	Inside colour
+Gebäudeart	Building type
+Halle	Shed
+Halle mit Hühnerstall	Shed with chicken stable
+Stall mit umzäuntem Auslauf	Stable with a fenced run
+Tiefe des Stall-Anbaus	Depth of the stable
+Preis im Spiel: {0:N0} €. Im Baumenü unter Tiere → Hühner. Der Stall steht rechts an der Halle. Etwa {1} Hühner, mehr mit größerem Auslauf.	Price in game: €{0:N0}. In the build menu under Animals → Chickens. The stable is on the right of the shed. About {1} chickens, more with a bigger run.
+Preis im Spiel: {0:N0} €. Im Baumenü unter Tiere → Hühner. Der Stall steht rechts an der Halle. Bis {1} Hühner.	Price in game: €{0:N0}. In the build menu under Animals → Chickens. The stable is on the right of the shed. Up to {1} chickens.
+Halle mit Schafstall	Shed with sheep stable
+Preis im Spiel: {0:N0} €. Im Baumenü unter Tiere → Schafe. Der Stall steht rechts an der Halle, mit Weide. Bis {1} Schafe.	Price in game: €{0:N0}. In the build menu under Animals → Sheep. The stable is on the right of the shed, with a meadow. Up to {1} sheep.
+Halle mit Schweinestall	Shed with pig stable
+Preis im Spiel: {0:N0} €. Im Baumenü unter Tiere → Schweine. Der Stall steht rechts an der Halle, mit Auslauf. Bis {1} Schweine.	Price in game: €{0:N0}. In the build menu under Animals → Pigs. The stable is on the right of the shed, with a run. Up to {1} pigs.
+Halle mit Kuhstall	Shed with cow barn
+Preis im Spiel: {0:N0} €. Im Baumenü unter Tiere → Kühe. Der Stall steht rechts an der Halle, mit Weide; Milch und Gülle holst du hinter der Halle ab. Bis {1} Kühe.	Price in game: €{0:N0}. In the build menu under Animals → Cows. The barn is on the right of the shed, with a pasture; milk and slurry are fetched behind the shed. Up to {1} cows.

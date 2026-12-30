@@ -1,0 +1,564 @@
+﻿using System.Buffers.Binary;
+using System.Globalization;
+using System.IO.Compression;
+using System.Numerics;
+using System.Text;
+using System.Xml.Linq;
+using PdaStudio.Text;
+using SkiaSharp;
+
+namespace PdaStudio.Render;
+
+/// <summary>
+/// Writes a hall as a mod for the game's build menu: a simple placeable as the game's own sheds are, with its model,
+/// collision, areas and store pictures. Structure after the base game's placeables; nothing of the game is copied.
+/// </summary>
+public static partial class HallMod
+{
+    private const string Concrete = "$data/maps/textures/shared/concreteGeneric_";
+
+    /// <summary>"FS25_..." from the hall's name: the game accepts letters, digits and underscores only.</summary>
+    public static string FileName(string name)
+    {
+        var text = new StringBuilder();
+        foreach (char c in name)
+            text.Append(c switch
+            {
+                'ä' => "ae", 'ö' => "oe", 'ü' => "ue", 'Ä' => "Ae", 'Ö' => "Oe", 'Ü' => "Ue", 'ß' => "ss",
+                _ => char.IsAsciiLetterOrDigit(c) ? c.ToString() : "_",
+            });
+        var clean = string.Join('_', text.ToString().Split('_', StringSplitOptions.RemoveEmptyEntries));
+        if (clean.Length > 40) clean = clean[..40].TrimEnd('_');
+        return "FS25_" + (clean.Length == 0 ? "Halle" : clean) + ".zip";
+    }
+
+    /// <summary>The files of the mod, by their path in the archive.</summary>
+    public static Dictionary<string, byte[]> Files(HallSpec spec)
+    {
+        var model = HallModel.Build(spec);
+        spec = model.Spec;
+        var root = Scene(model);
+        var files = new Dictionary<string, byte[]>
+        {
+            ["modDesc.xml"] = Utf8(ModDesc(spec)),
+            ["hall.xml"] = Utf8(Placeable(model, root)),
+            ["hall.i3d"] = Encoding.Latin1.GetBytes(I3d(spec, root)),
+            ["textures/paint_diffuse.dds"] = PaintTexture(spec),
+            ["textures/inside_diffuse.dds"] = InsideTexture(spec),
+            ["textures/marking_diffuse.dds"] = MarkingTexture(),
+        };
+        using var picture = Picture(model, 512);
+        files["icon_hall.dds"] = files["store_hall.dds"] = DdsChain(picture, 4);
+        return files;
+    }
+
+    public static void Write(HallSpec spec, string zipPath)
+    {
+        var files = Files(spec);
+        var temporary = zipPath + ".tmp";
+        using (var stream = File.Create(temporary))
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
+            foreach (var (name, content) in files)
+            {
+                using var entry = zip.CreateEntry(name, CompressionLevel.Optimal).Open();
+                entry.Write(content);
+            }
+        File.Move(temporary, zipPath, true);
+    }
+
+    private static byte[] Utf8(XDocument xml) =>
+        Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"no\"?>\n" + xml.Root + "\n");
+
+    // ---------------------------------------------------------------- scene
+
+    private sealed class Node(string name, Vector3 at = default)
+    {
+        public string Name { get; } = name;
+        public Vector3 At { get; } = at;
+        /// <summary>Degrees about the x and the y axis.</summary>
+        public float Tilt { get; init; }
+        public float Turn { get; init; }
+        /// <summary>A light source: the attributes of its element.</summary>
+        public string? Light { get; init; }
+        public List<Node> Children { get; } = [];
+        public HallMesh? Mesh { get; init; }
+        public int Material { get; init; }
+        public string Look { get; init; } = "";
+
+        public Node Add(params Node[] children) { Children.AddRange(children); return this; }
+    }
+
+    /// <summary>An area as the game's placeables give it: a corner, one point along the length, one along the width.</summary>
+    private static Node Area(string kind, Vector2 min, Vector2 max) =>
+        new Node(kind + "Start01", new(min.X, 0, min.Y)).Add(new Node(kind + "Width01", new(0, 0, max.Y - min.Y)), new Node(kind + "Height01", new(max.X - min.X, 0, 0)));
+
+    private static Node Span(string kind, Vector2 min, Vector2 max, float height) =>
+        new Node(kind + "Start01", new(min.X, 0, min.Y)).Add(new Node(kind + "End01", new(max.X - min.X, height, max.Y - min.Y)));
+
+    private const string Kinematic = "kinematic=\"true\" collisionFilterGroup=\"0x1034\" collisionFilterMask=\"0xfffffbff\" density=\"0.0001\" nonRenderable=\"true\"";
+    private const string Shadows = "castsShadows=\"true\" receiveShadows=\"true\" clipDistance=\"600\"";
+
+    private static string Trigger(string mask) =>
+        $"static=\"true\" trigger=\"true\" collisionFilterGroup=\"0x20000000\" collisionFilterMask=\"{mask}\" nonRenderable=\"true\"";
+
+    private static HallMesh Boxed(HallBox box)
+    {
+        var mesh = new HallMesh();
+        HallModel.Faces(box, mesh, _ => Vector2.Zero);
+        return mesh;
+    }
+
+    private static string GateName(int number) => "gate" + (number + 1).ToString("00", CultureInfo.InvariantCulture);
+
+    private static Node Gates(HallModel model)
+    {
+        var all = new Node("gates");
+        for (int n = 0; n < model.Movers.Count; n++)
+        {
+            var mover = model.Movers[n];
+            var name = GateName(n);
+            var gate = new Node(name, mover.Pivot) { Turn = mover.Turn };
+            for (int i = 0; i < mover.Leaves.Count; i++)
+            {
+                var leaf = mover.Leaves[i];
+                var part = name + "Part" + (i + 1);
+                gate.Add(new Node(part, leaf.Closed).Add(
+                    new Node(part + "Vis") { Mesh = leaf.Mesh, Material = 1, Look = Shadows },
+                    new Node(part + "Col") { Mesh = Boxed(leaf.Solid), Material = 3, Look = Kinematic }));
+            }
+            gate.Add(new Node(name + "Trigger") { Mesh = Boxed(mover.Trigger), Material = 3, Look = Trigger("0x110000") });
+            all.Add(gate);
+        }
+        return all;
+    }
+
+    private static Node Lighting(HallModel model)
+    {
+        static string Point(int range) => $"type=\"point\" color=\"0.44 0.4 0.4\" emitDiffuse=\"true\" emitSpecular=\"true\" range=\"{range}\" clipDistance=\"75\"";
+        static string Spot(int range) => $"type=\"spot\" color=\"0.55 0.5 0.5\" emitDiffuse=\"true\" emitSpecular=\"true\" range=\"{range}\" coneAngle=\"110\" dropOff=\"4\" clipDistance=\"75\"";
+        // as in the game's buildings: the lamps one by one, the light they give gathered in a group for each quality
+        var lights = new Node("lights");
+        Node insideLow = new("insideLow"), insideHigh = new("insideHigh"), outsideLow = new("outsideLow"), outsideHigh = new("outsideHigh");
+        for (int i = 0; i < model.CeilingLamps.Count; i++)
+        {
+            var at = model.CeilingLamps[i];
+            var below = at - Vector3.UnitY * 0.25f;
+            lights.Add(new Node($"ceilingLamp{i + 1}", at));
+            insideLow.Add(new Node($"ceilingLow{i + 1}", below) { Tilt = -90, Light = Point(12) });
+            insideHigh.Add(new Node($"ceilingHigh{i + 1}", below) { Tilt = -90, Light = Spot(20) });
+        }
+        for (int i = 0; i < model.WallLamps.Count; i++)
+        {
+            var (at, turn) = model.WallLamps[i];
+            var before = at + HallModel.Turned(new(0, -0.05f, 0.3f), turn);
+            lights.Add(new Node($"wallLamp{i + 1}", at) { Turn = turn });
+            outsideLow.Add(new Node($"wallLow{i + 1}", before) { Light = Point(12) });
+            outsideHigh.Add(new Node($"wallHigh{i + 1}", before) { Tilt = -45, Turn = turn + 180, Light = Spot(20) });
+        }
+        lights.Add(insideLow, insideHigh);
+        if (model.WallLamps.Count > 0) lights.Add(outsideLow, outsideHigh);
+        var sw = model.Switch;
+        return lights.Add(new Node("lightSwitch", sw) { Turn = 180 },
+            new Node("lightTrigger", new(sw.X, 0, sw.Z - 0.8f)) { Mesh = Boxed(new(new(-0.7f, 0, -0.7f), new(0.7f, 2, 0.7f))), Material = 3, Look = Trigger("0x100000") });
+    }
+
+    private static Node Scene(HallModel model)
+    {
+        var spec = model.Spec;
+        float x = spec.Width / 2, z = spec.Length / 2, margin = 0.6f;
+        var solid = new HallMesh();
+        foreach (var box in model.Solids) HallModel.Faces(box, solid, _ => Vector2.Zero);
+        foreach (int i in model.RoofSolid.Indices)
+        {
+            solid.Indices.Add(solid.Vertices.Count);
+            solid.Vertices.Add(model.RoofSolid.Vertices[i]);
+        }
+        // the ground the building takes, with the yard of a coop behind and beside it
+        bool coop = spec.Stable;
+        float end = x + (coop ? spec.Annex : 0);
+        Vector2 min = new(-x - margin, -z - margin - (spec.Use == HallUse.Cows ? 6f : spec.Use == HallUse.Sheep ? 4.2f : coop ? 3.2f : 0)), max = new(end + margin + (spec.HasRun ? Run : 0), z + margin + (coop ? 2.8f : 0));
+        var inside = new Vector2(x - 0.2f, z - 0.2f);
+        var root = new Node("hall").Add(
+            new Node("clearAreas").Add(Area("clearArea", min, max)),
+            // the ground under the run keeps no floor, so that the game can sow its meadow there
+            spec.HasRun ? new Node("levelAreas").Add(Area("levelArea", min, new(end + 0.1f, max.Y)), Area("runArea", new(end + 0.1f, min.Y), max))
+                : new Node("levelAreas").Add(Area("levelArea", min, max)),
+            coop ? new Node("indoorAreas").Add(Area("indoorArea", -inside, inside), Area("stableArea", new(x, 0.2f - z), new(end - 0.2f, z - 0.2f)))
+                : new Node("indoorAreas").Add(Area("indoorArea", -inside, inside)),
+            new Node("testAreas").Add(Span("testArea", min, max, model.Top + 0.3f)),
+            new Node("tipOcclusionUpdateAreas").Add(Span("tipOcclusionUpdateArea", min, max, 0)),
+            new Node("visuals").Add(
+                new Node("walls") { Mesh = model.Paint, Material = 1, Look = Shadows },
+                new Node("floor") { Mesh = model.Concrete, Material = 2, Look = Shadows },
+                new Node("lining") { Mesh = model.Inside, Material = 4, Look = Shadows })
+                .Add(model.Marking.Indices.Count == 0 ? [] : [new Node("marking") { Mesh = model.Marking, Material = 5, Look = "receiveShadows=\"true\"" }]),
+            new Node("collisions").Add(
+                new Node("collision") { Mesh = solid, Material = 3, Look = "static=\"true\" collisionFilterGroup=\"0x1034\" collisionFilterMask=\"0xfffffbff\" nonRenderable=\"true\"" },
+                new Node("tipCollision") { Mesh = solid, Material = 3, Look = "static=\"true\" collisionFilterGroup=\"0x8\" collisionFilterMask=\"0x1\" nonRenderable=\"true\"" }),
+            Gates(model),
+            Lighting(model));
+        return coop ? root.Add(Animals(model)) : root;
+    }
+
+    /// <summary>Every node below the root with its index path, as the placeable's mappings need it.</summary>
+    private static IEnumerable<(string Name, string Path)> Paths(Node node, string path, bool root = true)
+    {
+        for (int i = 0; i < node.Children.Count; i++)
+        {
+            var child = node.Children[i];
+            var at = path + (root ? "" : "|") + i;
+            yield return (child.Name, at);
+            foreach (var below in Paths(child, at, false)) yield return below;
+        }
+    }
+
+    private static string I3d(HallSpec spec, Node root)
+    {
+        var c = CultureInfo.InvariantCulture;
+        string N(float v) => v.ToString("0.#####", c);
+        string V(Vector3 v) => $"{N(v.X)} {N(v.Y)} {N(v.Z)}";
+
+        var shapes = new StringBuilder();
+        var scene = new StringBuilder();
+        int node = 0, shape = 0;
+        void Walk(Node n, string indent)
+        {
+            var at = (n.At == Vector3.Zero ? "" : $" translation=\"{V(n.At)}\"")
+                     + (n.Tilt == 0 && n.Turn == 0 ? "" : $" rotation=\"{N(n.Tilt)} {N(n.Turn)} 0\"");
+            if (n.Light is not null)
+            {
+                scene.Append(c, $"{indent}<Light name=\"{n.Name}\" nodeId=\"{++node}\"{at} {n.Light}/>\n");
+                return;
+            }
+            if (n.Mesh is { } mesh)
+            {
+                shape++;
+                var min = mesh.Vertices.Aggregate(new Vector3(float.MaxValue), (a, v) => Vector3.Min(a, v.P));
+                var max = mesh.Vertices.Aggregate(new Vector3(float.MinValue), (a, v) => Vector3.Max(a, v.P));
+                var centre = (min + max) / 2;
+                shapes.Append(c, $"    <IndexedTriangleSet name=\"{n.Name}\" shapeId=\"{shape}\" {(n.Look.Contains("collisionFilterGroup") || n.Name == "navigationMeshShape" ? "meshUsage=\"256\" " : "")}bvCenter=\"{V(centre)}\" bvRadius=\"{N(Vector3.Distance(centre, max))}\">\n");
+                shapes.Append(c, $"      <Vertices count=\"{mesh.Vertices.Count}\" normal=\"true\" uv0=\"true\" tangent=\"true\">\n");
+                foreach (var v in mesh.Vertices)
+                    shapes.Append($"        <v p=\"{V(v.P)}\" n=\"{V(v.Normal)}\" t0=\"{N(v.Uv.X)} {N(v.Uv.Y)}\"/>\n");
+                shapes.Append(c, $"      </Vertices>\n      <Triangles count=\"{mesh.Indices.Count / 3}\">\n");
+                for (int i = 0; i < mesh.Indices.Count; i += 3) shapes.Append(c, $"        <t vi=\"{mesh.Indices[i]} {mesh.Indices[i + 1]} {mesh.Indices[i + 2]}\"/>\n");
+                shapes.Append(c, $"      </Triangles>\n      <Subsets count=\"1\">\n        <Subset firstVertex=\"0\" numVertices=\"{mesh.Vertices.Count}\" firstIndex=\"0\" numIndices=\"{mesh.Indices.Count}\"/>\n      </Subsets>\n    </IndexedTriangleSet>\n");
+                scene.Append(c, $"{indent}<Shape name=\"{n.Name}\" shapeId=\"{shape}\" nodeId=\"{++node}\"{at} {n.Look} materialIds=\"{n.Material}\"/>\n");
+                return;
+            }
+            var far = node == 0 ? " clipDistance=\"800\"" : "";
+            scene.Append(c, $"{indent}<TransformGroup name=\"{n.Name}\" nodeId=\"{++node}\"{at}{far}");
+            if (n.Children.Count == 0) { scene.Append("/>\n"); return; }
+            scene.Append(">\n");
+            foreach (var child in n.Children) Walk(child, indent + "  ");
+            scene.Append($"{indent}</TransformGroup>\n");
+        }
+        Walk(root, "    ");
+
+        var files = new (int Id, string Path, bool Own)[]
+        {
+            (1, "textures/paint_diffuse.dds", true), (2, "$data/shared/default_normal.png", false), (3, "$data/shared/default_specular.png", false),
+            (4, Concrete + "diffuse.png", false), (5, Concrete + "normal.png", false), (6, "textures/inside_diffuse.dds", true), (7, "textures/marking_diffuse.dds", true),
+            (8, "$data/placeables/rudolfHormann/shared/strawBed_diffuse.png", false), (9, "$data/placeables/rudolfHormann/shared/strawBed_normal.png", false),
+        };
+        var text = new StringBuilder();
+        text.Append("<?xml version=\"1.0\" encoding=\"iso-8859-1\"?>\n");
+        text.Append("<i3D name=\"hall\" version=\"1.6\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"http://i3d.giants.ch/schema/i3d-1.6.xsd\">\n");
+        text.Append("  <Asset>\n    <Export program=\"PDA Studio\" version=\"1\"/>\n  </Asset>\n  <Files>\n");
+        foreach (var (id, path, own) in files)
+            text.Append(c, $"    <File fileId=\"{id}\" filename=\"{path}\"{(own ? " relativePath=\"true\"" : "")}/>\n");
+        text.Append("  </Files>\n  <Materials>\n");
+        foreach (var (id, name, diffuse, normal) in new[] { (1, "paint_mat", 1, 2), (2, "concrete_mat", 4, 5), (4, "inside_mat", 6, 2), (5, "marking_mat", 7, 2), (6, "straw_mat", 8, 9) })
+            text.Append(c, $"    <Material name=\"{name}\" materialId=\"{id}\">\n      <Texture fileId=\"{diffuse}\"/>\n      <Normalmap fileId=\"{normal}\"/>\n      <Glossmap fileId=\"3\"/>\n    </Material>\n");
+        text.Append("    <Material name=\"collision_mat\" materialId=\"3\" diffuseColor=\"0.5 0.5 0.5 1\"/>\n");
+        text.Append("  </Materials>\n  <Shapes>\n").Append(shapes).Append("  </Shapes>\n  <Scene>\n").Append(scene).Append("  </Scene>\n</i3D>\n");
+        return text.ToString();
+    }
+
+    // ---------------------------------------------------------------- xml
+
+    private static XDocument ModDesc(HallSpec spec)
+    {
+        XElement Both(string tag, string de, string en) => new(tag, new XElement("en", en), new XElement("de", de));
+        var size = string.Create(CultureInfo.InvariantCulture, $"{spec.Width:0.#} x {spec.Length:0.#} m");
+        return new XDocument(new XElement("modDesc", new XAttribute("descVersion", "117"),
+            new XElement("author", "PDA Studio"),
+            new XElement("version", "1.0.0.0"),
+            Both("title", spec.Name, spec.Name),
+            Both("description", $"{spec.Name}: Halle, {size}. Erstellt mit PDA Studio. Im Baumenü unter Gebäude, Hallen.",
+                $"{spec.Name}: shed, {size}. Made with PDA Studio. In the build menu under Buildings, Sheds."),
+            new XElement("iconFilename", "icon_hall.dds"),
+            new XElement("multiplayer", new XAttribute("supported", "true")),
+            new XElement("storeItems", new XElement("storeItem", new XAttribute("xmlFilename", "hall.xml"))),
+            new XElement("l10n", new XElement("text", new XAttribute("name", "hall_name"), new XElement("en", spec.Name), new XElement("de", spec.Name)))));
+    }
+
+    private static XDocument Placeable(HallModel model, Node root)
+    {
+        var spec = model.Spec;
+        XElement E(string name, params object[] content) => new(name, content);
+        XAttribute A(string name, object value) => new(name, value);
+        XElement Area(string tag, string kind) => E(tag, A("startNode", kind + "Start01"), A("widthNode", kind + "Width01"), A("heightNode", kind + "Height01"));
+        XElement Span(string tag, string kind) => E(tag, A("startNode", kind + "Start01"), A("endNode", kind + "End01"));
+        var levelled = Area("levelArea", "levelArea");
+        levelled.Add(A("groundType", "asphalt"));
+
+        bool coop = spec.Stable, sheep = spec.Use == HallUse.Sheep, pigs = spec.Use == HallUse.Pigs, cows = spec.Use == HallUse.Cows;
+
+        var placeable = new XDocument(E("placeable", A("type", sheep ? "sheepHusbandry" : pigs ? "pigHusbandryPasture" : cows ? "cowHusbandryBarnMilk" : spec.HasRun ? "chickenHusbandryPasture" : coop ? "chickenHusbandry" : "simplePlaceable"),
+            E("storeData",
+                E("name", "$l10n_hall_name"),
+                sheep ? E("functions", E("function", "$l10n_function_animalPenSheep"), E("function", "$l10n_function_adjustableMeadow"))
+                    : pigs ? E("functions", E("function", "$l10n_function_animalPenPig"), E("function", "$l10n_function_adjustableMeadow"))
+                    : cows ? E("functions", E("function", "$l10n_function_animalPenCow"), E("function", "$l10n_function_adjustableMeadow"))
+                    : E("functions", E("function", coop ? "$l10n_function_animalPenChicken" : "$l10n_function_garage")),
+                E("image", "store_hall.dds"),
+                E("price", spec.Price),
+                E("dailyUpkeep", Math.Max(5, spec.Price / 4000)),
+                E("lifetime", 1000),
+                E("rotation", 0),
+                E("brand", "NONE"),
+                E("species", "PLACEABLE"),
+                E("category", coop ? "animalpens" : "sheds"),
+                coop ? E("brush", E("type", "husbandry"), E("category", "animals"), E("tab", sheep ? "sheeps" : pigs ? "pigs" : cows ? "cows" : "chickens"))
+                    : E("brush", E("type", "placeable"), E("category", "buildings"), E("tab", "sheds")),
+                E("canBeSold", "true"),
+                E("showInStore", "true")),
+            E("base", E("filename", "hall.i3d")),
+            E("placement", A("useRandomYRotation", "false"), A("useManualYRotation", "true"),
+                E("testAreas", Span("testArea", "testArea")),
+                E("sounds", E("place", A("template", "medImp")))),
+            E("clearAreas", Area("clearArea", "clearArea")),
+            E("leveling", A("requireLeveling", "true"), A("maxSmoothDistance", 3), A("maxSlope", 75), A("maxEdgeAngle", 30),
+                E("levelAreas", levelled, spec.HasRun ? Area("levelArea", "runArea") : null!)),
+            E("indoorAreas", Area("indoorArea", "indoorArea"), coop ? Area("indoorArea", "stableArea") : null!),
+            E("tipOcclusionUpdateAreas", Span("tipOcclusionUpdateArea", "tipOcclusionUpdateArea")),
+            E("ai", E("updateAreas", Span("updateArea", "tipOcclusionUpdateArea"))),
+            E("dynamicallyLoadedParts", E("dynamicallyLoadedPart", A("node", "0"), A("linkNode", "lightSwitch"),
+                A("filename", "$data/shared/assets/lights/rudolfHormann/powerSwitch.i3d")),
+                // the fill tower of the game's slurry buying station, once for the milk and once for the slurry
+                !cows ? null! : new[] { "milkPipe", "liquidManurePipe" }.Select(link => E("dynamicallyLoadedPart", A("node", "0|0|1|5"), A("linkNode", link),
+                    A("filename", "$data/placeables/shared/buyingStations/buyingStationLiquidManure/buyingStationLiquidManure.i3d"),
+                    A("position", "0 0.242 0"), A("rotation", "0 0 0")))),
+            Lamps(model),
+            Animations(model),
+            E("i3dMappings", Paths(root, "0>").Select(p => E("i3dMapping", A("id", p.Name), A("node", p.Path))))));
+        if (coop) placeable.Root!.Element("i3dMappings")!.AddBeforeSelf(Husbandry(model));
+        return placeable;
+    }
+
+    /// <summary>The game's own lamps: inside switched by hand, outside over the gates by night.</summary>
+    private static XElement Lamps(HallModel model)
+    {
+        const string folder = "$data/shared/assets/lights/lizard/buildings/";
+        XElement Shared(string file, string node, int group) =>
+            new("sharedLight", new XAttribute("filename", folder + file), new XAttribute("linkNode", node), new XAttribute("groupIndex", group));
+        IEnumerable<XElement> Real(string quality)
+        {
+            yield return new("light", new XAttribute("node", "inside" + quality), new XAttribute("groupIndex", 1));
+            if (model.WallLamps.Count > 0) yield return new("light", new XAttribute("node", "outside" + quality), new XAttribute("groupIndex", 2));
+        }
+        return new XElement("lights",
+            model.CeilingLamps.Select((_, i) => Shared("garageCeilingLamp.xml", $"ceilingLamp{i + 1}", 1)),
+            model.WallLamps.Select((_, i) => Shared("industrialLight04.xml", $"wallLamp{i + 1}", 2)),
+            new XElement("realLights", new XElement("low", Real("Low")), new XElement("high", Real("High"))),
+            new XElement("group", new XAttribute("name", "$l10n_action_placeableLightShed"), new XAttribute("triggerNode", "lightTrigger"),
+                new XElement("sounds", new XElement("toggle", new XAttribute("template", "lizardFloodLight"), new XAttribute("innerRadius", "20"),
+                    new XAttribute("outerRadius", "50"), new XAttribute("volumeScale", "0.2")))),
+            model.WallLamps.Count > 0 ? new XElement("group", new XAttribute("weatherRequiredFlags", "NIGHT")) : null);
+    }
+
+    private static XElement? Animations(HallModel model)
+    {
+        var c = CultureInfo.InvariantCulture;
+        string V(Vector3 v) => string.Create(c, $"{v.X:0.#####} {v.Y:0.#####} {v.Z:0.#####}");
+        XElement Frame(int time, Vector3 at, float turn) =>
+            new("keyFrame", new XAttribute("time", time), new XAttribute("translation", V(at)), new XAttribute("rotation", string.Create(c, $"0 {turn:0.###} 0")));
+        XElement Sound(string tag, string node, string template) => new(tag, new XAttribute("linkNode", node), new XAttribute("template", template));
+        if (model.Movers.Count == 0) return null;
+        return new XElement("animatedObjects", model.Movers.Select((mover, n) =>
+        {
+            var name = GateName(n);
+            var what = mover.Door ? "Door" : "Gate";
+            return new XElement("animatedObject", new XAttribute("saveId", name),
+                new XElement("animation", new XAttribute("duration", mover.Door ? "1.2" : "3.5"),
+                    mover.Leaves.Select((leaf, i) => new XElement("part", new XAttribute("node", name + "Part" + (i + 1)),
+                        Frame(0, leaf.Closed, 0), Frame(1, leaf.Open, leaf.OpenTurn)))),
+                new XElement("controls", new XAttribute("triggerNode", name + "Trigger"), new XAttribute("posAction", "ACTIVATE_HANDTOOL"),
+                    new XAttribute("posText", "action_open" + what), new XAttribute("negText", "action_close" + what)),
+                new XElement("sounds",
+                    mover.Door ? null : Sound("moving", name, "slidingGateMetalLoop"),
+                    Sound("posEnd", name, mover.Door ? "woodDoorOpen" : "slidingGateMetalOpen"),
+                    Sound("negEnd", name, mover.Door ? "woodDoorClose" : "slidingGateMetalClose")));
+        }));
+    }
+
+    // ---------------------------------------------------------------- pictures
+
+    private static uint[] Colours(HallSpec spec) =>
+        [0xFF000000 | (uint)spec.WallColour, 0xFF000000 | (uint)spec.RoofColour, 0xFF000000 | (uint)spec.TrimColour, 0xFF3A3F44];
+
+    /// <summary>
+    /// Painted sheet metal, one upright stripe per colour. Down the picture run four metres along the surface, so it
+    /// repeats: seams every metre, slightly uneven weathering, grain, and dirt near the ground.
+    /// </summary>
+    private static byte[] PaintTexture(HallSpec spec)
+    {
+        const int size = 1024, stripe = size / 4;
+        var random = new Random(7);         // the same hall gives the same picture
+        float[] Waves(int cells)
+        {
+            var at = Enumerable.Range(0, cells).Select(_ => random.NextSingle() * 2 - 1).ToArray();
+            return [.. Enumerable.Range(0, size).Select(y =>
+            {
+                float p = (float)y * cells / size;
+                int i = (int)p;
+                float t = p - i;
+                return at[i % cells] + (at[(i + 1) % cells] - at[i % cells]) * t * t * (3 - 2 * t);
+            })];
+        }
+        float[] broad = Waves(9), narrow = Waves(97);
+        var pixels = new SKColor[size * size];
+        var colours = Colours(spec);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int colour = x / stripe;
+                var paint = new SKColor(colours[colour]);
+                // metres of height, as the coordinates of the model lay it out
+                float height = ((x % stripe) / (float)stripe - 0.04f) / 0.92f * 18;
+                float light = 1 + 0.012f * broad[y] + 0.006f * narrow[y] + 0.02f * (random.NextSingle() - 0.5f);
+                float dirt = 0;
+                if (colour != HallModel.Steel)
+                {
+                    int seam = y % (size / 4);
+                    if (seam < 2) light *= 0.72f;
+                    else if (seam < 4) light *= 1.1f;
+                    if (colour != HallModel.RoofSheet) dirt = Math.Clamp(1 - height / 0.9f, 0, 1) * (0.3f + 0.1f * broad[y]);
+                }
+                byte Mix(byte value, byte earth) => (byte)Math.Clamp(value * light * (1 - dirt) + earth * dirt, 0, 255);
+                pixels[y * size + x] = new SKColor(Mix(paint.Red, 0x6B), Mix(paint.Green, 0x5C), Mix(paint.Blue, 0x46));
+            }
+        using var bitmap = new SKBitmap(size, size) { Pixels = pixels };
+        return DdsChain(bitmap, 16);
+    }
+
+    /// <summary>
+    /// The lining, clean and sharp: fine grain, the overlap of the sheets every 1.2 m and a row of screws every
+    /// 1.5 m, one on each rib. The picture repeats in both directions.
+    /// </summary>
+    private static byte[] InsideTexture(HallSpec spec)
+    {
+        const int size = 512;
+        var random = new Random(11);
+        var paint = new SKColor(0xFF000000 | (uint)spec.InsideColour);
+        var pixels = new SKColor[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float light = 1 + 0.008f * MathF.Sin(x * MathF.Tau / size) * MathF.Sin(y * MathF.Tau / size) + 0.025f * (random.NextSingle() - 0.5f);
+                if (x < 2) light *= 0.8f;
+                else if (x < 5) light *= 1.06f;
+                // across 1.2 m and down 1.5 m: a screw is round on the wall, not in the picture
+                float dx = MathF.Abs(x % (size / 4) - 28), dy = y - 40;
+                float from = MathF.Sqrt(dx * dx / (6f * 6) + dy * dy / (5f * 5));
+                if (from < 0.55f) light *= 1.15f;
+                else if (from < 1) light *= 0.6f;
+                byte Lit(byte value) => (byte)Math.Clamp(value * light, 0, 255);
+                pixels[y * size + x] = new SKColor(Lit(paint.Red), Lit(paint.Green), Lit(paint.Blue));
+            }
+        using var bitmap = new SKBitmap(size, size) { Pixels = pixels };
+        return DdsChain(bitmap, 4);
+    }
+
+    /// <summary>The yellow of the lines on the ground.</summary>
+    private static byte[] MarkingTexture()
+    {
+        using var bitmap = new SKBitmap(64, 64);
+        bitmap.Erase(new SKColor(MarkingColour));
+        return DdsChain(bitmap, 4);
+    }
+
+    private const uint MarkingColour = 0xFFE3B21C;
+
+    /// <summary>DXT1 with its smaller levels down to the given size, as the game wants textures.</summary>
+    private static byte[] DdsChain(SKBitmap top, int smallest)
+    {
+        var levels = new List<byte[]> { Dds.EncodeDxt1(top) };
+        for (int size = top.Width / 2; size >= smallest; size /= 2)
+        {
+            using var level = top.Resize(new SKImageInfo(size, size, top.ColorType, top.AlphaType), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+            levels.Add(Dds.EncodeDxt1(level));
+        }
+        var all = new byte[levels[0].Length + levels.Skip(1).Sum(l => l.Length - Dds.HeaderSize)];
+        levels[0].CopyTo(all, 0);
+        int at = levels[0].Length;
+        foreach (var level in levels.Skip(1))
+        {
+            level.AsSpan(Dds.HeaderSize).CopyTo(all.AsSpan(at));
+            at += level.Length - Dds.HeaderSize;
+        }
+        BinaryPrimitives.WriteInt32LittleEndian(all.AsSpan(8), BinaryPrimitives.ReadInt32LittleEndian(all.AsSpan(8)) | 0x20000);       // has levels
+        BinaryPrimitives.WriteInt32LittleEndian(all.AsSpan(28), levels.Count);
+        BinaryPrimitives.WriteInt32LittleEndian(all.AsSpan(108), 0x1000 | 0x400000 | 0x8);
+        return all;
+    }
+
+    /// <summary>The hall seen from a corner above, drawn face by face from the back to the front.</summary>
+    public static SKBitmap Picture(HallModel model, int size)
+    {
+        var eye = Vector3.Normalize(new Vector3(0.75f, 0.55f, 1));
+        var right = Vector3.Normalize(Vector3.Cross(-eye, Vector3.UnitY));
+        var up = Vector3.Cross(right, -eye);
+        var light = Vector3.Normalize(new Vector3(0.3f, 1, 0.6f));
+        var colours = Colours(model.Spec);
+        var faces = new List<(bool Floor, float Depth, Vector2[] Points, SKColor Colour)>();
+        // the gates and doors as they are when closed
+        var closed = new HallMesh();
+        foreach (var mover in model.Movers)
+            foreach (var leaf in mover.Leaves)
+                foreach (int i in leaf.Mesh.Indices)
+                {
+                    var (p, uv, normal) = leaf.Mesh.Vertices[i];
+                    closed.Indices.Add(closed.Vertices.Count);
+                    closed.Vertices.Add((mover.World(leaf, p, false), uv, HallModel.Turned(normal, mover.Turn)));
+                }
+        foreach (var (mesh, fixedColour) in new (HallMesh, uint?)[] { (model.Concrete, 0xFF9A9994), (model.Inside, 0xFF000000 | (uint)model.Spec.InsideColour), (model.Marking, MarkingColour), (model.Paint, null), (closed, null) })
+            for (int i = 0; i < mesh.Indices.Count; i += 3)
+            {
+                var v = new[] { mesh.Vertices[mesh.Indices[i]], mesh.Vertices[mesh.Indices[i + 1]], mesh.Vertices[mesh.Indices[i + 2]] };
+                if (Vector3.Dot(v[0].Normal, eye) <= 0) continue;
+                var colour = new SKColor(fixedColour ?? colours[(int)(v[0].Uv.X * 4)]);
+                float shade = 0.55f + 0.45f * MathF.Max(0, Vector3.Dot(v[0].Normal, light));
+                faces.Add((mesh == model.Concrete, (Vector3.Dot(v[0].P, eye) + Vector3.Dot(v[1].P, eye) + Vector3.Dot(v[2].P, eye)) / 3,
+                    [.. v.Select(p => new Vector2(Vector3.Dot(p.P, right), -Vector3.Dot(p.P, up)))],
+                    new SKColor((byte)(colour.Red * shade), (byte)(colour.Green * shade), (byte)(colour.Blue * shade))));
+            }
+        var min = faces.SelectMany(f => f.Points).Aggregate(Vector2.Min);
+        var max = faces.SelectMany(f => f.Points).Aggregate(Vector2.Max);
+        float scale = size * 0.92f / MathF.Max(max.X - min.X, max.Y - min.Y);
+        var shift = new Vector2(size / 2f) - (min + max) / 2 * scale;
+
+        var bitmap = new SKBitmap(new SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(new SKColor(0x26, 0x2B, 0x30));
+        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.StrokeAndFill, StrokeWidth = 0.7f };
+        // the floor and plinth first: their large faces would else cover walls in front of them
+        foreach (var (_, _, points, colour) in faces.OrderBy(f => !f.Floor).ThenBy(f => f.Depth))
+        {
+            using var path = new SKPath();
+            var p = points.Select(q => q * scale + shift).ToArray();
+            path.MoveTo(p[0].X, p[0].Y);
+            path.LineTo(p[1].X, p[1].Y);
+            path.LineTo(p[2].X, p[2].Y);
+            path.Close();
+            paint.Color = colour;
+            canvas.DrawPath(path, paint);
+        }
+        return bitmap;
+    }
+
+    /// <summary>What the user is told after saving.</summary>
+    public static string Summary(HallSpec spec) =>
+        L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Gebäude → Hallen.");
+}

@@ -109,6 +109,8 @@ a.shot:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 
 
 /* 3 Creator */
 .creator .shot{margin-top:8px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pair img{display:block;width:100%;height:auto}
 .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:40px}
 .notes div{border-top:2px solid var(--line2);padding-top:18px}
 .notes div:nth-child(1){border-color:var(--accent)}.notes div:nth-child(2){border-color:var(--teal)}.notes div:nth-child(3){border-color:var(--sand)}
@@ -232,7 +234,7 @@ footer .brand{margin-bottom:14px}
   .specs dl div{padding:20px 16px}
   .specs dl div:nth-child(odd){border-left:0;padding-left:0}
   .specs dl div:nth-child(n+3){border-top:1px solid var(--line)}
-  .notes,.limits,.flow{grid-template-columns:minmax(0,1fr)}
+  .notes,.limits,.flow,.pair{grid-template-columns:minmax(0,1fr)}
   .limits>div+div{border-left:0;border-top:1px solid var(--line)}
   .limits>div{padding:26px}
   .t4{grid-column:span 12}

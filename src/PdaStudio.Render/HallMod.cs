@@ -81,7 +81,7 @@ public static partial class HallMod
         var files = new Dictionary<string, byte[]>
         {
             [$"hall{suffix}.xml"] = Utf8(Placeable(model, root, suffix)),
-            [$"hall{suffix}.i3d"] = Encoding.Latin1.GetBytes(I3d(spec, root, suffix)),
+            [$"hall{suffix}.i3d"] = Encoding.Latin1.GetBytes(I3d(spec, root, suffix, model.Rooms.Indices.Count > 0)),
             [$"textures/paint{suffix}_diffuse.dds"] = PaintTexture(spec),
             [$"textures/inside{suffix}_diffuse.dds"] = InsideTexture(spec),
             ["textures/marking_diffuse.dds"] = MarkingTexture(),
@@ -225,7 +225,8 @@ public static partial class HallMod
         }
         // the ground the building takes, with the yard of a coop behind and beside it
         bool coop = spec.Stable;
-        float end = x + (coop ? spec.Annex : 0);
+        bool garage = spec.House && spec.Garage;
+        float end = x + (coop ? spec.Annex : garage ? HallModel.GarageWide : 0);
         Vector2 min = new(-x - margin, -z - margin - (spec.Use == HallUse.Cows ? 6f : spec.Use == HallUse.Sheep ? 4.2f : coop ? 3.2f : 0)), max = new(end + margin + (spec.HasRun ? Run : 0), z + margin + (coop ? 2.8f : 0));
         var inside = new Vector2(x - 0.2f, z - 0.2f);
         var root = new Node("hall").Add(
@@ -234,6 +235,7 @@ public static partial class HallMod
             spec.HasRun ? new Node("levelAreas").Add(Area("levelArea", min, new(end + 0.1f, max.Y)), Area("runArea", new(end + 0.1f, min.Y), max))
                 : new Node("levelAreas").Add(Area("levelArea", min, max)),
             coop ? new Node("indoorAreas").Add(Area("indoorArea", -inside, inside), Area("stableArea", new(x, 0.2f - z), new(end - 0.2f, z - 0.2f)))
+                : garage ? new Node("indoorAreas").Add(Area("indoorArea", -inside, inside), Area("garageArea", new(x + 0.1f, z - HallModel.GarageLong(spec) + 0.2f), new(end - 0.2f, z - 0.2f)))
                 : new Node("indoorAreas").Add(Area("indoorArea", -inside, inside)),
             new Node("testAreas").Add(Span("testArea", min, max, model.Top + 0.3f)),
             new Node("tipOcclusionUpdateAreas").Add(Span("tipOcclusionUpdateArea", min, max, 0)),
@@ -267,7 +269,7 @@ public static partial class HallMod
         }
     }
 
-    private static string I3d(HallSpec spec, Node root, string suffix)
+    private static string I3d(HallSpec spec, Node root, string suffix, bool pictured)
     {
         var c = CultureInfo.InvariantCulture;
         string N(float v) => v.ToString("0.#####", c);
@@ -318,7 +320,7 @@ public static partial class HallMod
         };
         if (spec.House)
             files = [.. files, (11, $"textures/facade{suffix}_diffuse.dds", true), (12, $"textures/tiles{suffix}_diffuse.dds", true), (13, "textures/wood_diffuse.dds", true)];
-        if (spec.Closed)
+        if (pictured)
             files = [.. files, (14, "$data/maps/mapEU/textures/windowsRoomInteriorsDay_diffuse.png", false),
                 (15, "$data/maps/textures/shared/windowsCurtains01_diffuse.png", false)];
         var text = new StringBuilder();
@@ -335,7 +337,7 @@ public static partial class HallMod
         if (spec.House)
             foreach (var (id, name, diffuse) in new[] { (8, "facade_mat", 11), (9, "tiles_mat", 12), (10, "wood_mat", 13) })
                 text.Append(c, $"    <Material name=\"{name}\" materialId=\"{id}\">\n      <Texture fileId=\"{diffuse}\"/>\n      <Normalmap fileId=\"2\"/>\n      <Glossmap fileId=\"3\"/>\n    </Material>\n");
-        if (spec.Closed)
+        if (pictured)
         {
             text.Append("    <Material name=\"room_mat\" materialId=\"11\">\n      <Texture fileId=\"14\"/>\n      <Normalmap fileId=\"2\"/>\n      <Glossmap fileId=\"3\"/>\n    </Material>\n");
             text.Append("    <Material name=\"curtain_mat\" materialId=\"12\" alphaBlending=\"true\">\n      <Texture fileId=\"15\"/>\n      <Normalmap fileId=\"2\"/>\n      <Glossmap fileId=\"3\"/>\n    </Material>\n");
@@ -415,7 +417,7 @@ public static partial class HallMod
             E("clearAreas", Area("clearArea", "clearArea")),
             E("leveling", A("requireLeveling", "true"), A("maxSmoothDistance", 3), A("maxSlope", 75), A("maxEdgeAngle", 30),
                 E("levelAreas", levelled, spec.HasRun ? Area("levelArea", "runArea") : null!)),
-            E("indoorAreas", Area("indoorArea", "indoorArea"), coop ? Area("indoorArea", "stableArea") : null!),
+            E("indoorAreas", Area("indoorArea", "indoorArea"), coop ? Area("indoorArea", "stableArea") : spec.House && spec.Garage ? Area("indoorArea", "garageArea") : null!),
             E("tipOcclusionUpdateAreas", Span("tipOcclusionUpdateArea", "tipOcclusionUpdateArea")),
             E("ai", E("updateAreas", Span("updateArea", "tipOcclusionUpdateArea"))),
             model.CeilingLamps.Count == 0 ? null! : E("dynamicallyLoadedParts", E("dynamicallyLoadedPart", A("node", "0"), A("linkNode", "lightSwitch"),
@@ -482,8 +484,8 @@ public static partial class HallMod
     // ---------------------------------------------------------------- pictures
 
     private static uint[] Colours(HallSpec spec) =>
-        // a house's walls have their own texture, so the first stripe is free for its plinth
-        [0xFF000000 | (uint)(spec.House ? spec.PlinthColour : spec.WallColour), 0xFF000000 | (uint)spec.RoofColour, 0xFF000000 | (uint)spec.TrimColour, 0xFF3A3F44];
+        // a house's walls and roof have textures of their own, so two stripes are free: for its plinth and shutters
+        [0xFF000000 | (uint)(spec.House ? spec.PlinthColour : spec.WallColour), 0xFF000000 | (uint)(spec.House ? spec.ShutterColour : spec.RoofColour), 0xFF000000 | (uint)spec.TrimColour, 0xFF3A3F44];
 
     /// <summary>
     /// Painted sheet metal, one upright stripe per colour. Down the picture run four metres along the surface, so it

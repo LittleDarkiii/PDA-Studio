@@ -25,6 +25,10 @@ public class HallTests
         new HallSpec { Use = HallUse.Pigs, Width = 8, Length = 8, Eaves = 3, Annex = 3 },
         new HallSpec { Use = HallUse.Sheep, Width = 8, Length = 8, Eaves = 3, Annex = 3 },
         new HallSpec { Use = HallUse.House, Deco = true, Width = 9, Length = 11, Pitch = 38, FrontWindows = 2, BackWindows = 2, LeftWindows = 2, RightWindows = 2, Sill = 0.9f },
+        new HallSpec { Use = HallUse.House, Deco = true, Width = 9, Length = 11, Pitch = 38, FrontWindows = 2, BackWindows = 2, LeftWindows = 2, RightWindows = 2, Sill = 0.9f,
+            Storeys = 2, Shutters = true, Canopy = true, Dormers = 2, Garage = true },
+        new HallSpec { Use = HallUse.House, Roof = HallRoof.Hip, Width = 12, Length = 8, Pitch = 45, FrontWindows = 2, RightWindows = 3, Sill = 0.9f, Shutters = true, Canopy = true, Dormers = 3, Garage = true },
+        new HallSpec { Use = HallUse.House, Deco = true, Roof = HallRoof.Hip, Width = 6, Length = 6, Pitch = 20, Dormers = 3 },
     ];
 
     public static IEnumerable<object[]> Specs => All.Select(s => new object[] { s });
@@ -34,7 +38,7 @@ public class HallTests
     public void TrianglesHaveAreaAndLookWhereTheirNormalPoints(HallSpec spec)
     {
         var model = HallModel.Build(spec);
-        foreach (var mesh in new[] { model.Paint, model.Concrete, model.Inside, model.RoofSolid, model.Marking, model.Straw })
+        foreach (var mesh in new[] { model.Paint, model.Concrete, model.Inside, model.RoofSolid, model.Marking, model.Straw, model.Facade, model.Tiles, model.Wood })
             for (int i = 0; i < mesh.Indices.Count; i += 3)
             {
                 var (a, b, c) = (mesh.Vertices[mesh.Indices[i]], mesh.Vertices[mesh.Indices[i + 1]], mesh.Vertices[mesh.Indices[i + 2]]);
@@ -50,7 +54,7 @@ public class HallTests
     {
         var model = HallModel.Build(spec);
         // a closed house has nothing that opens
-        Assert.Equal(model.Spec.Closed ? 0 : model.FrontGates + model.SideGates + model.Spec.Doors + (model.Spec.Stable ? 1 : 0), model.Openings.Count);
+        Assert.Equal(model.Spec.Closed ? 0 : model.FrontGates + model.SideGates + model.Spec.Doors + (model.Spec.Stable || model.Spec.House && model.Spec.Garage ? 1 : 0), model.Openings.Count);
         foreach (var gate in model.Openings)
         foreach (var box in model.Solids)
             Assert.False(gate.Min.X < box.Max.X && box.Min.X < gate.Max.X && gate.Min.Y < box.Max.Y && box.Min.Y < gate.Max.Y
@@ -291,6 +295,44 @@ public class HallTests
     }
 
     [Fact]
+    public void AHousesExtrasStandWhereTheyBelong()
+    {
+        var plain = new HallSpec { Name = "Haus", Use = HallUse.House, Storeys = 2, Width = 9, Length = 11, Pitch = 38, FrontWindows = 2, RightWindows = 4, Sill = 0.9f };
+        var full = plain with { Shutters = true, Canopy = true, Dormers = 2, Garage = true, Deco = true };
+        var (bare, built) = (HallModel.Build(plain), HallModel.Build(full));
+        Assert.Equal(4, built.Dormers);
+        // every dormer window is a picture, so even a house that can be entered brings the game's sheets along
+        var walkIn = HallMod.Files(plain with { Dormers = 1 });
+        Assert.Contains("windowsRoomInteriorsDay", System.Text.Encoding.Latin1.GetString(walkIn["hall.i3d"]));
+        // the garage's ground floor has no window: nothing glazed stands inside it
+        var s = built.Spec;
+        Assert.DoesNotContain(built.Glass.Vertices, v => v.P.X > s.Width / 2 - 0.2f && v.P.Y < 2.5f && v.P.Z > s.Length / 2 - HallModel.GarageLong(s));
+        Assert.True(built.Spec.Price > bare.Spec.Price);
+        // a flat or narrow roof takes no dormers
+        Assert.Equal(0, HallModel.Build(plain with { Dormers = 2, Width = 6, Pitch = 20 }).Dormers);
+        // no dormer floats: whatever the roof, each one stands below the ridge and starts on the slope
+        foreach (var roof in new[] { HallRoof.Gable, HallRoof.Hip })
+        {
+            var with = HallModel.Build(plain with { Roof = roof, Dormers = 2 });
+            Assert.Equal(4, with.Dormers);
+            Assert.All(with.Tiles.Vertices, v => Assert.True(v.P.Y < with.Top + 0.2f, $"{roof}: {v.P}"));
+            float onSlope = with.Spec.Eaves + MathF.Tan(38 * MathF.PI / 180) * 0.8f;
+            Assert.Contains(with.Facade.Vertices, v => MathF.Abs(v.P.Y - onSlope) < 0.01f && MathF.Abs(MathF.Abs(v.P.X) - 3.7f) < 0.01f);
+        }
+        // beside a shut door there is room for a window with its shutters on either side
+        var narrow = plain with { Deco = true, Shutters = true, Width = 8, Length = 10, Storeys = 1, RightWindows = 0 };
+        Assert.Equal(2, HallModel.Build(narrow).Windows);
+        // a low hipped roof stays clear of the canopy
+        var low = HallModel.Build(plain with { Storeys = 1, Roof = HallRoof.Hip, Pitch = 45, Canopy = true });
+        Assert.True(low.Spec.Eaves - MathF.Tan(45 * MathF.PI / 180) * 0.4f - 0.08f > 2.95f);
+        // a hipped roof keeps to its height, and a hall keeps its own forms
+        var hip = HallModel.Build(plain with { Roof = HallRoof.Hip });
+        float ridge = hip.Spec.Eaves + MathF.Tan(38 * MathF.PI / 180) * 4.5f;
+        Assert.Equal(ridge, hip.Tiles.Vertices.Max(v => v.P.Y) - 0.08f, 0.01f);
+        Assert.Equal(HallRoof.Gable, new HallSpec { Roof = HallRoof.Hip }.Clamped().Roof);
+    }
+
+    [Fact]
     public void ADoorSwingsOutOfTheHall()
     {
         var model = HallModel.Build(new HallSpec { Doors = 2 });
@@ -348,8 +390,12 @@ public class HallTests
         var deco = house with { Name = "PDA Deko Putz", Deco = true, WallColour = 0xEDE3C8 };
         var tall = deco with { Name = "PDA Deko Gelb", Storeys = 2, Length = 13, FrontWindows = 4, BackWindows = 4, WallColour = 0xD9B45B, PlinthColour = 0x6B4A34 };
         var brick = tall with { Name = "PDA Deko Ziegel", Brick = true, Width = 8, Length = 10, FrontWindows = 2, BackWindows = 2, WallColour = 0x8C4A36, RoofColour = 0x3B3F45, TrimColour = 0xE4E2DA, PlinthColour = 0x3B3F45 };
-        HallMod.Write("PDA Dekohaeuser", [deco, tall, brick], Path.Combine(folder, "FS25_PDA_Dekohaeuser.zip"));
-        foreach (var (spec, i) in new[] { deco, tall, brick }.Select((s, i) => (s, i)))
+        var shutters = deco with { Name = "PDA Deko Laeden", Shutters = true, Canopy = true, Dormers = 2 };
+        var hip = tall with { Name = "PDA Deko Walmdach", Roof = HallRoof.Hip, Pitch = 35, Shutters = true, ShutterColour = 0x2E4C6E, Canopy = true, Dormers = 1, WallColour = 0xEDE3C8 };
+        var garage = brick with { Name = "PDA Deko Garage", Garage = true, Canopy = true, RightWindows = 3, Shutters = true, ShutterColour = 0x6B4A34 };
+        HallSpec[] village = [deco, tall, brick, shutters, hip, garage];
+        HallMod.Write("PDA Dekohaeuser", village, Path.Combine(folder, "FS25_PDA_Dekohaeuser.zip"));
+        foreach (var (spec, i) in village.Select((s, i) => (s, i)))
         {
             using var picture = HallMod.Picture(HallModel.Build(spec), 800);
             using var png = picture.Encode(SKEncodedImageFormat.Png, 90);

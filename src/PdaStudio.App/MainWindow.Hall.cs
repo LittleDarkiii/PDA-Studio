@@ -79,6 +79,14 @@ public partial class MainWindow
             Amount(L.T("Wandhöhe"), 3, 8, 0.1, _hall.Eaves, "m", v => _hall! with { Eaves = v });
             Choice(L.T("Dachform"), [L.T("Satteldach"), L.T("Pultdach")], (int)_hall.Roof, i => _hall! with { Roof = (HallRoof)i });
         });
+        var extras = Added(() =>
+        {
+            Choice(L.T("Dachform"), [L.T("Satteldach"), L.T("Walmdach")], _hall.Roof == HallRoof.Hip ? 1 : 0, i => _hall! with { Roof = i == 1 ? HallRoof.Hip : HallRoof.Gable });
+            Amount(L.T("Gauben je Dachseite"), 0, 3, 1, _hall.Dormers, "", v => _hall! with { Dormers = (int)v });
+            Tick(L.T("Fensterläden"), _hall.Shutters, on => _hall! with { Shutters = on });
+            Tick(L.T("Vordach über der Haustür"), _hall.Canopy, on => _hall! with { Canopy = on });
+            Tick(L.T("Angebaute Garage"), _hall.Garage, on => _hall! with { Garage = on });
+        });
         Amount(L.T("Dachneigung"), _hall.House ? 20 : 5, _hall.House ? 45 : 30, 1, _hall.Pitch, "°", v => _hall! with { Pitch = v });
         int beforeGates = HallControls.Children.Count;
         Amount(L.T("Tore vorne (Giebel)"), 0, 3, 1, _hall.FrontGates, "", v => _hall! with { FrontGates = (int)v });
@@ -102,6 +110,7 @@ public partial class MainWindow
         var inner = Added(() => Colour(L.T("Innenfarbe"), _hall.InsideColour, c => _hall! with { InsideColour = c }));
         Colour(L.T("Dachfarbe"), _hall.RoofColour, c => _hall! with { RoofColour = c });
         Colour(L.T("Farbe von Toren und Kanten"), _hall.TrimColour, c => _hall! with { TrimColour = c });
+        var shutters = Added(() => Colour(L.T("Farbe der Fensterläden"), _hall.ShutterColour, c => _hall! with { ShutterColour = c }));
 
         // only what the chosen kind of building has: a run for chickens, a depth for any stable, and gates on the
         // right only where no stable stands against that wall
@@ -111,7 +120,8 @@ public partial class MainWindow
             run.Visibility = If(_hall!.Use == HallUse.Chickens);
             foreach (var part in annex) part.Visibility = If(_hall.Stable);
             foreach (var part in side) part.Visibility = If(!_hall.Stable);
-            foreach (var part in kind.Concat(storeys).Concat(facade)) part.Visibility = If(_hall.House);
+            foreach (var part in kind.Concat(storeys).Concat(facade).Concat(extras)) part.Visibility = If(_hall.House);
+            foreach (var part in shutters) part.Visibility = If(_hall.House && _hall.Shutters);
             foreach (var part in plinth) part.Visibility = If(_hall.Closed);
             foreach (var part in inner) part.Visibility = If(!_hall.Closed);
             foreach (var part in height.Concat(doors)) part.Visibility = If(!_hall.House);
@@ -144,6 +154,7 @@ public partial class MainWindow
                 Sill = Or(now.Sill, from.Sill, to.Sill), WindowHeight = Or(now.WindowHeight, from.WindowHeight, to.WindowHeight),
             };
             // the sliders' ends and values are the other kind's: make them anew once this choice has been taken
+            if (!now.House && now.Roof == HallRoof.Hip) now = now with { Roof = HallRoof.Gable };
             _hall = now;
             Dispatcher.BeginInvoke(() => { BuildHallControls(); DrawHall(); ShowCollectButton(); });
             return now;
@@ -168,6 +179,13 @@ public partial class MainWindow
             Show();
             HallControls.Children.Add(title);
             HallControls.Children.Add(slider);
+        }
+
+        void Tick(string label, bool on, Func<bool, HallSpec> set)
+        {
+            var box = new CheckBox { Content = label, IsChecked = on, Margin = new Thickness(0, 0, 0, 14) };
+            box.Click += (_, _) => { _hall = set(box.IsChecked == true); DrawHall(); };
+            HallControls.Children.Add(box);
         }
 
         void Choice(string label, string[] choices, int chosen, Func<int, HallSpec> set)
@@ -204,7 +222,7 @@ public partial class MainWindow
         _hallScene.Children.Add(new DirectionalLight(Color.FromRgb(0x98, 0x92, 0x88), new Vector3D(-0.4, -0.8, -0.5)));
         _hallScene.Children.Add(new DirectionalLight(Color.FromRgb(0x30, 0x34, 0x40), new Vector3D(0.8, -0.2, 0.6)));
 
-        int[] colours = [spec.House ? spec.PlinthColour : spec.WallColour, spec.RoofColour, spec.TrimColour, 0x3A3F44];
+        int[] colours = [spec.House ? spec.PlinthColour : spec.WallColour, spec.House ? spec.ShutterColour : spec.RoofColour, spec.TrimColour, 0x3A3F44];
         var moving = new HallMesh();
         foreach (var mover in model.Movers)
             foreach (var leaf in mover.Leaves)
@@ -242,6 +260,8 @@ public partial class MainWindow
             Add(mesh, -1, rgb);
         int windows = spec.FrontWindows + spec.BackWindows + spec.LeftWindows + spec.RightWindows;
         if (model.Windows < windows) HallInfo.Text += "\n" + L.F($"Es passen nur {model.Windows} Fenster.");
+        if (spec.House && model.Dormers < spec.Dormers * 2)
+            HallInfo.Text += "\n" + L.F($"Es passen nur {model.Dormers} Gauben.");
         Add(model.Glass, -1, 0x9CC4E4, 0.45);         // last: seen through onto what was drawn before
         LookAtHall();
 

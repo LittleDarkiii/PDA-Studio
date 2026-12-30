@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/style.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="/site.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDA Studio","applicationCategory":"DesignApplication","operatingSystem":"Windows","softwareVersion":"1.16.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDA Studio","applicationCategory":"DesignApplication","operatingSystem":"Windows","softwareVersion":"1.17.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 </head>
 <body>
 <a class="skip" href="#inhalt">Skip to content</a>
@@ -27,7 +27,7 @@
   <div class="wrap">
     <a class="brand" href="/en"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PDA Studio</a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
-    <nav id="nav" aria-label="Main navigation"><a href="#funktionen">Features</a><a href="#editor">Editor</a><a href="#gelaende">Terrain</a><a href="#realworld">Real World</a><a href="#ablauf">Workflow</a><a href="#faq">FAQ</a><a href="/en/changelog">Changelog</a><a href="/" hreflang="de" lang="de">Deutsch</a></nav>
+    <nav id="nav" aria-label="Main navigation"><a href="#funktionen">Features</a><a href="#editor">Editor</a><a href="#gelaende">Terrain</a><a href="#ablauf">Workflow</a><a href="#faq">FAQ</a><a href="/en/changelog">Changelog</a><a href="/" hreflang="de" lang="de">Deutsch</a></nav>
     <a class="btn btn--main btn--sm" href="#download">Download</a>
   </div>
 </header>
@@ -48,12 +48,12 @@
           <a class="btn btn--main" href="https://github.com/LittleDarkiii/PDA-Studio/releases/latest/download/PDA-Studio-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download for Windows</a>
           <a class="btn" href="#funktionen">Features</a>
         </div>
-        <p class="note">v1.16.0 · Windows 64 bit · about 67 MB</p>
+        <p class="note">v1.17.0 · Windows 64 bit · about 67 MB</p>
       </div>
     </div>
     <ul class="why">
       <li><b>Read only</b> Your original map stays unchanged.</li>
-      <li><b>Runs on your PC</b> No account; internet only for real places and the update check.</li>
+      <li><b>Runs on your PC</b> No account; internet only for the update check.</li>
       <li><b>Fits the Editor</b> <code>overview.dds</code> and <code>dem.png</code> as output.</li>
     </ul>
     <figure class="stage">
@@ -76,13 +76,12 @@
 
 <section class="pad system" id="zusammenspiel">
   <div class="wrap">
-    <div class="head" data-reveal><div><p class="kicker">How it fits together</p><h2>Four ways in, one project.</h2></div><p>Everything works on the same map. Choose your entry on the left and see on the right what you can take with you at the end.</p></div>
+    <div class="head" data-reveal><div><p class="kicker">How it fits together</p><h2>Three ways in, one project.</h2></div><p>Everything works on the same map. Choose your entry on the left and see on the right what you can take with you at the end.</p></div>
     <div class="graph" data-reveal>
       <div class="col" role="group" aria-label="Entry">
         <h4>Entry</h4>
         <button type="button" data-out="dds png plan" aria-pressed="false"><b>Existing map</b><span>ZIP or folder, read only</span></button>
         <button type="button" data-out="dds png dem plan i3d" aria-pressed="true"><b>Map Creator</b><span>Landscape from a seed</span></button>
-        <button type="button" data-out="dds png dem plan i3d" aria-pressed="false"><b>Real World</b><span>Area of a real place</span></button>
         <button type="button" data-out="dds png dem plan i3d" aria-pressed="false"><b>Empty template</b><span>Terrain, the rest by hand</span></button>
       </div>
       <div class="wire" aria-hidden="true"></div>
@@ -188,22 +187,6 @@
   </div>
 </section>
 
-<section class="pad world" id="realworld">
-  <div class="wrap">
-    <div class="head" data-reveal><div><p class="kicker">Real World</p><h2>A real place as a starting point.</h2></div><p>Choose an area, load roads, buildings, nature and heights, and work with it like any other map. Whoever passes on the result must name the data sources.</p></div>
-    <div class="duo" data-reveal>
-      <a class="shot" href="/img/real-profil.jpg" target="_blank" rel="noopener"><img src="/img/real-profil.jpg" width="1400" height="870" alt="Real World: area near Tomerdingen with height profile, highest and lowest point. Map © OpenStreetMap contributors" loading="lazy" decoding="async"></a>
-      <a class="shot" href="/img/real-daten.jpg" target="_blank" rel="noopener"><img src="/img/real-daten.jpg" width="1400" height="870" alt="Real World: loaded layers and the details of a clicked road. Map © OpenStreetMap contributors" loading="lazy" decoding="async"></a>
-    </div>
-    <p class="credit">Map data in the pictures © OpenStreetMap contributors</p>
-    <div class="sources" data-reveal>
-      <div><h4>Position and ways <small>OpenStreetMap</small></h4><p>Roads, buildings and natural areas, can be shown or hidden.</p></div>
-      <div><h4>Heights <small>Copernicus GLO-30</small></h4><p>Overview model with a grid of about 30 m.</p></div>
-      <div><h4>Fine terrain <small>DGM1</small></h4><p>1 m data: automatic for Mecklenburg-Vorpommern, otherwise from your own GeoTIFF files.</p></div>
-    </div>
-  </div>
-</section>
-
 <section class="pad">
   <div class="wrap assets">
     <a class="shot" href="/img/en/assets.jpg" target="_blank" rel="noopener" data-reveal><img src="/img/en/assets.jpg" width="1400" height="870" alt="Preview of the 3D export: road network and forests, with lengths and counts below" loading="lazy" decoding="async"></a>
@@ -220,7 +203,7 @@
   <div class="wrap">
     <div class="head" data-reveal><div><p class="kicker">Workflow</p><h2>Four steps to GIANTS Editor.</h2></div><p>Every step can be repeated, the preview shows your changes.</p></div>
     <ol class="flow" data-reveal>
-      <li><h4>Start</h4><p>Open an existing map, generate a landscape, choose an empty template or a real place.</p></li>
+      <li><h4>Start</h4><p>Open an existing map, generate a landscape, or choose an empty template.</p></li>
       <li><h4>Design</h4><p>Adapt roads, fields, forests, water and yards, choose a style.</p></li>
       <li><h4>Check</h4><p>Look at the terrain, read the quality check and statistics.</p></li>
       <li><h4>Export</h4><p>Take the PDA picture, height map, plan and, if you want, 3D parts with you.</p></li>
@@ -237,7 +220,7 @@
 <section class="pad" id="faq" style="border-top:1px solid var(--line)">
   <div class="wrap faq">
     <div data-reveal><p class="kicker">FAQ</p><h2>Frequently asked questions.</h2></div>
-    <div data-reveal><details><summary>Do I get a finished, playable map?</summary><p>No. PDA Studio provides the foundation: PDA picture, height map, plan, scenery and, if you want, 3D parts. Ground textures, gameplay objects and working selling points you build in GIANTS Editor.</p></details><details><summary>Are my map files changed?</summary><p>No. An existing map (ZIP or folder) is only read. Everything you change lives in your project.</p></details><details><summary>Is the assistant an AI?</summary><p>No. It looks for known English or German keywords in your description, makes a suggestion and waits for your confirmation. It works without internet.</p></details><details><summary>Does the program need internet?</summary><p>Only the Real World Import and the update check go online. Everything else runs on your PC.</p></details><details><summary>What do I need for the 3D assets?</summary><p>An installed FS25, because the materials are read from it during export. 3D generation can be switched off and is not needed for the PDA map.</p></details><details><summary>Why does Windows warn when the setup file starts?</summary><p>The file is not signed. In the SmartScreen message click “More info” and then “Run anyway”.</p></details></div>
+    <div data-reveal><details><summary>Do I get a finished, playable map?</summary><p>No. PDA Studio provides the foundation: PDA picture, height map, plan, scenery and, if you want, 3D parts. Ground textures, gameplay objects and working selling points you build in GIANTS Editor.</p></details><details><summary>Are my map files changed?</summary><p>No. An existing map (ZIP or folder) is only read. Everything you change lives in your project.</p></details><details><summary>Is the assistant an AI?</summary><p>No. It looks for known English or German keywords in your description, makes a suggestion and waits for your confirmation. It works without internet.</p></details><details><summary>Does the program need internet?</summary><p>Only the update check goes online. Everything else runs on your PC.</p></details><details><summary>What do I need for the 3D assets?</summary><p>An installed FS25, because the materials are read from it during export. 3D generation can be switched off and is not needed for the PDA map.</p></details><details><summary>Why does Windows warn when the setup file starts?</summary><p>The file is not signed. In the SmartScreen message click “More info” and then “Run anyway”.</p></details></div>
   </div>
 </section>
 
@@ -253,12 +236,12 @@
       <div class="cta"><a class="btn btn--main" href="https://github.com/LittleDarkiii/PDA-Studio/releases/latest/download/PDA-Studio-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>PDA-Studio-Setup.exe</a><a class="btn" href="https://github.com/LittleDarkiii/PDA-Studio/releases" rel="noopener">Release page</a></div>
     </div>
     <div class="sheet" data-reveal><dl>
-      <div><dt>Version</dt><dd>1.16.0</dd></div>
+      <div><dt>Version</dt><dd>1.17.0</dd></div>
       <div><dt>System</dt><dd>Windows, 64 bit</dd></div>
       <div><dt>Size</dt><dd>about 67 MB</dd></div>
       <div><dt>Installation</dt><dd>no admin rights</dd></div>
       <div><dt>Source</dt><dd>GitHub Releases</dd></div>
-      <div class="sha"><dt>SHA-256 (1.16.0)</dt><dd>aee5fd3e41b0f5ff6edd579b7342bf12<wbr>c067b60787e1c736aeff17c7cd323032</dd></div>
+      <div class="sha"><dt>SHA-256 (1.17.0)</dt><dd>5f5d701b5833b5362400fc4556b096c9<wbr>1e9fc1fa651b5f724fe4ab70b6af7033</dd></div>
     </dl></div>
   </div>
 </section>

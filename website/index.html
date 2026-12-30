@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="site.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDA Studio","applicationCategory":"DesignApplication","operatingSystem":"Windows","softwareVersion":"1.16.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDA Studio","applicationCategory":"DesignApplication","operatingSystem":"Windows","softwareVersion":"1.17.0","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
@@ -27,7 +27,7 @@
   <div class="wrap">
     <a class="brand" href="/"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PDA Studio</a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
-    <nav id="nav" aria-label="Hauptnavigation"><a href="#funktionen">Funktionen</a><a href="#editor">Editor</a><a href="#gelaende">Gelände</a><a href="#realworld">Real World</a><a href="#ablauf">Ablauf</a><a href="#faq">FAQ</a><a href="/changelog">Changelog</a><a href="/en" hreflang="en" lang="en">English</a></nav>
+    <nav id="nav" aria-label="Hauptnavigation"><a href="#funktionen">Funktionen</a><a href="#editor">Editor</a><a href="#gelaende">Gelände</a><a href="#ablauf">Ablauf</a><a href="#faq">FAQ</a><a href="/changelog">Changelog</a><a href="/en" hreflang="en" lang="en">English</a></nav>
     <a class="btn btn--main btn--sm" href="#download">Download</a>
   </div>
 </header>
@@ -48,12 +48,12 @@
           <a class="btn btn--main" href="https://github.com/LittleDarkiii/PDA-Studio/releases/latest/download/PDA-Studio-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Für Windows laden</a>
           <a class="btn" href="#funktionen">Funktionen</a>
         </div>
-        <p class="note">v1.16.0 · Windows 64 Bit · rund 67 MB</p>
+        <p class="note">v1.17.0 · Windows 64 Bit · rund 67 MB</p>
       </div>
     </div>
     <ul class="why">
       <li><b>Liest nur</b> Deine Original-Map bleibt unverändert.</li>
-      <li><b>Läuft bei dir</b> Ohne Konto, Internet nur für echte Orte und die Update-Suche.</li>
+      <li><b>Läuft bei dir</b> Ohne Konto, Internet nur für die Update-Suche.</li>
       <li><b>Passt zum Editor</b> <code>overview.dds</code> und <code>dem.png</code> als Ausgabe.</li>
     </ul>
     <figure class="stage">
@@ -76,13 +76,12 @@
 
 <section class="pad system" id="zusammenspiel">
   <div class="wrap">
-    <div class="head" data-reveal><div><p class="kicker">Zusammenspiel</p><h2>Vier Wege hinein, ein Projekt.</h2></div><p>Alles arbeitet auf derselben Karte. Wähle links deinen Einstieg und sieh rechts, was du am Ende mitnehmen kannst.</p></div>
+    <div class="head" data-reveal><div><p class="kicker">Zusammenspiel</p><h2>Drei Wege hinein, ein Projekt.</h2></div><p>Alles arbeitet auf derselben Karte. Wähle links deinen Einstieg und sieh rechts, was du am Ende mitnehmen kannst.</p></div>
     <div class="graph" data-reveal>
       <div class="col" role="group" aria-label="Einstieg">
         <h4>Einstieg</h4>
         <button type="button" data-out="dds png plan" aria-pressed="false"><b>Vorhandene Map</b><span>ZIP oder Ordner, nur lesen</span></button>
         <button type="button" data-out="dds png dem plan i3d" aria-pressed="true"><b>Map Creator</b><span>Landschaft aus einem Seed</span></button>
-        <button type="button" data-out="dds png dem plan i3d" aria-pressed="false"><b>Real World</b><span>Ausschnitt eines echten Orts</span></button>
         <button type="button" data-out="dds png dem plan i3d" aria-pressed="false"><b>Leere Vorlage</b><span>Gelände, der Rest von Hand</span></button>
       </div>
       <div class="wire" aria-hidden="true"></div>
@@ -188,22 +187,6 @@
   </div>
 </section>
 
-<section class="pad world" id="realworld">
-  <div class="wrap">
-    <div class="head" data-reveal><div><p class="kicker">Real World</p><h2>Einen echten Ort als Ausgangspunkt.</h2></div><p>Wähle einen Ausschnitt, lade Straßen, Gebäude, Natur und Höhen und arbeite damit wie mit jeder anderen Karte. Wer das Ergebnis weitergibt, muss die Datenquellen nennen.</p></div>
-    <div class="duo" data-reveal>
-      <a class="shot" href="img/real-profil.jpg" target="_blank" rel="noopener"><img src="img/real-profil.jpg" width="1400" height="870" alt="Real World: Ausschnitt bei Tomerdingen mit Höhenprofil, höchster und tiefster Stelle. Karte © OpenStreetMap-Mitwirkende" loading="lazy" decoding="async"></a>
-      <a class="shot" href="img/real-daten.jpg" target="_blank" rel="noopener"><img src="img/real-daten.jpg" width="1400" height="870" alt="Real World: geladene Ebenen und die Angaben zu einer angeklickten Straße. Karte © OpenStreetMap-Mitwirkende" loading="lazy" decoding="async"></a>
-    </div>
-    <p class="credit">Kartendaten in den Bildern © OpenStreetMap-Mitwirkende</p>
-    <div class="sources" data-reveal>
-      <div><h4>Lage und Wege <small>OpenStreetMap</small></h4><p>Straßen, Gebäude und Naturflächen, ein- und ausblendbar.</p></div>
-      <div><h4>Höhen <small>Copernicus GLO-30</small></h4><p>Übersichtsmodell mit etwa 30 m Raster.</p></div>
-      <div><h4>Feines Gelände <small>DGM1</small></h4><p>1-m-Daten: für Mecklenburg-Vorpommern automatisch, sonst aus eigenen GeoTIFF-Dateien.</p></div>
-    </div>
-  </div>
-</section>
-
 <section class="pad">
   <div class="wrap assets">
     <a class="shot" href="img/assets.jpg" target="_blank" rel="noopener" data-reveal><img src="img/assets.jpg" width="1400" height="870" alt="Vorschau des 3D-Exports: Straßennetz und Wälder, darunter Längen und Stückzahlen" loading="lazy" decoding="async"></a>
@@ -220,7 +203,7 @@
   <div class="wrap">
     <div class="head" data-reveal><div><p class="kicker">Ablauf</p><h2>Vier Schritte bis zum GIANTS Editor.</h2></div><p>Jeder Schritt lässt sich wiederholen, die Vorschau zeigt deine Änderungen.</p></div>
     <ol class="flow" data-reveal>
-      <li><h4>Beginnen</h4><p>Vorhandene Map öffnen, Landschaft erzeugen, leere Vorlage oder echten Ort wählen.</p></li>
+      <li><h4>Beginnen</h4><p>Vorhandene Map öffnen, Landschaft erzeugen oder leere Vorlage wählen.</p></li>
       <li><h4>Gestalten</h4><p>Straßen, Felder, Wälder, Gewässer und Plätze anpassen, Stil wählen.</p></li>
       <li><h4>Prüfen</h4><p>Gelände ansehen, Qualitätsprüfung und Statistik lesen.</p></li>
       <li><h4>Exportieren</h4><p>PDA-Bild, Höhenmodell, Plan und auf Wunsch 3D-Teile mitnehmen.</p></li>
@@ -237,7 +220,7 @@
 <section class="pad" id="faq" style="border-top:1px solid var(--line)">
   <div class="wrap faq">
     <div data-reveal><p class="kicker">FAQ</p><h2>Häufige Fragen.</h2></div>
-    <div data-reveal><details><summary>Bekomme ich eine fertige, spielbare Map?</summary><p>Nein. PDA Studio liefert die Grundlage: PDA-Bild, Höhenmodell, Plan, Kulisse und auf Wunsch 3D-Teile. Bodentexturen, Gameplay-Objekte und funktionierende Verkaufsstellen baust du im GIANTS Editor.</p></details><details><summary>Werden meine Map-Dateien verändert?</summary><p>Nein. Eine vorhandene Map (ZIP oder Ordner) wird nur gelesen. Alles, was du änderst, liegt in deinem Projekt.</p></details><details><summary>Ist der Assistent eine KI?</summary><p>Nein. Er sucht in deiner Beschreibung nach bekannten deutschen oder englischen Stichwörtern (je nach Programmsprache), macht einen Vorschlag und wartet auf deine Bestätigung. Er läuft ohne Internet.</p></details><details><summary>Braucht das Programm Internet?</summary><p>Nur der Real-World-Import und die Update-Suche gehen ins Netz. Alles andere läuft auf deinem PC.</p></details><details><summary>Was brauche ich für die 3D-Assets?</summary><p>Ein installiertes LS25, weil die Materialien beim Export daraus gelesen werden. Die 3D-Erzeugung ist abschaltbar und für die PDA-Karte nicht nötig.</p></details><details><summary>Warum warnt Windows beim Start der Setup-Datei?</summary><p>Die Datei ist nicht signiert. In der SmartScreen-Meldung auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.</p></details></div>
+    <div data-reveal><details><summary>Bekomme ich eine fertige, spielbare Map?</summary><p>Nein. PDA Studio liefert die Grundlage: PDA-Bild, Höhenmodell, Plan, Kulisse und auf Wunsch 3D-Teile. Bodentexturen, Gameplay-Objekte und funktionierende Verkaufsstellen baust du im GIANTS Editor.</p></details><details><summary>Werden meine Map-Dateien verändert?</summary><p>Nein. Eine vorhandene Map (ZIP oder Ordner) wird nur gelesen. Alles, was du änderst, liegt in deinem Projekt.</p></details><details><summary>Ist der Assistent eine KI?</summary><p>Nein. Er sucht in deiner Beschreibung nach bekannten deutschen oder englischen Stichwörtern (je nach Programmsprache), macht einen Vorschlag und wartet auf deine Bestätigung. Er läuft ohne Internet.</p></details><details><summary>Braucht das Programm Internet?</summary><p>Nur die Update-Suche geht ins Netz. Alles andere läuft auf deinem PC.</p></details><details><summary>Was brauche ich für die 3D-Assets?</summary><p>Ein installiertes LS25, weil die Materialien beim Export daraus gelesen werden. Die 3D-Erzeugung ist abschaltbar und für die PDA-Karte nicht nötig.</p></details><details><summary>Warum warnt Windows beim Start der Setup-Datei?</summary><p>Die Datei ist nicht signiert. In der SmartScreen-Meldung auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.</p></details></div>
   </div>
 </section>
 
@@ -253,12 +236,12 @@
       <div class="cta"><a class="btn btn--main" href="https://github.com/LittleDarkiii/PDA-Studio/releases/latest/download/PDA-Studio-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>PDA-Studio-Setup.exe</a><a class="btn" href="https://github.com/LittleDarkiii/PDA-Studio/releases" rel="noopener">Release-Seite</a></div>
     </div>
     <div class="sheet" data-reveal><dl>
-      <div><dt>Version</dt><dd>1.16.0</dd></div>
+      <div><dt>Version</dt><dd>1.17.0</dd></div>
       <div><dt>System</dt><dd>Windows, 64 Bit</dd></div>
       <div><dt>Größe</dt><dd>rund 67 MB</dd></div>
       <div><dt>Installation</dt><dd>ohne Admin-Rechte</dd></div>
       <div><dt>Quelle</dt><dd>GitHub Releases</dd></div>
-      <div class="sha"><dt>SHA-256 (1.16.0)</dt><dd>aee5fd3e41b0f5ff6edd579b7342bf12<wbr>c067b60787e1c736aeff17c7cd323032</dd></div>
+      <div class="sha"><dt>SHA-256 (1.17.0)</dt><dd>5f5d701b5833b5362400fc4556b096c9<wbr>1e9fc1fa651b5f724fe4ab70b6af7033</dd></div>
     </dl></div>
   </div>
 </section>

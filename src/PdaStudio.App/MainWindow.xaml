@@ -1198,7 +1198,8 @@
             </TabItem>
 
             <!-- ============ settings ============ -->
-            <TabItem x:Name="PageRealWorld" Uid="" Header="{app:T 'Real World'}" Tag="{StaticResource I.Globe}" ToolTip="{app:T 'Real World Import'}" AutomationProperties.Name="{app:T 'Real World'}" Style="{StaticResource NavItem}">
+            <!-- switched off for now: remove Visibility to bring the tab back -->
+            <TabItem x:Name="PageRealWorld" Visibility="Collapsed" Uid="" Header="{app:T 'Real World'}" Tag="{StaticResource I.Globe}" ToolTip="{app:T 'Real World Import'}" AutomationProperties.Name="{app:T 'Real World'}" Style="{StaticResource NavItem}">
                 <Grid Margin="32,24,32,16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="340"/>

@@ -260,7 +260,10 @@ public partial class MainWindow
             remove.Click += (_, _) => { _collection.Buildings.Remove(building); _collection.Save(_home); ShowCollection(); };
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
-            var take = new Button { Content = building.Name, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0), ToolTip = L.T("Zum Bearbeiten laden") };
+            var label = new StackPanel();
+            label.Children.Add(new TextBlock { Text = building.Name, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            label.Children.Add(new TextBlock { Style = (Style)FindResource("Hint"), FontSize = 11, TextAlignment = TextAlignment.Center, Text = BuildMenuPlace(building.Use) });
+            var take = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0), ToolTip = L.T("Zum Bearbeiten laden") };
             take.Click += (_, _) =>
             {
                 KeepEntry();
@@ -270,6 +273,7 @@ public partial class MainWindow
                 BuildHallControls(); DrawHall();
                 ShowCollectButton();
             };
+            System.Windows.Automation.AutomationProperties.SetName(take, $"{building.Name}, {BuildMenuPlace(building.Use)}");
             row.Children.Add(take);
             CollectionList.Children.Add(row);
         }
@@ -278,6 +282,16 @@ public partial class MainWindow
         SaveCollectionButton.Content = L.F($"Sammel-Mod speichern ({_collection.Buildings.Count}) …");
         ShowCollectButton();
     }
+
+    /// <summary>Where the game lists a building of this kind: stables stand with the animals, not with the sheds.</summary>
+    private static string BuildMenuPlace(HallUse use) => use switch
+    {
+        HallUse.Chickens => L.T("Baumenü: Tiere → Hühner"),
+        HallUse.Sheep => L.T("Baumenü: Tiere → Schafe"),
+        HallUse.Pigs => L.T("Baumenü: Tiere → Schweine"),
+        HallUse.Cows => L.T("Baumenü: Tiere → Kühe"),
+        _ => L.T("Baumenü: Gebäude → Hallen"),
+    };
 
     /// <summary>Puts the building at hand into the collection; one of the same name is replaced.</summary>
     private void OnCollectHall(object sender, RoutedEventArgs e)

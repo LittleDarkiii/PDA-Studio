@@ -292,17 +292,7 @@ public static partial class HallMod
             }
             if (n.Mesh is { } mesh)
             {
-                shape++;
-                var min = mesh.Vertices.Aggregate(new Vector3(float.MaxValue), (a, v) => Vector3.Min(a, v.P));
-                var max = mesh.Vertices.Aggregate(new Vector3(float.MinValue), (a, v) => Vector3.Max(a, v.P));
-                var centre = (min + max) / 2;
-                shapes.Append(c, $"    <IndexedTriangleSet name=\"{n.Name}\" shapeId=\"{shape}\" {(n.Look.Contains("collisionFilterGroup") || n.Name == "navigationMeshShape" ? "meshUsage=\"256\" " : "")}bvCenter=\"{V(centre)}\" bvRadius=\"{N(Vector3.Distance(centre, max))}\">\n");
-                shapes.Append(c, $"      <Vertices count=\"{mesh.Vertices.Count}\" normal=\"true\" uv0=\"true\" tangent=\"true\">\n");
-                foreach (var v in mesh.Vertices)
-                    shapes.Append($"        <v p=\"{V(v.P)}\" n=\"{V(v.Normal)}\" t0=\"{N(v.Uv.X)} {N(v.Uv.Y)}\"/>\n");
-                shapes.Append(c, $"      </Vertices>\n      <Triangles count=\"{mesh.Indices.Count / 3}\">\n");
-                for (int i = 0; i < mesh.Indices.Count; i += 3) shapes.Append(c, $"        <t vi=\"{mesh.Indices[i]} {mesh.Indices[i + 1]} {mesh.Indices[i + 2]}\"/>\n");
-                shapes.Append(c, $"      </Triangles>\n      <Subsets count=\"1\">\n        <Subset firstVertex=\"0\" numVertices=\"{mesh.Vertices.Count}\" firstIndex=\"0\" numIndices=\"{mesh.Indices.Count}\"/>\n      </Subsets>\n    </IndexedTriangleSet>\n");
+                AppendShape(shapes, n.Name, ++shape, mesh, n.Look.Contains("collisionFilterGroup") || n.Name == "navigationMeshShape");
                 scene.Append(c, $"{indent}<Shape name=\"{n.Name}\" shapeId=\"{shape}\" nodeId=\"{++node}\"{at} {n.Look} materialIds=\"{n.Material}\"/>\n");
                 return;
             }
@@ -348,6 +338,24 @@ public static partial class HallMod
         text.Append("    <Material name=\"collision_mat\" materialId=\"3\" diffuseColor=\"0.5 0.5 0.5 1\"/>\n");
         text.Append("  </Materials>\n  <Shapes>\n").Append(shapes).Append("  </Shapes>\n  <Scene>\n").Append(scene).Append("  </Scene>\n</i3D>\n");
         return text.ToString();
+    }
+
+    /// <summary>A shape's triangles; <paramref name="cooked"/> for those the game has to read, as collision.</summary>
+    private static void AppendShape(StringBuilder shapes, string name, int id, HallMesh mesh, bool cooked)
+    {
+        var c = CultureInfo.InvariantCulture;
+        string N(float v) => v.ToString("0.#####", c);
+        string V(Vector3 v) => $"{N(v.X)} {N(v.Y)} {N(v.Z)}";
+        var min = mesh.Vertices.Aggregate(new Vector3(float.MaxValue), (a, v) => Vector3.Min(a, v.P));
+        var max = mesh.Vertices.Aggregate(new Vector3(float.MinValue), (a, v) => Vector3.Max(a, v.P));
+        var centre = (min + max) / 2;
+        shapes.Append(c, $"    <IndexedTriangleSet name=\"{name}\" shapeId=\"{id}\" {(cooked ? "meshUsage=\"256\" " : "")}bvCenter=\"{V(centre)}\" bvRadius=\"{N(Vector3.Distance(centre, max))}\">\n");
+        shapes.Append(c, $"      <Vertices count=\"{mesh.Vertices.Count}\" normal=\"true\" uv0=\"true\" tangent=\"true\">\n");
+        foreach (var v in mesh.Vertices)
+            shapes.Append($"        <v p=\"{V(v.P)}\" n=\"{V(v.Normal)}\" t0=\"{N(v.Uv.X)} {N(v.Uv.Y)}\"/>\n");
+        shapes.Append(c, $"      </Vertices>\n      <Triangles count=\"{mesh.Indices.Count / 3}\">\n");
+        for (int i = 0; i < mesh.Indices.Count; i += 3) shapes.Append(c, $"        <t vi=\"{mesh.Indices[i]} {mesh.Indices[i + 1]} {mesh.Indices[i + 2]}\"/>\n");
+        shapes.Append(c, $"      </Triangles>\n      <Subsets count=\"1\">\n        <Subset firstVertex=\"0\" numVertices=\"{mesh.Vertices.Count}\" firstIndex=\"0\" numIndices=\"{mesh.Indices.Count}\"/>\n      </Subsets>\n    </IndexedTriangleSet>\n");
     }
 
     // ---------------------------------------------------------------- xml

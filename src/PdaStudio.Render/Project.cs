@@ -36,6 +36,7 @@ public sealed record ProjectData
     public bool AssetSidewalks { get; set; } = true;
     public bool SidewalksAtHouses { get; set; }
     public bool AssetHouses { get; set; } = true;
+    public bool DecoHouses { get; set; } = true;
     public string? AssetFolder { get; set; }
     /// <summary>The i3d of a map made elsewhere whose ground the network is laid onto; null for our own ground.</summary>
     public string? FitMap { get; set; }

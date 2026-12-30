@@ -490,6 +490,9 @@ public sealed class Session
         return target;
     }
 
+    /// <summary>The user's own decorative houses, set by the program before an export.</summary>
+    public IReadOnlyList<HallSpec> HouseDesigns { get; set; } = [];
+
     private List<AssetKind> AssetKinds()
     {
         var kinds = new List<AssetKind>();
@@ -525,7 +528,7 @@ public sealed class Session
     {
         if (ProjectPath is null || Model?.Terrain is not { } terrain) return null;
         if (Project.Generated)
-            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) { Trees = plan.Trees, Villages = plan.Villages, Houses = plan.Houses, LampsAtHouses = plan.Settings.RealPlace is not null, SidewalksAtHouses = Project.SidewalksAtHouses } : null;
+            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) { Trees = plan.Trees, Villages = plan.Villages, Houses = plan.Houses, LampsAtHouses = plan.Settings.RealPlace is not null, SidewalksAtHouses = Project.SidewalksAtHouses, Designs = Project.DecoHouses ? HouseDesigns : null } : null;
         var drawn = Roads().Select(r => new Road(r.Kind, r.Line) { CustomWidth = r.Width }).ToList();
         return drawn.Count > 0 ? new I3dAssets.Network(drawn, [], terrain) : null;
     }

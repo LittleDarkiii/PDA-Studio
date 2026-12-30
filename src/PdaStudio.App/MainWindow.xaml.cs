@@ -299,6 +299,7 @@ public partial class MainWindow : Window
         (p.AssetTrees, p.AssetLamps, p.AssetShrines) = (AssetTrees.IsChecked == true, AssetLamps.IsChecked == true, AssetShrines.IsChecked == true);
         (p.AssetSidewalks, p.AssetHouses) = (AssetSidewalks.IsChecked == true, AssetHouses.IsChecked == true);
         p.SidewalksAtHouses = SidewalksAtHouses.IsChecked == true;
+        p.DecoHouses = DecoHouses.IsChecked == true;
         _session.Save();
         ShowAssets();
     }
@@ -314,6 +315,7 @@ public partial class MainWindow : Window
         (AssetTrees.IsChecked, AssetLamps.IsChecked, AssetShrines.IsChecked) = (p.AssetTrees, p.AssetLamps, p.AssetShrines);
         (AssetSidewalks.IsChecked, AssetHouses.IsChecked) = (p.AssetSidewalks, p.AssetHouses);
         SidewalksAtHouses.IsChecked = p.SidewalksAtHouses;
+        DecoHouses.IsChecked = p.DecoHouses;
         AssetSettings.Visibility = p.Assets3D ? Visibility.Visible : Visibility.Collapsed;
         // offered only with the Real World tab, which is switched off; a project that has it set can still undo it
         FitPanel.Visibility = p.Generated && p.FitMap is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -368,6 +370,7 @@ public partial class MainWindow : Window
         if (_busy || _session.ProjectPath is null) return;
         try
         {
+            _session.HouseDesigns = HallCollection.Load(_home).Buildings;
             I3dAssets.Prepared? prepared = null;
             await Run(L.T("3D-Assets werden gebaut …"), async () => prepared = await Task.Run(() => _session.PrepareAssets(net, only)));
             if (prepared is null) return;          // failed: Run has said why

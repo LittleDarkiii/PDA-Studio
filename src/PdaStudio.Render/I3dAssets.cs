@@ -36,6 +36,8 @@ public static class I3dAssets
         public bool LampsAtHouses { get; init; }
         /// <summary>Pavements also where houses stand beside a street and the map data names none.</summary>
         public bool SidewalksAtHouses { get; init; }
+        /// <summary>Decorative houses in place of the placeholders: the user's own designs, the standard ones beside them. Null for placeholders.</summary>
+        public IReadOnlyList<HallSpec>? Designs { get; init; }
     }
 
     public static string FileName(AssetKind kind, bool network = false) => (kind, network) switch
@@ -161,6 +163,14 @@ public static class I3dAssets
             else if (kind == AssetKind.Houses)
             {
                 if (network!.Houses.Count == 0) { notes.Add(L.T("Keine Häuser zu setzen.")); continue; }
+                if (network.Designs is { } designs)
+                {
+                    var town = HallMod.Village(network.Houses, network.Roads, network.Terrain, designs);
+                    files.AddRange(town.Textures.Select(t => (Path.Combine(folder, "textures", t.Name), t.Content)));
+                    files.Add((Path.Combine(folder, FileName(kind, true)), town.I3d));
+                    notes.Add(L.F($"Häuser: {town.Own} aus deiner Sammlung, {town.Standard} aus der Standardauswahl, {town.Plain} Platzhalter"));
+                    continue;
+                }
                 files.Add((Path.Combine(folder, "textures", HouseModels.Texture), HouseModels.Colours()));
                 materials.Add(PlainMaterial("haus", "textures/" + HouseModels.Texture));
                 parts = [.. HouseModels.Build(network.Houses, network.Terrain).Select((h, i) => Part3D($"haus_{i + 1}", h.Vertices, h.Indices, 1))];

@@ -1299,3 +1299,16 @@ Ziegel	Brick
 Preis im Spiel: {0:N0} €. Im Baumenü unter Gebäude → Bauernhäuser.	Price in game: €{0:N0}. In the build menu under Buildings → Farmhouses.
 Baumenü: Gebäude → Bauernhäuser	Build menu: Buildings → Farmhouses
 Mein Haus	My house
+Haustyp	House type
+Dekohaus (geschlossen)	Decorative house (closed)
+Begehbares Haus	House to walk into
+Sockelfarbe	Plinth colour
+Cremeweiß	Cream
+Sonnengelb	Sun yellow
+Apricot	Apricot
+Salbeigrün	Sage green
+Hellblau	Light blue
+Rotbraun	Red brown
+Schiefer	Slate
+Preis im Spiel: {0:N0} €. Im Baumenü unter Dekoration.	Price in game: €{0:N0}. In the build menu under Decoration.
+Baumenü: Dekoration	Build menu: Decoration

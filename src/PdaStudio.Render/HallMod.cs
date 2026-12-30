@@ -204,9 +204,10 @@ public static partial class HallMod
             outsideLow.Add(new Node($"wallLow{i + 1}", before) { Light = Point(12) });
             outsideHigh.Add(new Node($"wallHigh{i + 1}", before) { Tilt = -45, Turn = turn + 180, Light = Spot(20) });
         }
-        lights.Add(insideLow, insideHigh);
+        if (model.CeilingLamps.Count > 0) lights.Add(insideLow, insideHigh);
         if (model.WallLamps.Count > 0) lights.Add(outsideLow, outsideHigh);
         var sw = model.Switch;
+        if (model.CeilingLamps.Count == 0) return lights;       // nothing inside to switch
         return lights.Add(new Node("lightSwitch", sw) { Turn = 180 },
             new Node("lightTrigger", new(sw.X, 0, sw.Z - 0.8f)) { Mesh = Boxed(new(new(-0.7f, 0, -0.7f), new(0.7f, 2, 0.7f))), Material = 3, Look = Trigger("0x100000") });
     }
@@ -242,6 +243,8 @@ public static partial class HallMod
                 new Node("lining") { Mesh = model.Inside, Material = 4, Look = Shadows })
                 .Add(!spec.House ? [] : [new Node("facade") { Mesh = model.Facade, Material = 8, Look = Shadows },
                     new Node("tiles") { Mesh = model.Tiles, Material = 9, Look = Shadows }, new Node("wood") { Mesh = model.Wood, Material = 10, Look = Shadows }])
+                .Add(model.Rooms.Indices.Count == 0 ? [] : [new Node("rooms") { Mesh = model.Rooms, Material = 11, Look = "receiveShadows=\"true\" clipDistance=\"600\"" },
+                    new Node("curtains") { Mesh = model.Curtains, Material = 12, Look = "receiveShadows=\"true\" clipDistance=\"600\"" }])
                 .Add(model.Glass.Indices.Count == 0 ? [] : [new Node("glass") { Mesh = model.Glass, Material = 7, Look = "receiveShadows=\"true\" clipDistance=\"600\"" }])
                 .Add(model.Marking.Indices.Count == 0 ? [] : [new Node("marking") { Mesh = model.Marking, Material = 5, Look = "receiveShadows=\"true\"" }]),
             new Node("collisions").Add(
@@ -315,6 +318,9 @@ public static partial class HallMod
         };
         if (spec.House)
             files = [.. files, (11, $"textures/facade{suffix}_diffuse.dds", true), (12, $"textures/tiles{suffix}_diffuse.dds", true), (13, "textures/wood_diffuse.dds", true)];
+        if (spec.Closed)
+            files = [.. files, (14, "$data/maps/mapEU/textures/windowsRoomInteriorsDay_diffuse.png", false),
+                (15, "$data/maps/textures/shared/windowsCurtains01_diffuse.png", false)];
         var text = new StringBuilder();
         text.Append("<?xml version=\"1.0\" encoding=\"iso-8859-1\"?>\n");
         text.Append("<i3D name=\"hall\" version=\"1.6\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"http://i3d.giants.ch/schema/i3d-1.6.xsd\">\n");
@@ -329,6 +335,11 @@ public static partial class HallMod
         if (spec.House)
             foreach (var (id, name, diffuse) in new[] { (8, "facade_mat", 11), (9, "tiles_mat", 12), (10, "wood_mat", 13) })
                 text.Append(c, $"    <Material name=\"{name}\" materialId=\"{id}\">\n      <Texture fileId=\"{diffuse}\"/>\n      <Normalmap fileId=\"2\"/>\n      <Glossmap fileId=\"3\"/>\n    </Material>\n");
+        if (spec.Closed)
+        {
+            text.Append("    <Material name=\"room_mat\" materialId=\"11\">\n      <Texture fileId=\"14\"/>\n      <Normalmap fileId=\"2\"/>\n      <Glossmap fileId=\"3\"/>\n    </Material>\n");
+            text.Append("    <Material name=\"curtain_mat\" materialId=\"12\" alphaBlending=\"true\">\n      <Texture fileId=\"15\"/>\n      <Normalmap fileId=\"2\"/>\n      <Glossmap fileId=\"3\"/>\n    </Material>\n");
+        }
         text.Append("    <Material name=\"collision_mat\" materialId=\"3\" diffuseColor=\"0.5 0.5 0.5 1\"/>\n");
         text.Append("  </Materials>\n  <Shapes>\n").Append(shapes).Append("  </Shapes>\n  <Scene>\n").Append(scene).Append("  </Scene>\n</i3D>\n");
         return text.ToString();
@@ -347,6 +358,8 @@ public static partial class HallMod
                 $"{name}: {buildings.Count} buildings: {list}. Made with PDA Studio.")
             : one.Stable ? Both("description", $"{one.Name}: Halle mit Stall, {Size(one)}. Erstellt mit PDA Studio. Im Baumenü unter Tiere.",
                 $"{one.Name}: shed with stable, {Size(one)}. Made with PDA Studio. In the build menu under Animals.")
+            : one.Closed ? Both("description", $"{one.Name}: Dekohaus, {Size(one)}. Erstellt mit PDA Studio. Im Baumenü unter Dekoration.",
+                $"{one.Name}: decorative house, {Size(one)}. Made with PDA Studio. In the build menu under Decoration.")
             : one.House ? Both("description", $"{one.Name}: Wohnhaus, {Size(one)}. Erstellt mit PDA Studio. Im Baumenü unter Gebäude.",
                 $"{one.Name}: house, {Size(one)}. Made with PDA Studio. In the build menu under Buildings.")
             : Both("description", $"{one.Name}: Halle, {Size(one)}. Erstellt mit PDA Studio. Im Baumenü unter Gebäude, Hallen.",
@@ -389,8 +402,9 @@ public static partial class HallMod
                 E("rotation", 0),
                 E("brand", "NONE"),
                 E("species", "PLACEABLE"),
-                E("category", coop ? "animalpens" : spec.House ? "farmhouses" : "sheds"),
+                E("category", coop ? "animalpens" : spec.Closed ? "decoration" : spec.House ? "farmhouses" : "sheds"),
                 coop ? E("brush", E("type", "husbandry"), E("category", "animals"), E("tab", sheep ? "sheeps" : pigs ? "pigs" : cows ? "cows" : "chickens"))
+                    : spec.Closed ? E("brush", E("type", "placeable"), E("category", "decoration"), E("tab", "uncategorized"))
                     : E("brush", E("type", "placeable"), E("category", "buildings"), E("tab", spec.House ? "farmhouses" : "sheds")),
                 E("canBeSold", "true"),
                 E("showInStore", "true")),
@@ -404,7 +418,7 @@ public static partial class HallMod
             E("indoorAreas", Area("indoorArea", "indoorArea"), coop ? Area("indoorArea", "stableArea") : null!),
             E("tipOcclusionUpdateAreas", Span("tipOcclusionUpdateArea", "tipOcclusionUpdateArea")),
             E("ai", E("updateAreas", Span("updateArea", "tipOcclusionUpdateArea"))),
-            E("dynamicallyLoadedParts", E("dynamicallyLoadedPart", A("node", "0"), A("linkNode", "lightSwitch"),
+            model.CeilingLamps.Count == 0 ? null! : E("dynamicallyLoadedParts", E("dynamicallyLoadedPart", A("node", "0"), A("linkNode", "lightSwitch"),
                 A("filename", "$data/shared/assets/lights/rudolfHormann/powerSwitch.i3d")),
                 // the fill tower of the game's slurry buying station, once for the milk and once for the slurry
                 !cows ? null! : new[] { "milkPipe", "liquidManurePipe" }.Select(link => E("dynamicallyLoadedPart", A("node", "0|0|1|5"), A("linkNode", link),
@@ -423,16 +437,18 @@ public static partial class HallMod
         const string folder = "$data/shared/assets/lights/lizard/buildings/";
         XElement Shared(string file, string node, int group) =>
             new("sharedLight", new XAttribute("filename", folder + file), new XAttribute("linkNode", node), new XAttribute("groupIndex", group));
+        bool inside = model.CeilingLamps.Count > 0;
+        int outside = inside ? 2 : 1;
         IEnumerable<XElement> Real(string quality)
         {
-            yield return new("light", new XAttribute("node", "inside" + quality), new XAttribute("groupIndex", 1));
-            if (model.WallLamps.Count > 0) yield return new("light", new XAttribute("node", "outside" + quality), new XAttribute("groupIndex", 2));
+            if (inside) yield return new("light", new XAttribute("node", "inside" + quality), new XAttribute("groupIndex", 1));
+            if (model.WallLamps.Count > 0) yield return new("light", new XAttribute("node", "outside" + quality), new XAttribute("groupIndex", outside));
         }
         return new XElement("lights",
             model.CeilingLamps.Select((_, i) => Shared("garageCeilingLamp.xml", $"ceilingLamp{i + 1}", 1)),
-            model.WallLamps.Select((_, i) => Shared("industrialLight04.xml", $"wallLamp{i + 1}", 2)),
+            model.WallLamps.Select((_, i) => Shared("industrialLight04.xml", $"wallLamp{i + 1}", outside)),
             new XElement("realLights", new XElement("low", Real("Low")), new XElement("high", Real("High"))),
-            new XElement("group", new XAttribute("name", "$l10n_action_placeableLightShed"), new XAttribute("triggerNode", "lightTrigger"),
+            !inside ? null : new XElement("group", new XAttribute("name", "$l10n_action_placeableLightShed"), new XAttribute("triggerNode", "lightTrigger"),
                 new XElement("sounds", new XElement("toggle", new XAttribute("template", "lizardFloodLight"), new XAttribute("innerRadius", "20"),
                     new XAttribute("outerRadius", "50"), new XAttribute("volumeScale", "0.2")))),
             model.WallLamps.Count > 0 ? new XElement("group", new XAttribute("weatherRequiredFlags", "NIGHT")) : null);
@@ -466,7 +482,8 @@ public static partial class HallMod
     // ---------------------------------------------------------------- pictures
 
     private static uint[] Colours(HallSpec spec) =>
-        [0xFF000000 | (uint)spec.WallColour, 0xFF000000 | (uint)spec.RoofColour, 0xFF000000 | (uint)spec.TrimColour, 0xFF3A3F44];
+        // a house's walls have their own texture, so the first stripe is free for its plinth
+        [0xFF000000 | (uint)(spec.House ? spec.PlinthColour : spec.WallColour), 0xFF000000 | (uint)spec.RoofColour, 0xFF000000 | (uint)spec.TrimColour, 0xFF3A3F44];
 
     /// <summary>
     /// Painted sheet metal, one upright stripe per colour. Down the picture run four metres along the surface, so it
@@ -633,7 +650,7 @@ public static partial class HallMod
         return all;
     }
 
-    /// <summary>The hall seen from a corner above, drawn face by face from the back to the front.</summary>
+    /// <summary>The hall seen from a corner above, each point of it from the face nearest to the eye.</summary>
     public static SKBitmap Picture(HallModel model, int size)
     {
         var eye = Vector3.Normalize(new Vector3(0.75f, 0.55f, 1));
@@ -641,7 +658,7 @@ public static partial class HallMod
         var up = Vector3.Cross(right, -eye);
         var light = Vector3.Normalize(new Vector3(0.3f, 1, 0.6f));
         var colours = Colours(model.Spec);
-        var faces = new List<(bool Floor, float Depth, Vector2[] Points, SKColor Colour)>();
+        var faces = new List<(float[] Depths, Vector2[] Points, SKColor Colour)>();
         // the gates and doors as they are when closed
         var closed = new HallMesh();
         foreach (var mover in model.Movers)
@@ -652,17 +669,15 @@ public static partial class HallMod
                     closed.Indices.Add(closed.Vertices.Count);
                     closed.Vertices.Add((mover.World(leaf, p, false), uv, HallModel.Turned(normal, mover.Turn)));
                 }
-        foreach (var (mesh, fixedColour) in new (HallMesh, uint?)[] { (model.Concrete, 0xFF9A9994), (model.Inside, 0xFF000000 | (uint)model.Spec.InsideColour), (model.Marking, MarkingColour), (model.Glass, 0xFF4A5C6E), (model.Facade, 0xFF000000 | (uint)model.Spec.WallColour), (model.Tiles, 0xFF000000 | (uint)model.Spec.RoofColour), (model.Paint, null), (closed, null) })
+        foreach (var (mesh, fixedColour) in new (HallMesh, uint?)[] { (model.Concrete, 0xFF9A9994), (model.Inside, 0xFF000000 | (uint)model.Spec.InsideColour), (model.Marking, MarkingColour), (model.Rooms, 0xFF5A5048), (model.Curtains, 0xFFC4BAA6), (model.Spec.Closed ? new HallMesh() : model.Glass, 0xFF4A5C6E), (model.Spec.Closed ? model.Wood : new HallMesh(), 0xFF7A5636), (model.Facade, 0xFF000000 | (uint)model.Spec.WallColour), (model.Tiles, 0xFF000000 | (uint)model.Spec.RoofColour), (model.Paint, null), (closed, null) })
             for (int i = 0; i < mesh.Indices.Count; i += 3)
             {
                 var v = new[] { mesh.Vertices[mesh.Indices[i]], mesh.Vertices[mesh.Indices[i + 1]], mesh.Vertices[mesh.Indices[i + 2]] };
                 if (Vector3.Dot(v[0].Normal, eye) <= 0) continue;
                 var colour = new SKColor(fixedColour ?? colours[(int)(v[0].Uv.X * 4)]);
                 float shade = 0.55f + 0.45f * MathF.Max(0, Vector3.Dot(v[0].Normal, light));
-                // a house: its frames and boards lie on the wall and go over it; its lining is never seen from outside
-                if (model.Spec.House && mesh == model.Inside) continue;
-                float over = model.Spec.House && (mesh == model.Paint || mesh == model.Glass || mesh == closed) ? 0.35f : 0;
-                faces.Add((mesh == model.Concrete, over + (Vector3.Dot(v[0].P, eye) + Vector3.Dot(v[1].P, eye) + Vector3.Dot(v[2].P, eye)) / 3,
+                if (model.Spec.House && mesh == model.Inside) continue;       // never seen from outside
+                faces.Add(([.. v.Select(p => Vector3.Dot(p.P, eye))],
                     [.. v.Select(p => new Vector2(Vector3.Dot(p.P, right), -Vector3.Dot(p.P, up)))],
                     new SKColor((byte)(colour.Red * shade), (byte)(colour.Green * shade), (byte)(colour.Blue * shade))));
             }
@@ -671,23 +686,34 @@ public static partial class HallMod
         float scale = size * 0.92f / MathF.Max(max.X - min.X, max.Y - min.Y);
         var shift = new Vector2(size / 2f) - (min + max) / 2 * scale;
 
-        var bitmap = new SKBitmap(new SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Premul));
-        using var canvas = new SKCanvas(bitmap);
-        canvas.Clear(new SKColor(0x26, 0x2B, 0x30));
-        using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.StrokeAndFill, StrokeWidth = 0.7f };
-        // the floor and plinth first: their large faces would else cover walls in front of them
-        foreach (var (_, _, points, colour) in faces.OrderBy(f => !f.Floor).ThenBy(f => f.Depth))
+        // drawn twice as large and scaled down, which smooths the edges
+        int wide = size * 2;
+        var pixels = new SKColor[wide * wide];
+        var nearest = new float[wide * wide];
+        Array.Fill(pixels, new SKColor(0x26, 0x2B, 0x30));
+        Array.Fill(nearest, float.MinValue);
+        foreach (var (depths, points, colour) in faces)
         {
-            using var path = new SKPath();
-            var p = points.Select(q => q * scale + shift).ToArray();
-            path.MoveTo(p[0].X, p[0].Y);
-            path.LineTo(p[1].X, p[1].Y);
-            path.LineTo(p[2].X, p[2].Y);
-            path.Close();
-            paint.Color = colour;
-            canvas.DrawPath(path, paint);
+            var p = points.Select(q => (q * scale + shift) * 2).ToArray();
+            float area = Cross(p[1] - p[0], p[2] - p[0]);
+            if (MathF.Abs(area) < 1e-6f) continue;
+            var low = Vector2.Max(Vector2.Min(p[0], Vector2.Min(p[1], p[2])), Vector2.Zero);
+            var high = Vector2.Min(Vector2.Max(p[0], Vector2.Max(p[1], p[2])), new(wide - 1));
+            for (int y = (int)low.Y; y <= (int)high.Y; y++)
+                for (int x = (int)low.X; x <= (int)high.X; x++)
+                {
+                    var at = new Vector2(x + 0.5f, y + 0.5f);
+                    float a = Cross(p[2] - p[1], at - p[1]) / area, b = Cross(p[0] - p[2], at - p[2]) / area, c = 1 - a - b;
+                    if (a < -1e-4f || b < -1e-4f || c < -1e-4f) continue;
+                    float depth = a * depths[0] + b * depths[1] + c * depths[2];
+                    if (depth <= nearest[y * wide + x]) continue;
+                    (nearest[y * wide + x], pixels[y * wide + x]) = (depth, colour);
+                }
         }
-        return bitmap;
+        using var large = new SKBitmap(new SKImageInfo(wide, wide, SKColorType.Rgba8888, SKAlphaType.Premul)) { Pixels = pixels };
+        return large.Resize(new SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Premul), new SKSamplingOptions(SKFilterMode.Linear));
+
+        static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
     }
 
     /// <summary>What the user is told after saving.</summary>

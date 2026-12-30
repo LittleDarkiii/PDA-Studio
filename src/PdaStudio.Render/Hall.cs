@@ -24,6 +24,10 @@ public sealed record HallSpec
     /// <summary>A house: one or two storeys, plaster or brick outside.</summary>
     public int Storeys { get; init; } = 1;
     public bool Brick { get; init; }
+    /// <summary>A house for looking at only: closed, rooms and curtains behind its windows as pictures.</summary>
+    public bool Deco { get; init; }
+    public bool Closed => House && Deco;
+    public int PlinthColour { get; init; } = 0x7D8488;
     /// <summary>How far the stable built on to the right wall reaches out.</summary>
     public float Annex { get; init; } = 5;
     public float Width { get; init; } = 14;
@@ -164,6 +168,10 @@ public sealed partial class HallModel
     public HallMesh Tiles { get; } = new();
     /// <summary>A house's floor boards and the ceiling between the storeys.</summary>
     public HallMesh Wood { get; } = new();
+    /// <summary>A closed house's windows: a picture of a room behind each and curtains before it, both the game's own.</summary>
+    public HallMesh Rooms { get; } = new();
+    public HallMesh Curtains { get; } = new();
+    private const float PlinthHigh = 0.45f;
     /// <summary>What vehicles and the player bump into.</summary>
     public List<HallBox> Solids { get; } = [];
     /// <summary>The roofs, which slope and so are no boxes, as vehicles and players bump into them.</summary>
@@ -207,8 +215,9 @@ public sealed partial class HallModel
         model.Roof();
         if (!model.Spec.House) model.Frame();
         model.Floor();
-        model.Lamps();
-        if (model.Spec.House) model.Inner();
+        if (!model.Spec.Closed) model.Lamps();
+        if (model.Spec.House && !model.Spec.Closed) model.Inner();
+        if (model.Spec.House) model.Chimney();
         if (model.Spec.Stable) model.Animals();
         return model;
     }
@@ -280,6 +289,7 @@ public sealed partial class HallModel
             walls.Add((new(_half + Spec.Annex, 0, _long), -Vector3.UnitZ, Vector3.UnitX, 90, Spec.Length, [], false, Spec.HasRun));
         }
         float corner = front.Count > 0 ? front[0].From : Spec.Width / 2;
+        int rooms = 0;
         for (int wall = 0; wall < walls.Count; wall++)
         {
             var (origin, along, outward, turn, length, open, door, hatched) = walls[wall];
@@ -359,9 +369,16 @@ public sealed partial class HallModel
                 // the panes stop whoever bumps into them, so the wall is solid up to the lintel
                 Solids.Add(Box(At(from, 0, -Thick), At(to, done_, Rib)));
             }
+            if (Spec.Closed) Plinth();
             for (int i = 0; i < open.Count; i++)
             {
                 var (from, to) = open[i];
+                if (Spec.Closed)
+                {
+                    Shut(from, to);
+                    WallLamps.Add((At((from + to) / 2, DoorHeight + 0.35f, Rib), turn));
+                    continue;
+                }
                 Openings.Add(Box(At(from + 0.02f, 0, -Thick - 0.02f), At(to - 0.02f, height - 0.02f, Rib + 0.02f)));
                 Reveal(from, to);
                 if (!door) Gate(from, to, i);
@@ -392,9 +409,39 @@ public sealed partial class HallModel
                 Block(At(to, low - frame, back), At(to + frame, high + frame, out_), Trim);
                 Block(At(from, high, back), At(to, high + frame, out_), Trim);
                 Block(At(from, low - frame, back), At(to, low, out_ + 0.05f), Trim);
+                if (Spec.Closed)
+                {
+                    Pretend(from, to, low, high);
+                    return;
+                }
                 if (to - from > 1) Block(At((from + to) / 2 - 0.025f, low, -0.1f), At((from + to) / 2 + 0.025f, high, -0.04f), Trim);
                 foreach (var (side, depth) in new[] { (1f, -0.065f), (-1f, -0.075f) })
                     Glass.Face(outward * side, _ => Vector2.Zero, At(from, low, depth), At(to, low, depth), At(to, high, depth), At(from, high, depth));
+            }
+
+            // a room and two drawn curtains as pictures, each from the game's own sheet of them
+            void Pretend(float from, float to, float low, float high)
+            {
+                Block(At((from + to) / 2 - 0.025f, low, -0.075f), At((from + to) / 2 + 0.025f, high, -0.04f), Trim);
+                float bar = low + (high - low) * 0.68f;
+                Block(At(from, bar - 0.02f, -0.075f), At(to, bar + 0.02f, -0.04f), Trim);
+
+                // eight rooms in the upper half of the sheet, four to a row; as much of one as the window's shape takes
+                int room = rooms++;
+                float aspect = (to - from) / (high - low);
+                float du = 0.23f * MathF.Min(1, aspect), dv = 0.23f * MathF.Min(1, 1 / aspect);
+                float u0 = (room % 4 + 0.5f) * 0.25f - du / 2, v0 = 0.875f - room / 4 % 2 * 0.25f - dv / 2;
+                Picture(Rooms, from, to, -0.12f, u0, u0 + du);
+                // one tied curtain of the sheet, mirrored for the right side
+                float wide = (to - from) * 0.36f;
+                (v0, dv) = (0.17f, 0.82f);
+                Picture(Curtains, from, from + wide, -0.095f, 0.268f, 0.561f);
+                Picture(Curtains, to - wide, to, -0.095f, 0.561f, 0.268f);
+                Glass.Face(outward, _ => Vector2.Zero, At(from, low, -0.065f), At(to, low, -0.065f), At(to, high, -0.065f), At(from, high, -0.065f));
+
+                void Picture(HallMesh mesh, float a, float b, float depth, float left, float right) =>
+                    mesh.Face(outward, p => new(left + (Vector3.Dot(p - origin, along) - a) / (b - a) * (right - left), v0 + (p.Y - low) / (high - low) * dv),
+                        At(a, low, depth), At(b, low, depth), At(b, high, depth), At(a, high, depth));
             }
 
             void Sheet(float from, float to, float bottom, float ceiling)
@@ -419,7 +466,7 @@ public sealed partial class HallModel
                             float a = (float)row / rows, b = (float)(row + 1) / rows;
                             float l0 = bottom + (t0 - bottom) * a, l1 = bottom + (t0 - bottom) * b, r0 = bottom + (t1 - bottom) * a, r1 = bottom + (t1 - bottom) * b;
                             Facade.Face(outward, p => new(Vector3.Dot(p - origin, along) / 2, p.Y / 2), At(left, l0, Rib), At(right, r0, Rib), At(right, r1, Rib), At(left, l1, Rib));
-                            Inside.Face(-outward, p => Lining(Vector3.Dot(p - origin, along), p.Y), At(left, l0, -Thick), At(right, r0, -Thick), At(right, r1, -Thick), At(left, l1, -Thick));
+                            if (!Spec.Closed) Inside.Face(-outward, p => Lining(Vector3.Dot(p - origin, along), p.Y), At(left, l0, -Thick), At(right, r0, -Thick), At(right, r1, -Thick), At(left, l1, -Thick));
                         }
                         left = right;
                     }
@@ -441,6 +488,27 @@ public sealed partial class HallModel
                         At(previous, bottom, d0 - Thick), At(u, bottom, d1 - Thick), At(u, h1, d1 - Thick), At(previous, h0, d0 - Thick));
                     previous = u;
                 }
+            }
+
+            // a band along the foot of the wall, broken by the door, in pieces for the store picture
+            void Plinth()
+            {
+                float done = 0;
+                foreach (var (from, to) in open.Append((From: length, To: length)))
+                {
+                    for (float a = done; a < from - 0.01f; a += 0.5f)
+                        Block(At(a, 0, Rib), At(MathF.Min(a + 0.5f, from), PlinthHigh, Rib + 0.03f), Wall);
+                    done = to;
+                }
+            }
+
+            // a front door that stays shut: boards, a handle, and solid like the wall
+            void Shut(float from, float to)
+            {
+                Faces(Box(At(from, 0.03f, -0.08f), At(to, height, -0.03f)), Wood, p => new(Vector3.Dot(p, along) / 2, p.Y / 2));
+                Block(At(to - 0.2f, 1, -0.03f), At(to - 0.08f, 1.05f, 0), Steel);
+                Solids.Add(Box(At(from, 0, -Thick), At(to, height, Rib)));
+                Reveal(from, to);
             }
 
             void Reveal(float from, float to)
@@ -675,6 +743,10 @@ public sealed partial class HallModel
             Solids.Add(slab);
             CeilingLamps.Add(new(0, top - 0.2f, 0));
         }
+    }
+
+    private void Chimney()
+    {
         float cx = _half * 0.5f, cz = -_long * 0.5f, high = RoofAt(cx) + 0.9f;
         var chimney = new HallBox(new(cx - 0.25f, RoofAt(cx + 0.25f), cz - 0.25f), new(cx + 0.25f, high, cz + 0.25f));
         Faces(chimney, Facade, p => new((p.X + p.Z) / 2, p.Y / 2));

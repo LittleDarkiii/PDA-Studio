@@ -24,6 +24,7 @@ public class HallTests
         new HallSpec { Use = HallUse.Cows, Width = 8, Length = 8, Eaves = 3, Annex = 3 },
         new HallSpec { Use = HallUse.Pigs, Width = 8, Length = 8, Eaves = 3, Annex = 3 },
         new HallSpec { Use = HallUse.Sheep, Width = 8, Length = 8, Eaves = 3, Annex = 3 },
+        new HallSpec { Use = HallUse.House, Deco = true, Width = 9, Length = 11, Pitch = 38, FrontWindows = 2, BackWindows = 2, LeftWindows = 2, RightWindows = 2, Sill = 0.9f },
     ];
 
     public static IEnumerable<object[]> Specs => All.Select(s => new object[] { s });
@@ -48,7 +49,8 @@ public class HallTests
     public void NothingSolidStandsInAGate(HallSpec spec)
     {
         var model = HallModel.Build(spec);
-        Assert.Equal(model.FrontGates + model.SideGates + model.Spec.Doors + (model.Spec.Stable ? 1 : 0), model.Openings.Count);
+        // a closed house has nothing that opens
+        Assert.Equal(model.Spec.Closed ? 0 : model.FrontGates + model.SideGates + model.Spec.Doors + (model.Spec.Stable ? 1 : 0), model.Openings.Count);
         foreach (var gate in model.Openings)
         foreach (var box in model.Solids)
             Assert.False(gate.Min.X < box.Max.X && box.Min.X < gate.Max.X && gate.Min.Y < box.Max.Y && box.Min.Y < gate.Max.Y
@@ -265,6 +267,30 @@ public class HallTests
     }
 
     [Fact]
+    public void ADecorativeHouseIsShutAndShowsRoomsAndCurtainsBehindItsWindows()
+    {
+        var spec = new HallSpec { Name = "Deko", Use = HallUse.House, Deco = true, Storeys = 2, Width = 9, Length = 11, FrontWindows = 2, LeftWindows = 2, Sill = 0.9f };
+        var model = HallModel.Build(spec);
+        Assert.Empty(model.Movers);
+        Assert.Empty(model.Openings);
+        Assert.Empty(model.CeilingLamps);
+        Assert.Equal(model.Windows * 2 * 2, model.Rooms.Indices.Count / 3);      // one room to a window and storey
+        Assert.Equal(model.Windows * 2 * 2 * 2, model.Curtains.Indices.Count / 3);
+        var files = HallMod.Files(spec);
+        var xml = System.Text.Encoding.UTF8.GetString(files["hall.xml"]);
+        Assert.Contains("<category>decoration</category>", xml);
+        Assert.DoesNotContain("lightSwitch", xml);
+        var i3d = XDocument.Parse(System.Text.Encoding.Latin1.GetString(files["hall.i3d"]));
+        // the game's own pictures, only pointed at
+        foreach (var file in i3d.Descendants("File").Select(f => f.Attribute("filename")!.Value).Where(f => f.Contains("windows")))
+        {
+            Assert.StartsWith("$data/", file);
+            var installed = Path.Combine(@"C:\Farming Simulator 2025\data", file[6..].Replace(".png", ".dds"));
+            if (Directory.Exists(@"C:\Farming Simulator 2025\data")) Assert.True(File.Exists(installed), installed);
+        }
+    }
+
+    [Fact]
     public void ADoorSwingsOutOfTheHall()
     {
         var model = HallModel.Build(new HallSpec { Doors = 2 });
@@ -319,6 +345,16 @@ public class HallTests
             Sill = 0.9f, WindowHeight = 1.2f, WallColour = 0xE4E2DA, RoofColour = 0x7A2F28, TrimColour = 0x6B4A34, InsideColour = 0xE4E2DA };
         HallMod.Write("PDA Haeuser", [house, house with { Name = "PDA Haus Ziegel", Storeys = 2, Brick = true, WallColour = 0x7A2F28, RoofColour = 0x3B3F45, TrimColour = 0xE4E2DA }],
             Path.Combine(folder, "FS25_PDA_Haeuser.zip"));
+        var deco = house with { Name = "PDA Deko Putz", Deco = true, WallColour = 0xEDE3C8 };
+        var tall = deco with { Name = "PDA Deko Gelb", Storeys = 2, Length = 13, FrontWindows = 4, BackWindows = 4, WallColour = 0xD9B45B, PlinthColour = 0x6B4A34 };
+        var brick = tall with { Name = "PDA Deko Ziegel", Brick = true, Width = 8, Length = 10, FrontWindows = 2, BackWindows = 2, WallColour = 0x8C4A36, RoofColour = 0x3B3F45, TrimColour = 0xE4E2DA, PlinthColour = 0x3B3F45 };
+        HallMod.Write("PDA Dekohaeuser", [deco, tall, brick], Path.Combine(folder, "FS25_PDA_Dekohaeuser.zip"));
+        foreach (var (spec, i) in new[] { deco, tall, brick }.Select((s, i) => (s, i)))
+        {
+            using var picture = HallMod.Picture(HallModel.Build(spec), 800);
+            using var png = picture.Encode(SKEncodedImageFormat.Png, 90);
+            File.WriteAllBytes(Path.Combine(folder, $"deco{i}.png"), png.ToArray());
+        }
         HallMod.Write(new HallSpec { Name = "PDA Stall ohne Auslauf", Use = HallUse.Chickens, Run = false }, Path.Combine(folder, "FS25_PDA_Stall_ohne_Auslauf.zip"));
     }
 }

@@ -65,6 +65,7 @@ public partial class MainWindow
         HallControls.Children.Add(name);
 
         Choice(L.T("Gebäudeart"), [L.T("Halle"), L.T("Halle mit Hühnerstall"), L.T("Halle mit Schafstall"), L.T("Halle mit Schweinestall"), L.T("Halle mit Kuhstall"), L.T("Wohnhaus")], (int)_hall.Use, i => Kind((HallUse)i));
+        var kind = Added(() => Choice(L.T("Haustyp"), [L.T("Dekohaus (geschlossen)"), L.T("Begehbares Haus")], _hall.Deco ? 0 : 1, i => _hall! with { Deco = i == 0 }));
         var storeys = Added(() => Choice(L.T("Stockwerke"), [L.T("Ein Stockwerk"), L.T("Zwei Stockwerke")], Math.Clamp(_hall.Storeys, 1, 2) - 1, i => _hall! with { Storeys = i + 1 }));
         var facade = Added(() => Choice(L.T("Fassade"), [L.T("Putz"), L.T("Ziegel")], _hall.Brick ? 1 : 0, i => _hall! with { Brick = i == 1 }));
         var run = new CheckBox { Content = L.T("Stall mit umzäuntem Auslauf"), IsChecked = _hall.Run, Margin = new Thickness(0, 0, 0, 14) };
@@ -97,7 +98,8 @@ public partial class MainWindow
         opened.Click += (_, _) => { _hallOpen = opened.IsChecked == true; DrawHall(); };
         HallControls.Children.Add(opened);
         Colour(L.T("Wandfarbe"), _hall.WallColour, c => _hall! with { WallColour = c });
-        Colour(L.T("Innenfarbe"), _hall.InsideColour, c => _hall! with { InsideColour = c });
+        var plinth = Added(() => Colour(L.T("Sockelfarbe"), _hall.PlinthColour, c => _hall! with { PlinthColour = c }));
+        var inner = Added(() => Colour(L.T("Innenfarbe"), _hall.InsideColour, c => _hall! with { InsideColour = c }));
         Colour(L.T("Dachfarbe"), _hall.RoofColour, c => _hall! with { RoofColour = c });
         Colour(L.T("Farbe von Toren und Kanten"), _hall.TrimColour, c => _hall! with { TrimColour = c });
 
@@ -109,7 +111,9 @@ public partial class MainWindow
             run.Visibility = If(_hall!.Use == HallUse.Chickens);
             foreach (var part in annex) part.Visibility = If(_hall.Stable);
             foreach (var part in side) part.Visibility = If(!_hall.Stable);
-            foreach (var part in storeys.Concat(facade)) part.Visibility = If(_hall.House);
+            foreach (var part in kind.Concat(storeys).Concat(facade)) part.Visibility = If(_hall.House);
+            foreach (var part in plinth) part.Visibility = If(_hall.Closed);
+            foreach (var part in inner) part.Visibility = If(!_hall.Closed);
             foreach (var part in height.Concat(doors)) part.Visibility = If(!_hall.House);
         };
         _hallShown();
@@ -126,6 +130,7 @@ public partial class MainWindow
                 FrontWindows = 2, BackWindows = 2, LeftWindows = 2, RightWindows = 2, Sill = 0.9f, WindowHeight = 1.2f,
             };
             var (from, to) = now.House ? (hall, house) : (house, hall);
+            if (now.House) now = now with { Deco = true };      // a new house starts as the one for a village
             T Or<T>(T mine, T was, T becomes) => Equals(mine, was) ? becomes : mine;
             var (nameWas, nameBecomes) = now.House ? (L.T("Meine Halle"), L.T("Mein Haus")) : (L.T("Mein Haus"), L.T("Meine Halle"));
             now = now with
@@ -180,6 +185,8 @@ public partial class MainWindow
             [
                 (L.T("Blassgrün"), 0x6F7F73), (L.T("Dunkelgrün"), 0x2F5D43), (L.T("Ziegelrot"), 0x7A2F28), (L.T("Grau"), 0x7D8488),
                 (L.T("Anthrazit"), 0x3B3F45), (L.T("Hellgrau"), 0xC9CBC8), (L.T("Weiß"), 0xE4E2DA), (L.T("Braun"), 0x6B4A34), (L.T("Blau"), 0x2E4C6E),
+                (L.T("Cremeweiß"), 0xEDE3C8), (L.T("Sonnengelb"), 0xD9B45B), (L.T("Apricot"), 0xD99C7A), (L.T("Salbeigrün"), 0xA7B59A),
+                (L.T("Hellblau"), 0x8FA9BF), (L.T("Rotbraun"), 0x8C4A36), (L.T("Schiefer"), 0x2F3338),
             ];
             Choice(label, [.. colours.Select(c => c.Name)], Array.FindIndex(colours, c => c.Rgb == chosen), i => set(colours[i].Rgb));
         }
@@ -197,7 +204,7 @@ public partial class MainWindow
         _hallScene.Children.Add(new DirectionalLight(Color.FromRgb(0x98, 0x92, 0x88), new Vector3D(-0.4, -0.8, -0.5)));
         _hallScene.Children.Add(new DirectionalLight(Color.FromRgb(0x30, 0x34, 0x40), new Vector3D(0.8, -0.2, 0.6)));
 
-        int[] colours = [spec.WallColour, spec.RoofColour, spec.TrimColour, 0x3A3F44];
+        int[] colours = [spec.House ? spec.PlinthColour : spec.WallColour, spec.RoofColour, spec.TrimColour, 0x3A3F44];
         var moving = new HallMesh();
         foreach (var mover in model.Movers)
             foreach (var leaf in mover.Leaves)
@@ -220,7 +227,8 @@ public partial class MainWindow
         lawn.Face(Vector3.UnitY, _ => default, new(-x, -0.02f, -z), new(x, -0.02f, -z), new(x, -0.02f, z), new(-x, -0.02f, z));
         Add(lawn, -1, 0x56653F);
 
-        HallInfo.Text = spec.House ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Gebäude → Bauernhäuser.")
+        HallInfo.Text = spec.Closed ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Dekoration.")
+            : spec.House ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Gebäude → Bauernhäuser.")
             : !spec.Stable ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Gebäude → Hallen.")
             : spec.Use == HallUse.Sheep ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Tiere → Schafe. Der Stall steht rechts an der Halle, mit Weide. Bis {model.MaxAnimals} Schafe.")
             : spec.Use == HallUse.Pigs ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Tiere → Schweine. Der Stall steht rechts an der Halle, mit Auslauf. Bis {model.MaxAnimals} Schweine.")
@@ -230,7 +238,7 @@ public partial class MainWindow
         // say when the walls have no room for what was asked
         if (model.FrontGates != spec.FrontGates || model.SideGates != spec.SideGates || model.GateWidth < spec.GateWidth - 0.05f)
             HallInfo.Text += "\n" + L.F($"Es passen: {model.FrontGates} Tore vorne, {model.SideGates} an der Seite, {model.GateWidth:0.#} m breit.");
-        foreach (var (mesh, rgb) in new[] { (model.Facade, spec.WallColour), (model.Tiles, spec.RoofColour), (model.Wood, 0x9A7046) })
+        foreach (var (mesh, rgb) in new[] { (model.Facade, spec.WallColour), (model.Tiles, spec.RoofColour), (model.Wood, 0x9A7046), (model.Rooms, 0x5A5048), (model.Curtains, 0xC4BAA6) })
             Add(mesh, -1, rgb);
         int windows = spec.FrontWindows + spec.BackWindows + spec.LeftWindows + spec.RightWindows;
         if (model.Windows < windows) HallInfo.Text += "\n" + L.F($"Es passen nur {model.Windows} Fenster.");
@@ -304,7 +312,7 @@ public partial class MainWindow
             row.Children.Add(remove);
             var label = new StackPanel();
             label.Children.Add(new TextBlock { Text = building.Name, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-            label.Children.Add(new TextBlock { Style = (Style)FindResource("Hint"), FontSize = 11, TextAlignment = TextAlignment.Center, Text = BuildMenuPlace(building.Use) });
+            label.Children.Add(new TextBlock { Style = (Style)FindResource("Hint"), FontSize = 11, TextAlignment = TextAlignment.Center, Text = BuildMenuPlace(building) });
             var take = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0), ToolTip = L.T("Zum Bearbeiten laden") };
             take.Click += (_, _) =>
             {
@@ -315,7 +323,7 @@ public partial class MainWindow
                 BuildHallControls(); DrawHall();
                 ShowCollectButton();
             };
-            System.Windows.Automation.AutomationProperties.SetName(take, $"{building.Name}, {BuildMenuPlace(building.Use)}");
+            System.Windows.Automation.AutomationProperties.SetName(take, $"{building.Name}, {BuildMenuPlace(building)}");
             row.Children.Add(take);
             CollectionList.Children.Add(row);
         }
@@ -326,8 +334,9 @@ public partial class MainWindow
     }
 
     /// <summary>Where the game lists a building of this kind: stables stand with the animals, not with the sheds.</summary>
-    private static string BuildMenuPlace(HallUse use) => use switch
+    private static string BuildMenuPlace(HallSpec building) => building.Use switch
     {
+        HallUse.House when building.Deco => L.T("Baumenü: Dekoration"),
         HallUse.Chickens => L.T("Baumenü: Tiere → Hühner"),
         HallUse.Sheep => L.T("Baumenü: Tiere → Schafe"),
         HallUse.Pigs => L.T("Baumenü: Tiere → Schweine"),

@@ -243,6 +243,28 @@ public class HallTests
     }
 
     [Fact]
+    public void AHouseHasADoorWindowsOnEveryStoreyAndItsOwnSkin()
+    {
+        var spec = new HallSpec { Name = "Haus", Use = HallUse.House, Storeys = 2, Width = 9, Length = 11, FrontWindows = 2, LeftWindows = 2, Sill = 0.9f };
+        var model = HallModel.Build(spec);
+        Assert.False(model.Spec.Stable);
+        Assert.Single(model.Movers);
+        Assert.True(model.Movers[0].Door);
+        Assert.Equal(0, model.FrontGates);
+        Assert.Equal(4 * 2 * 2 * 2, model.Glass.Indices.Count / 3);      // four places, two storeys, two faces of two triangles
+        Assert.NotEmpty(model.Facade.Indices);
+        Assert.NotEmpty(model.Tiles.Indices);
+        Assert.Equal(2, model.CeilingLamps.Count);
+        var files = HallMod.Files(spec);
+        var i3d = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.Latin1.GetString(files["hall.i3d"]));
+        foreach (var file in i3d.Descendants("File").Where(f => f.Attribute("relativePath") is not null))
+            Assert.True(files.ContainsKey(file.Attribute("filename")!.Value), file.Attribute("filename")!.Value);
+        var materials = i3d.Descendants("Material").Select(m => m.Attribute("materialId")!.Value).ToHashSet();
+        Assert.All(i3d.Descendants("Shape"), s => Assert.Contains(s.Attribute("materialIds")!.Value, materials));
+        Assert.Contains("<category>farmhouses</category>", System.Text.Encoding.UTF8.GetString(files["hall.xml"]));
+    }
+
+    [Fact]
     public void ADoorSwingsOutOfTheHall()
     {
         var model = HallModel.Build(new HallSpec { Doors = 2 });
@@ -293,6 +315,10 @@ public class HallTests
         HallMod.Write("PDA Sammlung", [new HallSpec { Name = "PDA Sammel-Halle", WallColour = 0x7A2F28 }, new HallSpec { Name = "PDA Sammel-Schafstall", Use = HallUse.Sheep, WallColour = 0x2E4C6E }],
             Path.Combine(folder, "FS25_PDA_Sammlung.zip"));
         HallMod.Write(new HallSpec { Name = "PDA Fensterhalle", FrontWindows = 2, BackWindows = 3, LeftWindows = 4, RightWindows = 4 }, Path.Combine(folder, "FS25_PDA_Fensterhalle.zip"));
+        var house = new HallSpec { Name = "PDA Haus Putz", Use = HallUse.House, Width = 9, Length = 11, Pitch = 38, FrontWindows = 2, BackWindows = 2, LeftWindows = 2, RightWindows = 2,
+            Sill = 0.9f, WindowHeight = 1.2f, WallColour = 0xE4E2DA, RoofColour = 0x7A2F28, TrimColour = 0x6B4A34, InsideColour = 0xE4E2DA };
+        HallMod.Write("PDA Haeuser", [house, house with { Name = "PDA Haus Ziegel", Storeys = 2, Brick = true, WallColour = 0x7A2F28, RoofColour = 0x3B3F45, TrimColour = 0xE4E2DA }],
+            Path.Combine(folder, "FS25_PDA_Haeuser.zip"));
         HallMod.Write(new HallSpec { Name = "PDA Stall ohne Auslauf", Use = HallUse.Chickens, Run = false }, Path.Combine(folder, "FS25_PDA_Stall_ohne_Auslauf.zip"));
     }
 }

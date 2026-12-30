@@ -64,21 +64,28 @@ public partial class MainWindow
         Caption(L.T("Name"));
         HallControls.Children.Add(name);
 
-        Choice(L.T("Gebäudeart"), [L.T("Halle"), L.T("Halle mit Hühnerstall"), L.T("Halle mit Schafstall"), L.T("Halle mit Schweinestall"), L.T("Halle mit Kuhstall")], (int)_hall.Use, i => _hall! with { Use = (HallUse)i });
+        Choice(L.T("Gebäudeart"), [L.T("Halle"), L.T("Halle mit Hühnerstall"), L.T("Halle mit Schafstall"), L.T("Halle mit Schweinestall"), L.T("Halle mit Kuhstall"), L.T("Wohnhaus")], (int)_hall.Use, i => Kind((HallUse)i));
+        var storeys = Added(() => Choice(L.T("Stockwerke"), [L.T("Ein Stockwerk"), L.T("Zwei Stockwerke")], Math.Clamp(_hall.Storeys, 1, 2) - 1, i => _hall! with { Storeys = i + 1 }));
+        var facade = Added(() => Choice(L.T("Fassade"), [L.T("Putz"), L.T("Ziegel")], _hall.Brick ? 1 : 0, i => _hall! with { Brick = i == 1 }));
         var run = new CheckBox { Content = L.T("Stall mit umzäuntem Auslauf"), IsChecked = _hall.Run, Margin = new Thickness(0, 0, 0, 14) };
         run.Click += (_, _) => { _hall = _hall! with { Run = run.IsChecked == true }; DrawHall(); };
         HallControls.Children.Add(run);
         var annex = Added(() => Amount(L.T("Tiefe des Stall-Anbaus"), 3, 8, 0.5, _hall.Annex, "m", v => _hall! with { Annex = v }));
-        Amount(L.T("Breite"), 8, 30, 0.5, _hall.Width, "m", v => _hall! with { Width = v });
-        Amount(L.T("Länge"), 8, 50, 0.5, _hall.Length, "m", v => _hall! with { Length = v });
-        Amount(L.T("Wandhöhe"), 3, 8, 0.1, _hall.Eaves, "m", v => _hall! with { Eaves = v });
-        Choice(L.T("Dachform"), [L.T("Satteldach"), L.T("Pultdach")], (int)_hall.Roof, i => _hall! with { Roof = (HallRoof)i });
-        Amount(L.T("Dachneigung"), 5, 30, 1, _hall.Pitch, "°", v => _hall! with { Pitch = v });
+        Amount(L.T("Breite"), _hall.House ? 6 : 8, _hall.House ? 14 : 30, 0.5, _hall.Width, "m", v => _hall! with { Width = v });
+        Amount(L.T("Länge"), _hall.House ? 6 : 8, _hall.House ? 20 : 50, 0.5, _hall.Length, "m", v => _hall! with { Length = v });
+        var height = Added(() =>
+        {
+            Amount(L.T("Wandhöhe"), 3, 8, 0.1, _hall.Eaves, "m", v => _hall! with { Eaves = v });
+            Choice(L.T("Dachform"), [L.T("Satteldach"), L.T("Pultdach")], (int)_hall.Roof, i => _hall! with { Roof = (HallRoof)i });
+        });
+        Amount(L.T("Dachneigung"), _hall.House ? 20 : 5, _hall.House ? 45 : 30, 1, _hall.Pitch, "°", v => _hall! with { Pitch = v });
+        int beforeGates = HallControls.Children.Count;
         Amount(L.T("Tore vorne (Giebel)"), 0, 3, 1, _hall.FrontGates, "", v => _hall! with { FrontGates = (int)v });
         var side = Added(() => Amount(L.T("Tore an der rechten Seite"), 0, 5, 1, _hall.SideGates, "", v => _hall! with { SideGates = (int)v }));
         Amount(L.T("Torbreite"), 2.5, 8, 0.1, _hall.GateWidth, "m", v => _hall! with { GateWidth = v });
         Amount(L.T("Torhöhe"), 2.5, 7.5, 0.1, _hall.GateHeight, "m", v => _hall! with { GateHeight = v });
         Amount(L.T("Türen an der linken Seite"), 0, 2, 1, _hall.Doors, "", v => _hall! with { Doors = (int)v });
+        var doors = HallControls.Children.Cast<UIElement>().Skip(beforeGates).ToArray();
         Amount(L.T("Fenster vorne"), 0, 8, 1, _hall.FrontWindows, "", v => _hall! with { FrontWindows = (int)v });
         Amount(L.T("Fenster hinten"), 0, 8, 1, _hall.BackWindows, "", v => _hall! with { BackWindows = (int)v });
         Amount(L.T("Fenster links"), 0, 12, 1, _hall.LeftWindows, "", v => _hall! with { LeftWindows = (int)v });
@@ -102,8 +109,40 @@ public partial class MainWindow
             run.Visibility = If(_hall!.Use == HallUse.Chickens);
             foreach (var part in annex) part.Visibility = If(_hall.Stable);
             foreach (var part in side) part.Visibility = If(!_hall.Stable);
+            foreach (var part in storeys.Concat(facade)) part.Visibility = If(_hall.House);
+            foreach (var part in height.Concat(doors)) part.Visibility = If(!_hall.House);
         };
         _hallShown();
+
+        // a house has other measures and colours than a hall: what still stands as the other kind starts it is changed
+        HallSpec Kind(HallUse use)
+        {
+            var now = _hall! with { Use = use };
+            if (now.House == _hall!.House) return now;
+            var hall = new HallSpec();
+            var house = hall with
+            {
+                Width = 9, Length = 11, Pitch = 38, WallColour = 0xE4E2DA, RoofColour = 0x7A2F28, TrimColour = 0x6B4A34, InsideColour = 0xE4E2DA,
+                FrontWindows = 2, BackWindows = 2, LeftWindows = 2, RightWindows = 2, Sill = 0.9f, WindowHeight = 1.2f,
+            };
+            var (from, to) = now.House ? (hall, house) : (house, hall);
+            T Or<T>(T mine, T was, T becomes) => Equals(mine, was) ? becomes : mine;
+            var (nameWas, nameBecomes) = now.House ? (L.T("Meine Halle"), L.T("Mein Haus")) : (L.T("Mein Haus"), L.T("Meine Halle"));
+            now = now with
+            {
+                Name = Or(now.Name, nameWas, nameBecomes),
+                Width = Or(now.Width, from.Width, to.Width), Length = Or(now.Length, from.Length, to.Length), Pitch = Or(now.Pitch, from.Pitch, to.Pitch),
+                WallColour = Or(now.WallColour, from.WallColour, to.WallColour), RoofColour = Or(now.RoofColour, from.RoofColour, to.RoofColour),
+                TrimColour = Or(now.TrimColour, from.TrimColour, to.TrimColour), InsideColour = Or(now.InsideColour, from.InsideColour, to.InsideColour),
+                FrontWindows = Or(now.FrontWindows, from.FrontWindows, to.FrontWindows), BackWindows = Or(now.BackWindows, from.BackWindows, to.BackWindows),
+                LeftWindows = Or(now.LeftWindows, from.LeftWindows, to.LeftWindows), RightWindows = Or(now.RightWindows, from.RightWindows, to.RightWindows),
+                Sill = Or(now.Sill, from.Sill, to.Sill), WindowHeight = Or(now.WindowHeight, from.WindowHeight, to.WindowHeight),
+            };
+            // the sliders' ends and values are the other kind's: make them anew once this choice has been taken
+            _hall = now;
+            Dispatcher.BeginInvoke(() => { BuildHallControls(); DrawHall(); ShowCollectButton(); });
+            return now;
+        }
 
         UIElement[] Added(Action add)
         {
@@ -181,7 +220,8 @@ public partial class MainWindow
         lawn.Face(Vector3.UnitY, _ => default, new(-x, -0.02f, -z), new(x, -0.02f, -z), new(x, -0.02f, z), new(-x, -0.02f, z));
         Add(lawn, -1, 0x56653F);
 
-        HallInfo.Text = !spec.Stable ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Gebäude → Hallen.")
+        HallInfo.Text = spec.House ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Gebäude → Bauernhäuser.")
+            : !spec.Stable ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Gebäude → Hallen.")
             : spec.Use == HallUse.Sheep ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Tiere → Schafe. Der Stall steht rechts an der Halle, mit Weide. Bis {model.MaxAnimals} Schafe.")
             : spec.Use == HallUse.Pigs ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Tiere → Schweine. Der Stall steht rechts an der Halle, mit Auslauf. Bis {model.MaxAnimals} Schweine.")
             : spec.Use == HallUse.Cows ? L.F($"Preis im Spiel: {spec.Price:N0} €. Im Baumenü unter Tiere → Kühe. Der Stall steht rechts an der Halle, mit Weide; Milch und Gülle holst du hinter der Halle ab. Bis {model.MaxAnimals} Kühe.")
@@ -190,6 +230,8 @@ public partial class MainWindow
         // say when the walls have no room for what was asked
         if (model.FrontGates != spec.FrontGates || model.SideGates != spec.SideGates || model.GateWidth < spec.GateWidth - 0.05f)
             HallInfo.Text += "\n" + L.F($"Es passen: {model.FrontGates} Tore vorne, {model.SideGates} an der Seite, {model.GateWidth:0.#} m breit.");
+        foreach (var (mesh, rgb) in new[] { (model.Facade, spec.WallColour), (model.Tiles, spec.RoofColour), (model.Wood, 0x9A7046) })
+            Add(mesh, -1, rgb);
         int windows = spec.FrontWindows + spec.BackWindows + spec.LeftWindows + spec.RightWindows;
         if (model.Windows < windows) HallInfo.Text += "\n" + L.F($"Es passen nur {model.Windows} Fenster.");
         Add(model.Glass, -1, 0x9CC4E4, 0.45);         // last: seen through onto what was drawn before
@@ -290,6 +332,7 @@ public partial class MainWindow
         HallUse.Sheep => L.T("Baumenü: Tiere → Schafe"),
         HallUse.Pigs => L.T("Baumenü: Tiere → Schweine"),
         HallUse.Cows => L.T("Baumenü: Tiere → Kühe"),
+        HallUse.House => L.T("Baumenü: Gebäude → Bauernhäuser"),
         _ => L.T("Baumenü: Gebäude → Hallen"),
     };
 

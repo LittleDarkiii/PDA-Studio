@@ -5,7 +5,7 @@ namespace PdaStudio.Render;
 public enum HallRoof { Gable, Mono }
 
 /// <summary>What the building is for.</summary>
-public enum HallUse { Shed, Chickens, Sheep, Pigs, Cows }
+public enum HallUse { Shed, Chickens, Sheep, Pigs, Cows, House }
 
 /// <summary>What the user sets for a hall. Metres and degrees; the width runs along x, the length along z.</summary>
 public sealed record HallSpec
@@ -19,7 +19,11 @@ public sealed record HallSpec
     public bool Large => Use is HallUse.Sheep or HallUse.Pigs or HallUse.Cows;
     /// <summary>Eggs and wool come out on pallets.</summary>
     public bool Pallets => Use is HallUse.Chickens or HallUse.Sheep;
-    public bool Stable => Use != HallUse.Shed;
+    public bool Stable => Use is not (HallUse.Shed or HallUse.House);
+    public bool House => Use == HallUse.House;
+    /// <summary>A house: one or two storeys, plaster or brick outside.</summary>
+    public int Storeys { get; init; } = 1;
+    public bool Brick { get; init; }
     /// <summary>How far the stable built on to the right wall reaches out.</summary>
     public float Annex { get; init; } = 5;
     public float Width { get; init; } = 14;
@@ -50,6 +54,7 @@ public sealed record HallSpec
     /// <summary>Every value inside what a hall can be built with.</summary>
     public HallSpec Clamped()
     {
+        if (House) return AsHouse();
         float eaves = Math.Clamp(Eaves, 3, 8);
         return this with
         {
@@ -62,7 +67,22 @@ public sealed record HallSpec
         };
     }
 
-    public int Price => (int)MathF.Round(Width * Length * (90 + 18 * Eaves) / 500f) * 500 + (Stable ? (int)MathF.Round(Annex * Length * 150 / 500f) * 500 + 2000 : 0);
+    public const float StoreyHigh = 2.8f;
+
+    private HallSpec AsHouse()
+    {
+        int storeys = Math.Clamp(Storeys, 1, 2);
+        return this with
+        {
+            Storeys = storeys, Width = Math.Clamp(Width, 6, 14), Length = Math.Clamp(Length, 6, 20), Eaves = storeys * StoreyHigh + 0.3f,
+            Pitch = Math.Clamp(Pitch, 20, 45), Roof = HallRoof.Gable, FrontGates = 0, SideGates = 0, Doors = 1,
+            FrontWindows = Math.Clamp(FrontWindows, 0, 8), BackWindows = Math.Clamp(BackWindows, 0, 8),
+            LeftWindows = Math.Clamp(LeftWindows, 0, 12), RightWindows = Math.Clamp(RightWindows, 0, 12),
+            WindowWidth = Math.Clamp(WindowWidth, 0.6f, 2.4f), WindowHeight = Math.Clamp(WindowHeight, 0.5f, 1.5f), Sill = Math.Clamp(Sill, 0.6f, 1.2f),
+        };
+    }
+
+    public int Price => House ? (int)MathF.Round(Width * Length * Storeys * 650 / 500f) * 500 : (int)MathF.Round(Width * Length * (90 + 18 * Eaves) / 500f) * 500 + (Stable ? (int)MathF.Round(Annex * Length * 150 / 500f) * 500 + 2000 : 0);
 }
 
 /// <summary>Triangles of one material.</summary>
@@ -139,6 +159,11 @@ public sealed partial class HallModel
     /// <summary>The window panes, which one sees through.</summary>
     public HallMesh Glass { get; } = new();
     public int Windows { get; private set; }
+    /// <summary>A house's outside: plaster or brick, its texture laid out in metres.</summary>
+    public HallMesh Facade { get; } = new();
+    public HallMesh Tiles { get; } = new();
+    /// <summary>A house's floor boards and the ceiling between the storeys.</summary>
+    public HallMesh Wood { get; } = new();
     /// <summary>What vehicles and the player bump into.</summary>
     public List<HallBox> Solids { get; } = [];
     /// <summary>The roofs, which slope and so are no boxes, as vehicles and players bump into them.</summary>
@@ -180,9 +205,10 @@ public sealed partial class HallModel
         var model = new HallModel(spec.Clamped());
         model.Walls();
         model.Roof();
-        model.Frame();
+        if (!model.Spec.House) model.Frame();
         model.Floor();
         model.Lamps();
+        if (model.Spec.House) model.Inner();
         if (model.Spec.Stable) model.Animals();
         return model;
     }
@@ -233,16 +259,17 @@ public sealed partial class HallModel
     private void Walls()
     {
         // each wall: where it starts, the direction along it and out of it, how it is turned, what opens in it
-        var front = Gates(Spec.Width, Spec.FrontGates);
+        float entry = Spec.Width / 2 - DoorWidth / 2;
+        var front = Spec.House ? [(entry, entry + DoorWidth)] : Gates(Spec.Width, Spec.FrontGates);
         var side = Gates(Spec.Length, Spec.SideGates);
-        (FrontGates, SideGates) = (front.Count, side.Count);
-        GateWidth = front.Concat(side).Select(g => g.To - g.From).DefaultIfEmpty(Spec.GateWidth).Min();
+        (FrontGates, SideGates) = (Spec.House ? 0 : front.Count, side.Count);
+        GateWidth = (Spec.House ? [] : front).Concat(side).Select(g => g.To - g.From).DefaultIfEmpty(Spec.GateWidth).Min();
         var walls = new List<(Vector3 Origin, Vector3 Along, Vector3 Out, float Turn, float Length, List<(float From, float To)> Open, bool Door, bool Hatched)>
         {
-            (new(-_half, 0, _long), Vector3.UnitX, Vector3.UnitZ, 0, Spec.Width, front, false, false),
+            (new(-_half, 0, _long), Vector3.UnitX, Vector3.UnitZ, 0, Spec.Width, front, Spec.House, false),
             (new(_half, 0, -_long), -Vector3.UnitX, -Vector3.UnitZ, 180, Spec.Width, [], false, false),
             (new(_half, 0, _long), -Vector3.UnitZ, Vector3.UnitX, 90, Spec.Length, side, false, false),
-            (new(-_half, 0, -_long), Vector3.UnitZ, -Vector3.UnitX, -90, Spec.Length, Doors(Spec.Length), true, false),
+            (new(-_half, 0, -_long), Vector3.UnitZ, -Vector3.UnitX, -90, Spec.Length, Spec.House ? [] : Doors(Spec.Length), !Spec.House, false),
         };
         if (Spec.Stable)
         {
@@ -274,7 +301,7 @@ public sealed partial class HallModel
             // where no window may go: gates with the room their leaves slide over, doors with their swing, hatches
             var taken = open.Select(o => door ? (From: o.From - 0.5f, To: o.To + 0.25f) : (From: o.From - (o.To - o.From) / 2 - 0.25f, To: o.To + (o.To - o.From) / 2 + 0.25f))
                 .Concat(hatches.Select(o => (From: o.From - 0.25f, To: o.To + 0.25f))).ToList();
-            if (wall == 3 || wall == 2 && !Spec.Stable)                             // the steel posts behind the side walls
+            if (!Spec.House && (wall == 3 || wall == 2 && !Spec.Stable))                             // the steel posts behind the side walls
                 taken.AddRange(PostPlaces().Select(z => wall == 3 ? z + _long : _long - z).Select(u => (From: u - 0.18f, To: u + 0.18f)));
             if (wall == 0) taken.Add((corner - 0.8f, corner));                      // the light switch
             if (wall == 1 && Spec.Use == HallUse.Cows)                              // the pipes for milk and slurry, and their plates
@@ -285,15 +312,22 @@ public sealed partial class HallModel
                 0 => Spec.FrontWindows, 1 => Spec.BackWindows, 3 => Spec.LeftWindows,
                 2 => Spec.Stable ? 0 : Spec.RightWindows, 6 => Spec.RightWindows, _ => 0,
             };
-            var panes = new List<(float From, float To, float Low, float High)>();
+            var panes = new List<(float From, float To, List<(float Low, float High)> Levels)>();
             foreach (var (from, to) in WindowPlaces(length, wanted, taken))
             {
-                float high = MathF.Min(Spec.Sill + Spec.WindowHeight, MathF.Min(Over(from), Over(to)) - 0.2f);
-                float low = MathF.Min(Spec.Sill, high - 0.5f);
-                if (low >= 0.3f) panes.Add((from, to, low, high));
+                var levels = new List<(float Low, float High)>();
+                for (int storey = 0; storey < (Spec.House ? Spec.Storeys : 1); storey++)
+                {
+                    float sill = Spec.Sill + storey * HallSpec.StoreyHigh;
+                    float high = MathF.Min(sill + Spec.WindowHeight, MathF.Min(Over(from), Over(to)) - 0.2f);
+                    if (Spec.House) high = MathF.Min(high, storey * HallSpec.StoreyHigh + 2.5f);       // under the ceiling
+                    float low = MathF.Min(sill, high - 0.5f);
+                    if (low >= 0.3f) levels.Add((low, high));
+                }
+                if (levels.Count > 0) panes.Add((from, to, levels));
             }
             Windows += panes.Count;
-            holes.AddRange(panes.Select(p => (p.From, p.To, p.High)));
+            holes.AddRange(panes.Select(p => (p.From, p.To, p.Levels[^1].High)));
             holes.Sort((a, b) => a.From.CompareTo(b.From));
 
             // full height between the openings, above them from the lintel
@@ -313,20 +347,29 @@ public sealed partial class HallModel
                 float top = MathF.Min(Over(from), Over(to));
                 Solids.Add(Box(At(from, bottom, -Thick), At(to, top, Rib)));
             }
-            foreach (var (from, to, low, high) in panes)
+            foreach (var (from, to, levels) in panes)
             {
-                Sheet(from, to, 0, low);
-                // the pane stops whoever bumps into it, so the wall below is solid up to the lintel
-                Solids.Add(Box(At(from, 0, -Thick), At(to, high, Rib)));
-                Window(from, to, low, high);
+                float done_ = 0;
+                foreach (var (low, high) in levels)
+                {
+                    Sheet(from, to, done_, low);
+                    Window(from, to, low, high);
+                    done_ = high;
+                }
+                // the panes stop whoever bumps into them, so the wall is solid up to the lintel
+                Solids.Add(Box(At(from, 0, -Thick), At(to, done_, Rib)));
             }
             for (int i = 0; i < open.Count; i++)
             {
                 var (from, to) = open[i];
                 Openings.Add(Box(At(from + 0.02f, 0, -Thick - 0.02f), At(to - 0.02f, height - 0.02f, Rib + 0.02f)));
                 Reveal(from, to);
-                if (door) Door(from);
-                else Gate(from, to, i);
+                if (!door) Gate(from, to, i);
+                else
+                {
+                    Door(from);
+                    if (Spec.House) WallLamps.Add((At((from + to) / 2, DoorHeight + 0.35f, Rib), turn));
+                }
             }
             foreach (var (from, to) in hatches)
             {
@@ -361,6 +404,27 @@ public sealed partial class HallModel
                     foreach (float u in new[] { start, start + 0.13f, start + 0.16f, start + 0.27f })
                         if (u > from && u < to) steps.Add(u);
                 if (Spec.Roof == HallRoof.Gable && from < length / 2 && to > length / 2) steps.Add(length / 2);
+                if (Spec.House)
+                {
+                    steps.RemoveWhere(u => u != from && u != to && u != length / 2);
+                    // in small pieces: the store picture draws face by face and can only order small ones rightly
+                    for (float u = from + 0.5f; u < to; u += 0.5f) steps.Add(u);
+                    float left = steps.Min;
+                    foreach (float right in steps.Skip(1))
+                    {
+                        float t0 = MathF.Min(Over(left), ceiling), t1 = MathF.Min(Over(right), ceiling);
+                        int rows = Math.Max(1, (int)MathF.Ceiling((MathF.Max(t0, t1) - bottom) / 0.6f));
+                        for (int row = 0; row < rows; row++)
+                        {
+                            float a = (float)row / rows, b = (float)(row + 1) / rows;
+                            float l0 = bottom + (t0 - bottom) * a, l1 = bottom + (t0 - bottom) * b, r0 = bottom + (t1 - bottom) * a, r1 = bottom + (t1 - bottom) * b;
+                            Facade.Face(outward, p => new(Vector3.Dot(p - origin, along) / 2, p.Y / 2), At(left, l0, Rib), At(right, r0, Rib), At(right, r1, Rib), At(left, l1, Rib));
+                            Inside.Face(-outward, p => Lining(Vector3.Dot(p - origin, along), p.Y), At(left, l0, -Thick), At(right, r0, -Thick), At(right, r1, -Thick), At(left, l1, -Thick));
+                        }
+                        left = right;
+                    }
+                    return;
+                }
                 static float Depth(float u)
                 {
                     float at = u % Period;
@@ -534,7 +598,20 @@ public sealed partial class HallModel
             Vector3 At(float x, float z, float lift) => new(x, Under(x) + lift, z);
             // ribs run down the slope, so the steps go along the length
             var steps = new SortedSet<float> { z0, z1 };
-            for (float z = z0; z < z1; z += Period)
+            if (Spec.House)
+            {
+                float down = 1 / (2 * MathF.Cos(Spec.Pitch * MathF.PI / 180));      // metres down the slope, not across
+                int across = (int)MathF.Ceiling((to - from) / 0.6f), alongs = (int)MathF.Ceiling((z1 - z0) / 0.6f);
+                for (int i = 0; i < across; i++)
+                    for (int k = 0; k < alongs; k++)
+                    {
+                        float a = from + (to - from) * i / across, b = from + (to - from) * (i + 1) / across;
+                        float c = z0 + (z1 - z0) * k / alongs, d = z0 + (z1 - z0) * (k + 1) / alongs;
+                        Tiles.Face(Vector3.UnitY, p => new(p.Z / 2, MathF.Abs(p.X) * down), At(a, c, depth), At(b, c, depth), At(b, d, depth), At(a, d, depth));
+                        Inside.Face(-Vector3.UnitY, p => Lining(p.Z - z0, p.X), At(a, c, 0), At(b, c, 0), At(b, d, 0), At(a, d, 0));
+                    }
+            }
+            else for (float z = z0; z < z1; z += Period)
                 foreach (float at in new[] { z + 0.13f, z + 0.16f, z + 0.27f, z + Period })
                     if (at < z1) steps.Add(at);
             float Lift(float z)
@@ -543,7 +620,7 @@ public sealed partial class HallModel
                 return depth + (at < 0.13f ? 0 : at < 0.16f ? Rib * (at - 0.13f) / 0.03f : at < 0.27f ? Rib : Rib * (Period - at) / 0.03f);
             }
             float previous = steps.Min;
-            foreach (float z in steps.Skip(1))
+            foreach (float z in Spec.House ? [] : steps.Skip(1))
             {
                 Paint.Face(Vector3.UnitY, RoofColour, At(from, previous, Lift(previous)), At(to, previous, Lift(previous)), At(to, z, Lift(z)), At(from, z, Lift(z)));
                 Inside.Face(-Vector3.UnitY, p => Lining(p.Z - z0, p.X),
@@ -581,6 +658,28 @@ public sealed partial class HallModel
     {
         int bays = Math.Max(1, (int)MathF.Ceiling(Spec.Length / 5));
         return Enumerable.Range(0, bays + 1).Select(i => Math.Clamp(-_long + Spec.Length * i / bays, -_long + Thick + 0.08f, _long - Thick - 0.08f));
+    }
+
+    /// <summary>A house inside: boards on the ground, the ceiling over each storey, a lamp under it, and a chimney.</summary>
+    private void Inner()
+    {
+        float x = _half - Thick, z = _long - Thick;
+        static Vector2 Boards(Vector3 p) => new(p.X / 2, p.Z / 2);
+        Wood.Face(Vector3.UnitY, Boards, new(-x, FloorTop + 0.01f, -z), new(x, FloorTop + 0.01f, -z), new(x, FloorTop + 0.01f, z), new(-x, FloorTop + 0.01f, z));
+        CeilingLamps.Clear();
+        for (int storey = 0; storey < Spec.Storeys; storey++)
+        {
+            float top = (storey + 1) * HallSpec.StoreyHigh;
+            var slab = new HallBox(new(-x, top - 0.15f, -z), new(x, top, z));
+            Faces(slab, Wood, Boards);
+            Solids.Add(slab);
+            CeilingLamps.Add(new(0, top - 0.2f, 0));
+        }
+        float cx = _half * 0.5f, cz = -_long * 0.5f, high = RoofAt(cx) + 0.9f;
+        var chimney = new HallBox(new(cx - 0.25f, RoofAt(cx + 0.25f), cz - 0.25f), new(cx + 0.25f, high, cz + 0.25f));
+        Faces(chimney, Facade, p => new((p.X + p.Z) / 2, p.Y / 2));
+        Solids.Add(chimney);
+        Block(new(cx - 0.32f, high, cz - 0.32f), new(cx + 0.32f, high + 0.08f, cz + 0.32f), Steel);
     }
 
     private void Frame()

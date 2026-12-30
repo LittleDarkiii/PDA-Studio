@@ -10,7 +10,44 @@ public sealed partial class HallModel
     private const float DormerWide = 1.4f, DormerRise = 0.35f;
 
     /// <summary>How far the garage reaches back from the front of the house.</summary>
-    public static float GarageLong(HallSpec spec) => MathF.Min(6.5f, spec.Length);
+    public static float GarageLong(HallSpec spec) => MathF.Min(6.5f, spec.SideDoor ? spec.Width : spec.Length);
+
+    /// <summary>
+    /// Builds what belongs to the front: as it stands before the front gable, or, with the door in the long side, turned
+    /// so that what looked to the front looks out of the left wall.
+    /// </summary>
+    private void ToTheDoor(Action build)
+    {
+        if (!Spec.SideDoor)
+        {
+            build();
+            return;
+        }
+        HallMesh[] meshes = [Paint, Concrete, Facade, Tiles, Wood];
+        var from = meshes.Select(m => m.Vertices.Count).ToArray();
+        var (solids, openings, movers) = (Solids.Count, Openings.Count, Movers.Count);
+        build();
+        static Vector3 T(Vector3 v) => new(-v.Z, v.Y, v.X);        // a quarter turn about the upright
+        static HallBox B(HallBox box) => Box(T(box.Min), T(box.Max));
+        for (int n = 0; n < meshes.Length; n++)
+            for (int i = from[n]; i < meshes[n].Vertices.Count; i++)
+            {
+                var (p, uv, normal) = meshes[n].Vertices[i];
+                meshes[n].Vertices[i] = (T(p), uv, T(normal));
+            }
+        for (int i = solids; i < Solids.Count; i++) Solids[i] = B(Solids[i]);
+        for (int i = openings; i < Openings.Count; i++) Openings[i] = B(Openings[i]);
+        for (int i = movers; i < Movers.Count; i++)
+        {
+            var old = Movers[i];
+            var turned = new HallMover { Door = old.Door, Pivot = T(old.Pivot), Turn = old.Turn - 90, Trigger = old.Trigger };
+            turned.Leaves.AddRange(old.Leaves);
+            Movers[i] = turned;
+        }
+    }
+
+    /// <summary>Half the house as seen from its front door: how wide the side beside it and how deep behind it.</summary>
+    private (float Beside, float Behind) Front => Spec.SideDoor ? (_long, _half) : (_half, _long);
 
     /// <summary>Dormers built, both sides of the roof together.</summary>
     public int Dormers { get; private set; }
@@ -95,7 +132,7 @@ public sealed partial class HallModel
     private void Canopy()
     {
         const float atWall = 2.95f, atEdge = 2.72f, out_ = 0.9f, half = (DoorWidth + 0.8f) / 2;
-        float wall = _long + Rib, edge = wall + out_;
+        float wall = Front.Behind + Rib, edge = wall + out_;
         float down = 1 / (2 * MathF.Cos(MathF.Atan((atWall - atEdge) / out_)));
         Vector3 P(float x, float y, float z) => new(x, y, z);
 
@@ -178,7 +215,7 @@ public sealed partial class HallModel
     /// <summary>A flat-roofed garage against the right wall, flush with the front; its doors swing where the house can be entered.</summary>
     private void Garage()
     {
-        float x0 = _half, x1 = _half + GarageWide, z1 = _long, z0 = _long - GarageLong(Spec);
+        float x0 = Front.Beside, x1 = x0 + GarageWide, z1 = Front.Behind, z0 = z1 - GarageLong(Spec);
         float middle = (x0 + x1) / 2, from = middle - GarageGateWide / 2, to = middle + GarageGateWide / 2;
         static Vector2 Skin(Vector3 p) => new((p.X + p.Z) / 2, p.Y / 2);
         static Vector2 Flat(Vector3 p) => new((p.X + p.Y) / 4, (p.Z + p.Y) / 4);

@@ -208,8 +208,8 @@ public static partial class HallMod
         if (model.WallLamps.Count > 0) lights.Add(outsideLow, outsideHigh);
         var sw = model.Switch;
         if (model.CeilingLamps.Count == 0) return lights;       // nothing inside to switch
-        return lights.Add(new Node("lightSwitch", sw) { Turn = 180 },
-            new Node("lightTrigger", new(sw.X, 0, sw.Z - 0.8f)) { Mesh = Boxed(new(new(-0.7f, 0, -0.7f), new(0.7f, 2, 0.7f))), Material = 3, Look = Trigger("0x100000") });
+        return lights.Add(new Node("lightSwitch", sw) { Turn = model.SwitchTurn },
+            new Node("lightTrigger", new Vector3(sw.X, 0, sw.Z) + HallModel.Turned(new(0, 0, 0.8f), model.SwitchTurn)) { Mesh = Boxed(new(new(-0.7f, 0, -0.7f), new(0.7f, 2, 0.7f))), Material = 3, Look = Trigger("0x100000") });
     }
 
     private static Node Scene(HallModel model)
@@ -225,9 +225,10 @@ public static partial class HallMod
         }
         // the ground the building takes, with the yard of a coop behind and beside it
         bool coop = spec.Stable;
-        bool garage = spec.House && spec.Garage;
-        float end = x + (coop ? spec.Annex : garage ? HallModel.GarageWide : 0);
-        Vector2 min = new(-x - margin, -z - margin - (spec.Use == HallUse.Cows ? 6f : spec.Use == HallUse.Sheep ? 4.2f : coop ? 3.2f : 0)), max = new(end + margin + (spec.HasRun ? Run : 0), z + margin + (coop ? 2.8f : 0));
+        // the garage stands on the right, or with the door in the long side before the front gable
+        bool garage = spec.House && spec.Garage, ahead = garage && spec.SideDoor;
+        float end = x + (coop ? spec.Annex : garage && !ahead ? HallModel.GarageWide : 0);
+        Vector2 min = new(-x - margin, -z - margin - (spec.Use == HallUse.Cows ? 6f : spec.Use == HallUse.Sheep ? 4.2f : coop ? 3.2f : 0)), max = new(end + margin + (spec.HasRun ? Run : 0), z + margin + (coop ? 2.8f : ahead ? HallModel.GarageWide : 0));
         var inside = new Vector2(x - 0.2f, z - 0.2f);
         var root = new Node("hall").Add(
             new Node("clearAreas").Add(Area("clearArea", min, max)),
@@ -235,7 +236,9 @@ public static partial class HallMod
             spec.HasRun ? new Node("levelAreas").Add(Area("levelArea", min, new(end + 0.1f, max.Y)), Area("runArea", new(end + 0.1f, min.Y), max))
                 : new Node("levelAreas").Add(Area("levelArea", min, max)),
             coop ? new Node("indoorAreas").Add(Area("indoorArea", -inside, inside), Area("stableArea", new(x, 0.2f - z), new(end - 0.2f, z - 0.2f)))
-                : garage ? new Node("indoorAreas").Add(Area("indoorArea", -inside, inside), Area("garageArea", new(x + 0.1f, z - HallModel.GarageLong(spec) + 0.2f), new(end - 0.2f, z - 0.2f)))
+                : garage ? new Node("indoorAreas").Add(Area("indoorArea", -inside, inside), ahead
+                    ? Area("garageArea", new(0.2f - x, z + 0.1f), new(HallModel.GarageLong(spec) - x - 0.2f, z + HallModel.GarageWide - 0.2f))
+                    : Area("garageArea", new(x + 0.1f, z - HallModel.GarageLong(spec) + 0.2f), new(end - 0.2f, z - 0.2f)))
                 : new Node("indoorAreas").Add(Area("indoorArea", -inside, inside)),
             new Node("testAreas").Add(Span("testArea", min, max, model.Top + 0.3f)),
             new Node("tipOcclusionUpdateAreas").Add(Span("tipOcclusionUpdateArea", min, max, 0)),
@@ -655,7 +658,8 @@ public static partial class HallMod
     /// <summary>The hall seen from a corner above, each point of it from the face nearest to the eye.</summary>
     public static SKBitmap Picture(HallModel model, int size)
     {
-        var eye = Vector3.Normalize(new Vector3(0.75f, 0.55f, 1));
+        // from the corner that shows the front door
+        var eye = Vector3.Normalize(new Vector3(model.Spec.House && model.Spec.SideDoor ? -1 : 0.75f, 0.55f, model.Spec.House && model.Spec.SideDoor ? 0.75f : 1));
         var right = Vector3.Normalize(Vector3.Cross(-eye, Vector3.UnitY));
         var up = Vector3.Cross(right, -eye);
         var light = Vector3.Normalize(new Vector3(0.3f, 1, 0.6f));

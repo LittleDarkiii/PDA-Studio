@@ -35,6 +35,8 @@ public sealed record HallSpec
     public bool Canopy { get; init; }
     public int Dormers { get; init; }
     public bool Garage { get; init; }
+    /// <summary>The front door in a long side, the left one, instead of the gable end; the garage then stands at the front gable.</summary>
+    public bool SideDoor { get; init; }
     /// <summary>How far the stable built on to the right wall reaches out.</summary>
     public float Annex { get; init; } = 5;
     public float Width { get; init; } = 14;
@@ -83,8 +85,8 @@ public sealed record HallSpec
     private HallSpec AsHouse()
     {
         int storeys = Math.Clamp(Storeys, 1, 2);
-        // a low house's eaves would reach into the garage's roof, and a hipped roof's also into the canopy
-        float lift = storeys == 1 && (Garage || Canopy && Roof == HallRoof.Hip) ? 0.4f : 0;
+        // a low house's eaves would reach into the garage's roof, and into a canopy where they run above it
+        float lift = storeys == 1 && (Garage || Canopy && (Roof == HallRoof.Hip || SideDoor)) ? 0.4f : 0;
         return this with
         {
             Storeys = storeys, Width = Math.Clamp(Width, 6, 14), Length = Math.Clamp(Length, 6, 20), Eaves = storeys * StoreyHigh + 0.3f + lift,
@@ -195,6 +197,8 @@ public sealed partial class HallModel
     public List<(Vector3 At, float Turn)> WallLamps { get; } = [];
     /// <summary>The light switch, inside beside the front gate.</summary>
     public Vector3 Switch { get; private set; }
+    /// <summary>Degrees the switch is turned, so that it faces into the room.</summary>
+    public float SwitchTurn { get; private set; } = 180;
     public int FrontGates { get; private set; }
     public int SideGates { get; private set; }
     public float GateWidth { get; private set; }
@@ -228,8 +232,8 @@ public sealed partial class HallModel
         if (!model.Spec.Closed) model.Lamps();
         if (model.Spec.House && !model.Spec.Closed) model.Inner();
         if (model.Spec.House) model.Chimney();
-        if (model.Spec.House && model.Spec.Canopy) model.Canopy();
-        if (model.Spec.House && model.Spec.Garage) model.Garage();
+        if (model.Spec.House && model.Spec.Canopy) model.ToTheDoor(model.Canopy);
+        if (model.Spec.House && model.Spec.Garage) model.ToTheDoor(model.Garage);
         if (model.Spec.Stable) model.Animals();
         return model;
     }
@@ -280,17 +284,19 @@ public sealed partial class HallModel
     private void Walls()
     {
         // each wall: where it starts, the direction along it and out of it, how it is turned, what opens in it
-        float entry = Spec.Width / 2 - DoorWidth / 2;
-        var front = Spec.House ? [(entry, entry + DoorWidth)] : Gates(Spec.Width, Spec.FrontGates);
+        bool aside = Spec.House && Spec.SideDoor;
+        float entry = (aside ? Spec.Length : Spec.Width) / 2 - DoorWidth / 2;
+        List<(float From, float To)> entrance = [(entry, entry + DoorWidth)];
+        var front = !Spec.House ? Gates(Spec.Width, Spec.FrontGates) : aside ? [] : entrance;
         var side = Gates(Spec.Length, Spec.SideGates);
         (FrontGates, SideGates) = (Spec.House ? 0 : front.Count, side.Count);
         GateWidth = (Spec.House ? [] : front).Concat(side).Select(g => g.To - g.From).DefaultIfEmpty(Spec.GateWidth).Min();
         var walls = new List<(Vector3 Origin, Vector3 Along, Vector3 Out, float Turn, float Length, List<(float From, float To)> Open, bool Door, bool Hatched)>
         {
-            (new(-_half, 0, _long), Vector3.UnitX, Vector3.UnitZ, 0, Spec.Width, front, Spec.House, false),
+            (new(-_half, 0, _long), Vector3.UnitX, Vector3.UnitZ, 0, Spec.Width, front, Spec.House && !aside, false),
             (new(_half, 0, -_long), -Vector3.UnitX, -Vector3.UnitZ, 180, Spec.Width, [], false, false),
             (new(_half, 0, _long), -Vector3.UnitZ, Vector3.UnitX, 90, Spec.Length, side, false, false),
-            (new(-_half, 0, -_long), Vector3.UnitZ, -Vector3.UnitX, -90, Spec.Length, Spec.House ? [] : Doors(Spec.Length), !Spec.House, false),
+            (new(-_half, 0, -_long), Vector3.UnitZ, -Vector3.UnitX, -90, Spec.Length, !Spec.House ? Doors(Spec.Length) : aside ? entrance : [], !Spec.House || aside, false),
         };
         if (Spec.Stable)
         {
@@ -300,7 +306,7 @@ public sealed partial class HallModel
             walls.Add((new(_half + Spec.Annex, 0, -_long), -Vector3.UnitX, -Vector3.UnitZ, 180, Spec.Annex, [], false, false));
             walls.Add((new(_half + Spec.Annex, 0, _long), -Vector3.UnitZ, Vector3.UnitX, 90, Spec.Length, [], false, Spec.HasRun));
         }
-        float corner = front.Count > 0 ? front[0].From : Spec.Width / 2;
+        float corner = aside ? entry : front.Count > 0 ? front[0].From : Spec.Width / 2;
         for (int wall = 0; wall < walls.Count; wall++)
         {
             var (origin, along, outward, turn, length, open, door, hatched) = walls[wall];
@@ -325,7 +331,7 @@ public sealed partial class HallModel
                 .Concat(hatches.Select(o => (From: o.From - 0.25f, To: o.To + 0.25f))).ToList();
             if (!Spec.House && (wall == 3 || wall == 2 && !Spec.Stable))                             // the steel posts behind the side walls
                 taken.AddRange(PostPlaces().Select(z => wall == 3 ? z + _long : _long - z).Select(u => (From: u - 0.18f, To: u + 0.18f)));
-            if (wall == 0 && !Spec.Closed) taken.Add((corner - 0.8f, corner));                      // the light switch
+            if (wall == (aside ? 3 : 0) && !Spec.Closed) taken.Add((corner - 0.8f, corner));                      // the light switch
             if (wall == 1 && Spec.Use == HallUse.Cows)                              // the pipes for milk and slurry, and their plates
                 foreach (var station in new[] { MilkStation, SlurryStation })
                     taken.Add((_half - station.X - 1.4f, _half - station.X + 0.6f));       // the plate is 0.7 to 1.3 m to the side
@@ -340,7 +346,7 @@ public sealed partial class HallModel
             {
                 var levels = new List<(float Low, float High)>();
                 // the garage covers the right wall's ground floor near the front
-                int lowest = Spec.House && Spec.Garage && wall == 2 && from - (shutters ? Spec.WindowWidth / 2 + 0.07f : 0) < GarageLong(Spec) + 0.2f ? 1 : 0;
+                int lowest = Spec.House && Spec.Garage && wall == (aside ? 0 : 2) && from - (shutters ? Spec.WindowWidth / 2 + 0.07f : 0) < GarageLong(Spec) + 0.2f ? 1 : 0;
                 for (int storey = lowest; storey < (Spec.House ? Spec.Storeys : 1); storey++)
                 {
                     float sill = Spec.Sill + storey * HallSpec.StoreyHigh;
@@ -560,6 +566,8 @@ public sealed partial class HallModel
         }
         // beside the front gate, on its left seen from inside the hall
         Switch = new(-_half + MathF.Max(corner - 0.45f, 0.45f), 1.3f, _long - Thick - 0.01f);
+        if (!aside) return;
+        (Switch, SwitchTurn) = (new(-_half + Thick + 0.01f, 1.3f, -_long + MathF.Max(corner - 0.45f, 0.45f)), 90);
     }
 
     /// <summary>
@@ -590,6 +598,12 @@ public sealed partial class HallModel
                 placed.Add((at, at + width));
                 break;
             }
+        }
+        // a house where not all fit: spread those that do as if only they had been asked for
+        if (Spec.House && placed.Count > 0 && placed.Count < wanted)
+        {
+            var even = WindowPlaces(length, placed.Count, taken, beside);
+            if (even.Count == placed.Count) return even;
         }
         return [.. placed.OrderBy(p => p.From).Select(p => (p.From + beside, p.To - beside))];
     }

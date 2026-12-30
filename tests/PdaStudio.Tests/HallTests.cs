@@ -29,6 +29,9 @@ public class HallTests
             Storeys = 2, Shutters = true, Canopy = true, Dormers = 2, Garage = true },
         new HallSpec { Use = HallUse.House, Roof = HallRoof.Hip, Width = 12, Length = 8, Pitch = 45, FrontWindows = 2, RightWindows = 3, Sill = 0.9f, Shutters = true, Canopy = true, Dormers = 3, Garage = true },
         new HallSpec { Use = HallUse.House, Deco = true, Roof = HallRoof.Hip, Width = 6, Length = 6, Pitch = 20, Dormers = 3 },
+        new HallSpec { Use = HallUse.House, Deco = true, SideDoor = true, Width = 9, Length = 13, Pitch = 38, FrontWindows = 2, BackWindows = 2, LeftWindows = 4, RightWindows = 3, Sill = 0.9f,
+            Shutters = true, Canopy = true, Dormers = 2, Garage = true },
+        new HallSpec { Use = HallUse.House, SideDoor = true, Roof = HallRoof.Hip, Width = 9, Length = 12, Pitch = 45, FrontWindows = 2, LeftWindows = 4, Sill = 0.9f, Canopy = true, Garage = true },
     ];
 
     public static IEnumerable<object[]> Specs => All.Select(s => new object[] { s });
@@ -333,6 +336,36 @@ public class HallTests
     }
 
     [Fact]
+    public void TheDoorInTheLongSideTakesCanopyAndGarageWithIt()
+    {
+        var spec = new HallSpec { Use = HallUse.House, SideDoor = true, Width = 9, Length = 13, Pitch = 38, FrontWindows = 2, LeftWindows = 4, Sill = 0.9f, Canopy = true, Garage = true };
+        var model = HallModel.Build(spec);
+        float x = model.Spec.Width / 2, z = model.Spec.Length / 2;
+        // the front door swings out of the left wall
+        var door = model.Movers[0];
+        Assert.True(door.World(door.Leaves[0], new(1, 1, 0), true).X < -x - 0.5f);
+        // the garage stands before the front gable, its doors looking the same way as the front door
+        var garage = model.Movers[1];
+        Assert.All(garage.Leaves, leaf => Assert.True(garage.World(leaf, leaf.Solid.Max, true).Z > z));
+        Assert.All(garage.Leaves, leaf => Assert.True(garage.World(leaf, leaf.Solid.Min, true).X < -x + 0.2f || garage.World(leaf, leaf.Solid.Max, true).X < -x + 0.2f));
+        Assert.Contains(model.Tiles.Vertices, v => v.P.X < -x - 0.8f && v.P.Y < 3);        // the canopy
+        Assert.DoesNotContain(model.Glass.Vertices, v => v.P.Z > z - 0.2f && v.P.Y < 2.5f && v.P.X < -x + HallModel.GarageLong(model.Spec));
+        // the switch is inside, beside the door
+        Assert.True(model.Switch.X < -x + 0.3f && model.Switch.X > -x);
+        Assert.Equal(90, model.SwitchTurn);
+    }
+
+    [Fact]
+    public void WindowsThatFitAreSpreadEvenlyAroundTheDoor()
+    {
+        // four asked for, two fit: one on each side of the door, the same way from it
+        var model = HallModel.Build(new HallSpec { Use = HallUse.House, Deco = true, SideDoor = true, Width = 9, Length = 13, Pitch = 38, LeftWindows = 4, Sill = 0.9f, Shutters = true });
+        Assert.Equal(2, model.Windows);
+        var along = model.Glass.Vertices.Select(v => v.P.Z).ToList();
+        Assert.Equal(-along.Min(), along.Max(), 0.06f);
+    }
+
+    [Fact]
     public void ADoorSwingsOutOfTheHall()
     {
         var model = HallModel.Build(new HallSpec { Doors = 2 });
@@ -393,7 +426,9 @@ public class HallTests
         var shutters = deco with { Name = "PDA Deko Laeden", Shutters = true, Canopy = true, Dormers = 2 };
         var hip = tall with { Name = "PDA Deko Walmdach", Roof = HallRoof.Hip, Pitch = 35, Shutters = true, ShutterColour = 0x2E4C6E, Canopy = true, Dormers = 1, WallColour = 0xEDE3C8 };
         var garage = brick with { Name = "PDA Deko Garage", Garage = true, Canopy = true, RightWindows = 3, Shutters = true, ShutterColour = 0x6B4A34 };
-        HallSpec[] village = [deco, tall, brick, shutters, hip, garage];
+        var along = deco with { Name = "PDA Deko Traufe", SideDoor = true, Length = 13, LeftWindows = 4, RightWindows = 3, Canopy = true, Shutters = true, Dormers = 2 };
+        var alongGarage = tall with { Name = "PDA Deko Traufe Garage", SideDoor = true, LeftWindows = 4, Canopy = true, Garage = true, WallColour = 0xA7B59A };
+        HallSpec[] village = [deco, tall, brick, shutters, hip, garage, along, alongGarage];
         HallMod.Write("PDA Dekohaeuser", village, Path.Combine(folder, "FS25_PDA_Dekohaeuser.zip"));
         foreach (var (spec, i) in village.Select((s, i) => (s, i)))
         {

@@ -83,6 +83,11 @@ public partial class MainWindow
         {
             Choice(L.T("Dachform"), [L.T("Satteldach"), L.T("Walmdach")], _hall.Roof == HallRoof.Hip ? 1 : 0, i => _hall! with { Roof = i == 1 ? HallRoof.Hip : HallRoof.Gable });
             Amount(L.T("Gauben je Dachseite"), 0, 3, 1, _hall.Dormers, "", v => _hall! with { Dormers = (int)v });
+            Tick(L.T("Haustür an der langen Seite"), _hall.SideDoor, on =>
+            {
+                _hallTurn = on ? -55 : 35;          // turn the preview to the door
+                return _hall! with { SideDoor = on };
+            });
             Tick(L.T("Fensterläden"), _hall.Shutters, on => _hall! with { Shutters = on });
             Tick(L.T("Vordach über der Haustür"), _hall.Canopy, on => _hall! with { Canopy = on });
             Tick(L.T("Angebaute Garage"), _hall.Garage, on => _hall! with { Garage = on });
@@ -340,6 +345,7 @@ public partial class MainWindow
                 // the list may have been made anew just now: take the entry as it stands there
                 int at = InCollection(building.Name);
                 _hall = _entry = at >= 0 ? _collection.Buildings[at] : building;
+                _hallTurn = _hall.House && _hall.SideDoor ? -55 : 35;          // show the front door
                 BuildHallControls(); DrawHall();
                 ShowCollectButton();
             };

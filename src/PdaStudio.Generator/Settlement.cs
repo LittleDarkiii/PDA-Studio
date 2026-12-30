@@ -5,8 +5,17 @@ namespace PdaStudio.Generator;
 
 public enum RoadKind { Main, Street, Track }
 
+/// <summary>On which sides of a road a pavement runs, seen in the direction of its points.</summary>
+[Flags]
+public enum Sidewalk { None = 0, Left = 1, Right = 2, Both = 3 }
+
 public sealed record Road(RoadKind Kind, Vector2[] Points)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public Sidewalk Sidewalk { get; init; }
+    /// <summary>A track with a gravel surface instead of bare earth.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Gravel { get; init; }
     public float Width => CustomWidth ?? Kind switch { RoadKind.Main => 8, RoadKind.Street => 6, _ => 4 };
     /// <summary>A width the user chose; null for the usual one of its kind.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

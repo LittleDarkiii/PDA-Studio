@@ -1,4 +1,4 @@
-using PdaStudio.Text;
+﻿using PdaStudio.Text;
 using System.Globalization;
 using System.Numerics;
 using System.Security;
@@ -20,11 +20,23 @@ public static class Scenery
     private const float LampSpacing = 30, LampReach = 40, ShrineSpacing = 450;
 
     // as often as they appear here
-    private static readonly string[] Woodland =
+    private static readonly string[] Deciduous =
     [
-        "oak/oak_stage04", "oak/oak_stage04", "oak/oak_stage03", "beech/beech_stage06_var01", "beech/beech_stage06_var02",
-        "beech/beech_stage04", "beech/beech_stage03", "aspen/aspen_stage06_var01", "aspen/aspen_stage04", "oak/oak_stage02",
+        "oak/oak_stage04", "oak/oak_stage04", "oak/oak_stage03", "oak/oak_stage05", "beech/beech_stage06_var01", "beech/beech_stage06_var02",
+        "beech/beech_stage04", "beech/beech_stage05", "aspen/aspen_stage06_var01", "aspen/aspen_stage04", "betulaErmanii/betulaErmanii_stage03",
+        "betulaErmanii/betulaErmanii_stage04", "tiliaAmurensis/tiliaAmurensis_stage03",
     ];
+    private static readonly string[] Pines =
+    [
+        "pinusSylvestris/pinusSylvestris_stage04", "pinusSylvestris/pinusSylvestris_stage05", "pinusSylvestris/pinusSylvestris_stage03",
+        "lodgepolePine/lodgepolePine_stage03", "lodgepolePine/lodgepolePine_stage03Var2",
+    ];
+    private static readonly string[] Young =
+    [
+        "oak/oak_stage01", "beech/beech_stage01", "beech/beech_stage02", "aspen/aspen_stage02",
+        "pinusSylvestris/pinusSylvestris_stage01", "downyServiceBerry/downyServiceBerry_stage02", "boxelder/boxelder_stage01",
+    ];
+    private const float StandSize = 70;
 
     public readonly record struct Placed(string Model, Vector3 Position, float Turn);
 
@@ -36,8 +48,15 @@ public static class Scenery
             // none on a road, wherever it came from
             if (network.Roads.Any(r => Distance(p, r) < r.Width / 2 + 1.5f)) continue;
             uint hash = Hash(p);
-            var model = Trees + Woodland[hash % (uint)Woodland.Length] + ".i3d";
-            placed.Add(new Placed(model, Stand(network.Terrain, p), hash / 97 % 360));
+            // whole stands of pines, of deciduous trees and of both, as a forest has them
+            uint stand = Hash(new Vector2(MathF.Floor(p.X / StandSize), MathF.Floor(p.Y / StandSize)));
+            var species = (stand % 5) switch { 0 or 1 => Pines, 2 => hash / 11 % 2 == 0 ? Pines : Deciduous, _ => Deciduous };
+            placed.Add(new Placed(Trees + species[hash / 7 % (uint)species.Length] + ".i3d", Stand(network.Terrain, p), hash / 97 % 360));
+
+            if (hash / 13 % 3 != 0) continue;
+            var beside = p + new Vector2(hash / 101 % 7 - 3f, hash / 709 % 7 - 3f);
+            if (network.Roads.Any(r => Distance(beside, r) < r.Width / 2 + 1.5f)) continue;
+            placed.Add(new Placed(Trees + Young[hash / 17 % (uint)Young.Length] + ".i3d", Stand(network.Terrain, beside), hash / 31 % 360));
         }
         return placed;
     }

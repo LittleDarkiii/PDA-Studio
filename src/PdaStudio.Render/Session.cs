@@ -499,6 +499,8 @@ public sealed class Session
         if (Project.AssetTrees) kinds.Add(AssetKind.Trees);
         if (Project.AssetLamps) kinds.Add(AssetKind.Lamps);
         if (Project.AssetShrines) kinds.Add(AssetKind.Shrines);
+        if (Project.AssetSidewalks) kinds.Add(AssetKind.Sidewalks);
+        if (Project.AssetHouses) kinds.Add(AssetKind.Houses);
         return kinds;
     }
 
@@ -523,13 +525,37 @@ public sealed class Session
     {
         if (ProjectPath is null || Model?.Terrain is not { } terrain) return null;
         if (Project.Generated)
-            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) { Trees = plan.Trees, Villages = plan.Villages, Houses = plan.Houses, LampsAtHouses = plan.Settings.RealPlace is not null } : null;
+            return Plan is { Roads.Count: > 0 } plan ? new I3dAssets.Network(plan.Roads, plan.Bridges, terrain) { Trees = plan.Trees, Villages = plan.Villages, Houses = plan.Houses, LampsAtHouses = plan.Settings.RealPlace is not null, SidewalksAtHouses = Project.SidewalksAtHouses } : null;
         var drawn = Roads().Select(r => new Road(r.Kind, r.Line) { CustomWidth = r.Width }).ToList();
         return drawn.Count > 0 ? new I3dAssets.Network(drawn, [], terrain) : null;
     }
 
-    private I3dAssets.Network? NetworkFor(bool network) =>
-        !network ? null : AssetNetwork() ?? throw new InvalidOperationException(L.T("Es gibt keine Straßen, aus denen Modelle entstehen können."));
+    private I3dAssets.Network? NetworkFor(bool network)
+    {
+        if (!network) return null;
+        var own = AssetNetwork() ?? throw new InvalidOperationException(L.T("Es gibt keine Straßen, aus denen Modelle entstehen können."));
+        if (!Project.Generated || Project.FitMap is null) return own;
+        var (fit, theirs) = FitTo(Project.FitMap);
+        return TerrainFit.Apply(own, fit, theirs);
+    }
+
+    private (string Key, TerrainFit.Fit Fit, Terrain Ground)? _fit;
+
+    /// <summary>Where our land lies in another map; refused if that map's ground is not the same landscape.</summary>
+    public (TerrainFit.Fit Fit, Terrain Ground) FitTo(string map)
+    {
+        if (Model?.Terrain is not { } ours) throw new InvalidOperationException(L.T("Diese Karte ist noch nicht geladen."));
+        if (!File.Exists(map)) throw new InvalidOperationException(L.F($"Die Map für das Gelände gibt es nicht mehr: {map}"));
+        var theirs = TerrainFit.Read(map);
+        // the same ground as last time: no need to search again
+        var key = $"{map}|{ours.Heights.Sum(h => (double)h)}|{theirs.Heights.Sum(h => (double)h)}";
+        if (_fit is { } known && known.Key == key) return (known.Fit, known.Ground);
+        var fit = TerrainFit.Find(ours, theirs);
+        if (fit.Correlation < TerrainFit.Enough)
+            throw new InvalidOperationException(L.F($"Das Gelände dieser Map passt nicht zu dieser Karte (Übereinstimmung {100 * fit.Correlation:0} %). Zeigt die Map wirklich denselben Ort?"));
+        _fit = (key, fit, theirs);
+        return (fit, theirs);
+    }
 
     /// <summary>The files an asset export would replace.</summary>
     public List<string> AssetsThere(bool network = false) =>

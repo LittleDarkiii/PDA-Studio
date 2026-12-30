@@ -9,7 +9,7 @@ using SkiaSharp;
 
 namespace PdaStudio.Render;
 
-public enum AssetKind { Road, Track, Bridge, Trees, Lamps, Shrines }
+public enum AssetKind { Road, Track, Bridge, Trees, Lamps, Shrines, Sidewalks, Houses }
 
 /// <summary>
 /// Test pieces of road and field way as i3D files, to be looked at in the GIANTS Editor before whole networks
@@ -34,6 +34,8 @@ public static class I3dAssets
         public IReadOnlyList<House> Houses { get; init; } = [];
         /// <summary>Lamps wherever houses stand beside a street, instead of inside the village areas.</summary>
         public bool LampsAtHouses { get; init; }
+        /// <summary>Pavements also where houses stand beside a street and the map data names none.</summary>
+        public bool SidewalksAtHouses { get; init; }
     }
 
     public static string FileName(AssetKind kind, bool network = false) => (kind, network) switch
@@ -45,6 +47,8 @@ public static class I3dAssets
         (AssetKind.Trees, _) => "baeume.i3d",
         (AssetKind.Lamps, _) => "laternen.i3d",
         (AssetKind.Shrines, _) => "bildstoecke.i3d",
+        (AssetKind.Sidewalks, _) => "gehwege.i3d",
+        (AssetKind.Houses, _) => "haeuser.i3d",
         _ => "strassennetz_feldwege.i3d",
     };
 
@@ -65,6 +69,8 @@ public static class I3dAssets
             ? new[] { Path.Combine(folder, FileName(kind, network)) }.Concat(
                 new[] { AssetKind.Road, AssetKind.Track }.Where(k => Own(k, edits) is not null)
                     .Select(k => Path.Combine(folder, "textures", TextureName(k, Own(k, edits)!))))
+            : kind == AssetKind.Houses
+                ? new[] { Path.Combine(folder, FileName(kind, network)), Path.Combine(folder, "textures", HouseModels.Texture) }
             : Own(kind, edits) is { } own
                 ? new[] { Path.Combine(folder, FileName(kind, network)), Path.Combine(folder, "textures", TextureName(kind, own)) }
                 : [Path.Combine(folder, FileName(kind, network))])
@@ -144,7 +150,23 @@ public static class I3dAssets
             }
             var materials = new List<(XElement, List<XElement>)>();
             List<Part> parts;
-            if (kind == AssetKind.Bridge)
+            if (kind == AssetKind.Sidewalks)
+            {
+                var shapes = Sidewalks.Build(network!.Roads, network.Bridges, network.Terrain, network.Houses, network.SidewalksAtHouses);
+                if (shapes.Count == 0) { notes.Add(L.T("Keine Gehwege zu bauen: Keine Straße hat einen eingetragen.")); continue; }
+                // the game's paving is a ground texture and renders black on a model; its concrete does not
+                materials.Add(Concrete());
+                parts = [.. shapes.Select(s => Part3D($"{(s.Kerb ? "randstein" : "gehweg")}_{s.X}_{s.Z}".Replace('-', 'm'), s.Vertices, s.Indices, 1))];
+            }
+            else if (kind == AssetKind.Houses)
+            {
+                if (network!.Houses.Count == 0) { notes.Add(L.T("Keine Häuser zu setzen.")); continue; }
+                files.Add((Path.Combine(folder, "textures", HouseModels.Texture), HouseModels.Colours()));
+                materials.Add(PlainMaterial("haus", "textures/" + HouseModels.Texture));
+                parts = [.. HouseModels.Build(network.Houses, network.Terrain).Select((h, i) => Part3D($"haus_{i + 1}", h.Vertices, h.Indices, 1))];
+                notes.Add(L.F($"{parts.Count} Häuser"));
+            }
+            else if (kind == AssetKind.Bridge)
             {
                 parts = [];
                 var index = new Dictionary<AssetKind, int>();
@@ -170,8 +192,16 @@ public static class I3dAssets
             else
             {
                 var own = Own(kind, edits);
-                parts = network is null ? [new Part(name, Vector3.Zero, Vertices(kind, own, out var indices), indices)] : Parts(network, kind, own);
+                bool gravelled = kind == AssetKind.Track && own is null && network is not null && network.Roads.Any(x => x.Kind == RoadKind.Track && x.Gravel);
+                parts = network is null ? [new Part(name, Vector3.Zero, Vertices(kind, own, out var indices), indices)] : Parts(network, kind, own, gravelled ? false : null);
                 if (parts.Count > 0) materials.Add(Surface(kind, name));
+                if (gravelled)
+                {
+                    int at = materials.Count + 1;
+                    var stones = Parts(network!, kind, null, true);
+                    if (stones.Count > 0) materials.Add(GameMaterial(game ??= GameMap(gameFolder), "dirtRoad01_mat"));   // a ground texture shows holes on a decal
+                    parts.AddRange(stones.Select(x => x with { Name = "kies" + x.Name, Material = at }));
+                }
             }
             if (parts.Count == 0)
             {
@@ -248,8 +278,8 @@ public static class I3dAssets
     }
 
     /// <summary>One shape per tile, placed at the tile's middle, so that the game draws only what is near.</summary>
-    private static List<Part> Parts(Network network, AssetKind kind, OwnTexture? own) =>
-        RoadNetworkMesh.Build(network.Roads, network.Bridges, road => road.Kind == RoadKind.Track == (kind == AssetKind.Track))
+    private static List<Part> Parts(Network network, AssetKind kind, OwnTexture? own, bool? gravel = null) =>
+        RoadNetworkMesh.Build(network.Roads, network.Bridges, road => road.Kind == RoadKind.Track == (kind == AssetKind.Track), gravel)
             .Select(tile => new Part(
                 $"{(kind == AssetKind.Road ? "asphalt" : "feldweg")}_{tile.X}_{tile.Z}".Replace('-', 'm'), tile.Centre,
                 [.. tile.Vertices.Select(v => Point(kind, own, v.Position - tile.Centre, v.Along, v.Across, v.Width))], tile.Indices))
@@ -259,6 +289,17 @@ public static class I3dAssets
     {
         var all = points.ToList();
         return (all.Aggregate(new Vector3(float.MaxValue), Vector3.Min) + all.Aggregate(new Vector3(float.MinValue), Vector3.Max)) / 2;
+    }
+
+    /// <summary>A solid shape of its own, placed at its middle.</summary>
+    private static Part Part3D(string name, IReadOnlyList<(Vector3 P, Vector2 Uv, Vector3 Normal)> vertices, List<int> indices, int material)
+    {
+        var centre = Middle(vertices.Select(v => v.P));
+        return new Part(name, centre, [.. vertices.Select(v => new Vertex(v.P - centre, v.Uv, null, v.Normal))], indices)
+        {
+            Material = material,
+            Look = Solid + "clipDistance=\"600\" castsShadows=\"true\" receiveShadows=\"true\"",
+        };
     }
 
     /// <summary>A part made of concrete that vehicles collide with.</summary>

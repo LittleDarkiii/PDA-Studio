@@ -65,6 +65,22 @@ public static class AssetPreview
                 lines.Add(new Line(kind, L.T("Brücken"), spans.Count.ToString("N0", german), spans.Count > 0));
                 continue;
             }
+            if (kind == AssetKind.Sidewalks)
+            {
+                var shapes = Sidewalks.Build(network.Roads, network.Bridges, network.Terrain, network.Houses, network.SidewalksAtHouses);
+                foreach (var shape in shapes)
+                    Triangles([.. shape.Vertices.Select(v => v.P)], shape.Indices, new SKColor(0xD8, 0xC8, 0xB0));
+                lines.Add(new Line(kind, L.T("Gehwege"), shapes.Count > 0 ? L.T("vorhanden") : L.T("keine"), shapes.Count > 0));
+                continue;
+            }
+            if (kind == AssetKind.Houses)
+            {
+                var models = HouseModels.Build(network.Houses, network.Terrain);
+                foreach (var house in models)
+                    Triangles([.. house.Vertices.Select(v => v.P)], house.Indices, new SKColor(0xB0, 0x5A, 0x42));
+                lines.Add(new Line(kind, L.T("Häuser"), models.Count.ToString("N0", german), models.Count > 0));
+                continue;
+            }
             var (name, placed, radius, colour) = kind switch
             {
                 AssetKind.Trees => (L.T("Bäume"), Scenery.Vegetation(network), 1.7f, new SKColor(0x5F, 0xA0, 0x55)),

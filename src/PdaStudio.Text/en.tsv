@@ -1194,3 +1194,27 @@ Zu diesem Release gibt es keine prüfbare Setup-Datei. Bitte lade sie von der Do
 Die geladene Datei ist beschädigt und wurde nicht gestartet. Bitte versuche es noch einmal.	The downloaded file is damaged and was not started. Please try again.
 Der Download ist abgebrochen. Prüfe deine Internetverbindung und versuche es noch einmal.	The download was interrupted. Check your internet connection and try again.
 Version {0} ist da, du hast {1}. Deine Projekte bleiben erhalten.	Version {0} is here, you have {1}. Your projects stay.
+Gehwege mit Randstein (nur im Straßennetz)	Pavements with kerb stone (road network only)
+Platzhalterhäuser (nur im Straßennetz)	Placeholder houses (road network only)
+Keine Gehwege zu bauen: Keine Straße hat einen eingetragen.	No pavements to build: no road has one recorded.
+Keine Häuser zu setzen.	No houses to place.
+{0} Häuser	{0} houses
+Gehwege an {0} Straßenabschnitten, so wie sie in den Kartendaten eingetragen sind.	Pavements on {0} road sections, as recorded in the map data.
+In den Kartendaten sind hier keine Gehwege eingetragen.	The map data records no pavements here.
+Gehwege	Pavements
+Häuser	Houses
+Auch dort, wo Häuser an der Straße stehen (nicht aus den Kartendaten)	Also where houses stand beside the street (not from the map data)
+vorhanden	yes
+keine	none
+Liegt deine Map schon mit eigenem Gelände vom selben Ort vor (z. B. aus einem anderen Generator)? Dann kann PDA Studio das Straßennetz darauf ausrichten. Die Map wird nur gelesen.	Do you already have a map with its own terrain of the same place (for example from another generator)? PDA Studio can then lay the road network onto it. The map is only read.
+An vorhandenes Gelände anpassen …	Fit to existing terrain …
+Anpassung aufheben	Stop fitting
+Das Straßennetz wird auf das Gelände dieser Map gelegt: {0}	The road network is laid onto the terrain of this map: {0}
+Die i3d der Map wählen	Choose the i3d of the map
+Gelände wird verglichen …	Comparing the terrain …
+Gedreht um {0:0.0}°, verschoben um {1:0} m, Übereinstimmung {2:0.0} %. Die exportierten Dateien kommen ohne eigene Drehung auf Position 0 0 0.	Turned by {0:0.0}°, shifted by {1:0} m, agreement {2:0.0} %. Import the exported files at position 0 0 0 without turning them.
+Das Gelände dieser Map ist zu flach, um die Lage daran zu erkennen.	The terrain of this map is too flat to tell the position from it.
+Die Map für das Gelände gibt es nicht mehr: {0}	The map for the terrain no longer exists: {0}
+Das Gelände dieser Map passt nicht zu dieser Karte (Übereinstimmung {0:0} %). Zeigt die Map wirklich denselben Ort?	The terrain of this map does not match this map (agreement {0:0} %). Does it really show the same place?
+Straßen auf das Gelände ausrichten	Fitting the roads to the terrain
+Straßen sind auf die im vermessenen Gelände sichtbare Fahrbahn gerückt.	Roads were moved onto the carriageway visible in the surveyed terrain.

@@ -33,7 +33,12 @@ public sealed record ProjectData
     public bool AssetTrees { get; set; } = true;
     public bool AssetLamps { get; set; } = true;
     public bool AssetShrines { get; set; } = true;
+    public bool AssetSidewalks { get; set; } = true;
+    public bool SidewalksAtHouses { get; set; }
+    public bool AssetHouses { get; set; } = true;
     public string? AssetFolder { get; set; }
+    /// <summary>The i3d of a map made elsewhere whose ground the network is laid onto; null for our own ground.</summary>
+    public string? FitMap { get; set; }
     /// <summary>Faults of the road net whose suggestion the user turned down; they are not shown again.</summary>
     public List<string> IgnoredWays { get; set; } = [];
     public MapEdits Edits { get; set; } = new();

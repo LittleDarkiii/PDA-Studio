@@ -18,7 +18,7 @@ public sealed record ImportResult(WorldPlan Plan, IReadOnlyList<string> Notes);
 public static class RealWorldImport
 {
     public const int MostFieldsAndWoods = 250;
-    private const int MostTrees = 20000;
+    private const int MostTrees = 15000;      // the models add a young tree beside every third one
 
     public static ImportResult Build(GeoData data, ElevationModel heights, ImportChoice choice, Action<string>? progress = null)
     {
@@ -76,8 +76,12 @@ public static class RealWorldImport
         if (choice.Tracks) wanted.AddRange([GeoLayer.Track, GeoLayer.ForestTrack]);
         if (choice.Footways) wanted.Add(GeoLayer.Footway);
         int tunnels = 0;
+        // pavements that are drawn as ways of their own belong to the road beside them
+        var beside = Of(GeoLayer.Footway).Where(w => Is(w, "footway", "sidewalk")).SelectMany(w => w.Parts).Select(p => Dense(Vectors(p), 3)).ToList();
+        var pieces = new List<(LocalFeature Way, RoadKind Kind, float? Width, Vector2[] Points)>();
         foreach (var way in Of([.. wanted]))
         {
+            if (way.Layer == GeoLayer.Footway && (Is(way, "footway", "sidewalk") || Is(way, "footway", "crossing"))) continue;
             if (Tagged(way, "tunnel")) { tunnels++; continue; }
             var (kind, width) = way.Layer switch
             {
@@ -91,24 +95,47 @@ public static class RealWorldImport
             if (Number(way, "width") is { } given and >= 1.5f and <= 30) width = given;
             foreach (var part in way.Parts)
                 foreach (var piece in ClipLine(Vectors(part), half - 1))
+                    pieces.Add((way, kind, width, Dense(piece, 4)));
+        }
+        // a surveyed height model of about a metre shows where the roads really run
+        var placed = pieces.Select(x => x.Points).ToList();
+        if (heights.Resolution <= 2.5 && pieces.Count > 0)
+        {
+            progress?.Invoke(L.T("Straßen auf das Gelände ausrichten"));
+            var lines = pieces.Select(x => new RoadSnap.Line(x.Points, x.Width ?? new Road(x.Kind, []).Width,
+                Tagged(x.Way, "bridge") ? 9 : (int)x.Kind == (int)RoadKind.Main ? 0 : x.Kind == RoadKind.Street ? 1 : 2, Tagged(x.Way, "bridge") || x.Kind == RoadKind.Track)).ToList();   // a track shows too little: it would slip into ditches
+            placed = RoadSnap.Apply(lines, ground.At, [.. Of(GeoLayer.Building).SelectMany(f => f.Parts).Select(Vectors)]);
+            placed = [.. placed.Select(line => line.Select(p => Vector2.Clamp(p, new Vector2(1 - half), new Vector2(half - 1))).ToArray())];
+            notes.Add(L.T("Straßen sind auf die im vermessenen Gelände sichtbare Fahrbahn gerückt."));
+        }
+        for (int n = 0; n < pieces.Count; n++)
+        {
+            var (way, kind, width, traced) = pieces[n];
+            var points = placed[n];
+            float[] level;
+            if (Tagged(way, "bridge"))
+            {
+                // the height model has no bridges: the deck runs straight from end to end
+                float from = ground.At(points[0]), to = ground.At(points[^1]), total = Length(points), done = 0;
+                level = [.. points.Select((p, i) =>
                 {
-                    var points = Dense(piece, 5);
-                    float[] level;
-                    if (Tagged(way, "bridge"))
-                    {
-                        // the height model has no bridges: the deck runs straight from end to end
-                        float from = ground.At(points[0]), to = ground.At(points[^1]), total = Length(points), done = 0;
-                        level = [.. points.Select((p, i) =>
-                        {
-                            if (i > 0) done += Vector2.Distance(points[i - 1], p);
-                            return from + (to - from) * (total > 0 ? done / total : 0);
-                        })];
-                        for (int i = 0; i + 1 < points.Length; i++)
-                            bridges.Add(new Bridge(points[i], points[i + 1], level[i], level[i + 1], width ?? new Road(kind, []).Width));
-                    }
-                    else level = [.. points.Select(ground.At)];
-                    roads.Add(new Road(kind, points) { CustomWidth = width, Heights = level });
-                }
+                    if (i > 0) done += Vector2.Distance(points[i - 1], p);
+                    return from + (to - from) * (total > 0 ? done / total : 0);
+                })];
+                for (int i = 0; i + 1 < points.Length; i++)
+                    bridges.Add(new Bridge(points[i], points[i + 1], level[i], level[i + 1], width ?? new Road(kind, []).Width));
+            }
+            else level = [.. points.Select(ground.At)];
+            var road = new Road(kind, points) { CustomWidth = width, Heights = level };
+            roads.Add(kind != RoadKind.Track ? road with { Sidewalk = Walks(way) | Alongside(road with { Points = traced }, beside) }
+                : road with { Gravel = way.Layer == GeoLayer.ForestTrack || Is(way, "surface", "gravel") || Is(way, "surface", "fine_gravel")
+                    || Is(way, "surface", "compacted") || Is(way, "surface", "pebblestone") });
+        }
+        if (choice.Roads && roads.Any(r => r.Kind != RoadKind.Track))
+        {
+            int with = roads.Count(r => r.Sidewalk != Sidewalk.None);
+            notes.Add(with > 0 ? L.F($"Gehwege an {with} Straßenabschnitten, so wie sie in den Kartendaten eingetragen sind.")
+                : L.T("In den Kartendaten sind hier keine Gehwege eingetragen."));
         }
         if (tunnels > 0) notes.Add(L.F($"{tunnels} Tunnelstrecken sind ausgelassen."));
 
@@ -404,5 +431,47 @@ public static class RealWorldImport
                 }
         }
         return trees;
+    }
+
+    private static bool Is(LocalFeature way, string key, string value) => way.Source.Tags.TryGetValue(key, out var v) && v == value;
+
+    /// <summary>The sides the map data names a pavement for, seen in the direction of the way.</summary>
+    private static Sidewalk Walks(LocalFeature way)
+    {
+        string Tag(string key) => way.Source.Tags.TryGetValue(key, out var v) ? v : "";
+        var sides = Tag("sidewalk") switch { "both" or "yes" => Sidewalk.Both, "left" => Sidewalk.Left, "right" => Sidewalk.Right, _ => Sidewalk.None };
+        if (Tag("sidewalk:both") == "yes") sides = Sidewalk.Both;
+        if (Tag("sidewalk:left") == "yes") sides |= Sidewalk.Left;
+        if (Tag("sidewalk:right") == "yes") sides |= Sidewalk.Right;
+        return sides;
+    }
+
+    /// <summary>The sides along which a way drawn as a pavement runs for at least half of the road.</summary>
+    private static Sidewalk Alongside(Road road, List<Vector2[]> pavements)
+    {
+        if (pavements.Count == 0) return Sidewalk.None;
+        int left = 0, right = 0, all = 0;
+        var points = road.Points;
+        for (int i = 0; i + 1 < points.Length; i++)
+        {
+            var middle = (points[i] + points[i + 1]) / 2;
+            var way = points[i + 1] - points[i];
+            if (way.LengthSquared() < 1e-4f) continue;
+            way = Vector2.Normalize(way);
+            var toLeft = new Vector2(way.Y, -way.X);
+            bool l = false, r = false;
+            foreach (var line in pavements)
+                for (int k = 0; k < line.Length; k++)
+                {
+                    var off = line[k] - middle;
+                    float across = Vector2.Dot(off, toLeft);
+                    if (MathF.Abs(Vector2.Dot(off, way)) > 3 || MathF.Abs(across) > road.Width / 2 + 6 || MathF.Abs(across) < 1) continue;
+                    if (across > 0) l = true; else r = true;
+                }
+            all++;
+            if (l) left++;
+            if (r) right++;
+        }
+        return (left * 2 >= all && left > 0 ? Sidewalk.Left : 0) | (right * 2 >= all && right > 0 ? Sidewalk.Right : 0);
     }
 }

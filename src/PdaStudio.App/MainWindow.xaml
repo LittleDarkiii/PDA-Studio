@@ -987,6 +987,17 @@
                                             <CheckBox x:Name="AssetTrees" Content="{app:T 'Bäume (Modelle des Spiels, nur im Straßennetz)'}" Click="OnAssetOption"/>
                                             <CheckBox x:Name="AssetLamps" Content="{app:T 'Straßenlaternen in den Orten (nur im Straßennetz)'}" Click="OnAssetOption"/>
                                             <CheckBox x:Name="AssetShrines" Content="{app:T 'Bildstöcke an Feldweg-Abzweigen (nur im Straßennetz)'}" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetSidewalks" Content="{app:T 'Gehwege mit Randstein (nur im Straßennetz)'}" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="SidewalksAtHouses" Margin="24,0,0,10" Content="{app:T 'Auch dort, wo Häuser an der Straße stehen (nicht aus den Kartendaten)'}" Click="OnAssetOption"/>
+                                            <CheckBox x:Name="AssetHouses" Content="{app:T 'Platzhalterhäuser (nur im Straßennetz)'}" Click="OnAssetOption"/>
+                                            <StackPanel x:Name="FitPanel" Margin="0,8,0,0">
+                                                <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="{app:T 'Liegt deine Map schon mit eigenem Gelände vom selben Ort vor (z. B. aus einem anderen Generator)? Dann kann PDA Studio das Straßennetz darauf ausrichten. Die Map wird nur gelesen.'}"/>
+                                                <WrapPanel Margin="0,6,0,0">
+                                                    <Button Content="{app:T 'An vorhandenes Gelände anpassen …'}" Click="OnFitMap" Margin="0,0,8,0"/>
+                                                    <Button x:Name="FitClear" Content="{app:T 'Anpassung aufheben'}" Click="OnFitClear"/>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="FitText" Style="{StaticResource Hint}" FontSize="12" Margin="0,6,0,0"/>
+                                            </StackPanel>
                                             <Border Background="{DynamicResource Bg0}" CornerRadius="8" Padding="12,9" Margin="0,8,0,12">
                                                 <TextBlock x:Name="AssetTarget" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{DynamicResource Muted}"/>
                                             </Border>

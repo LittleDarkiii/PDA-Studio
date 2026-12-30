@@ -241,7 +241,12 @@ public static class RoadDesigner
             if (wet.Count > 0) throw new RoadProblem(L.T("Die Straße führt durch einen See. Bitte außen herum zeichnen."), wet);
 
             var changed = new List<Road>();
-            var road = new Road(edit.Kind, line) { CustomWidth = edit.Width };
+            // a road of the map that was drawn anew keeps its pavements, on the same side of the land
+            var walk = old?.Sidewalk ?? Sidewalk.None;
+            if (walk is Sidewalk.Left or Sidewalk.Right && Vector2.Dot(old!.Points[^1] - old.Points[0], line[^1] - line[0]) < 0)
+                walk ^= Sidewalk.Both;
+            var road = new Road(edit.Kind, line) { CustomWidth = edit.Width, Sidewalk = edit.Kind == RoadKind.Track ? Sidewalk.None : walk,
+                Gravel = edit.Kind == RoadKind.Track && old is { Gravel: true } };
             if (edit.Radius > 0)
             {
                 changed.AddRange(Cut(items, edit, road, heights, out float level, Drop));
@@ -470,7 +475,7 @@ public static class RoadDesigner
                         high[i] += (level - high[i]) * (1 - along / 60);
                     }
                 }
-                var road = new Road(items[k].Road.Kind, points) { CustomWidth = items[k].Road.CustomWidth, Heights = high };
+                var road = items[k].Road with { Points = points, Heights = high };
                 changed.Add(road);
                 replaced.Add(new Item(part == 0 ? items[k].Key : $"{items[k].Key}.{part}", road, 0, null));
                 part++;

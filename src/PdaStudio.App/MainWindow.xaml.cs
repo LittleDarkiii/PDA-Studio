@@ -297,6 +297,8 @@ public partial class MainWindow : Window
         (p.Assets3D, p.AssetRoad, p.AssetTrack) = (Assets3D.IsChecked == true, AssetRoad.IsChecked == true, AssetTrack.IsChecked == true);
         p.AssetBridge = AssetBridge.IsChecked == true;
         (p.AssetTrees, p.AssetLamps, p.AssetShrines) = (AssetTrees.IsChecked == true, AssetLamps.IsChecked == true, AssetShrines.IsChecked == true);
+        (p.AssetSidewalks, p.AssetHouses) = (AssetSidewalks.IsChecked == true, AssetHouses.IsChecked == true);
+        p.SidewalksAtHouses = SidewalksAtHouses.IsChecked == true;
         _session.Save();
         ShowAssets();
     }
@@ -310,17 +312,43 @@ public partial class MainWindow : Window
         (Assets3D.IsChecked, AssetRoad.IsChecked, AssetTrack.IsChecked) = (p.Assets3D, p.AssetRoad, p.AssetTrack);
         AssetBridge.IsChecked = p.AssetBridge;
         (AssetTrees.IsChecked, AssetLamps.IsChecked, AssetShrines.IsChecked) = (p.AssetTrees, p.AssetLamps, p.AssetShrines);
+        (AssetSidewalks.IsChecked, AssetHouses.IsChecked) = (p.AssetSidewalks, p.AssetHouses);
+        SidewalksAtHouses.IsChecked = p.SidewalksAtHouses;
         AssetSettings.Visibility = p.Assets3D ? Visibility.Visible : Visibility.Collapsed;
+        // offered only with the Real World tab, which is switched off; a project that has it set can still undo it
+        FitPanel.Visibility = p.Generated && p.FitMap is not null ? Visibility.Visible : Visibility.Collapsed;
+        FitClear.Visibility = p.FitMap is null ? Visibility.Collapsed : Visibility.Visible;
+        FitText.Text = p.FitMap is null ? "" : L.F($"Das Straßennetz wird auf das Gelände dieser Map gelegt: {p.FitMap}");
         AssetTarget.Text = _session.AssetTargetFolder ?? L.T("Noch kein Ordner gewählt.");
         bool ready = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack);
         var network = _session.AssetNetwork();
         AssetExport.IsEnabled = ready;
         AssetPreviewPanel.Visibility = Visibility.Collapsed;          // it showed the state before
-        AssetNet.IsEnabled = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines) && network is not null;
-        AssetShow.IsEnabled = network is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines);
+        AssetNet.IsEnabled = p.AssetFolder is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines || p.AssetSidewalks || p.AssetHouses) && network is not null;
+        AssetShow.IsEnabled = network is not null && (p.AssetRoad || p.AssetTrack || p.AssetBridge || p.AssetTrees || p.AssetLamps || p.AssetShrines || p.AssetSidewalks || p.AssetHouses);
         AssetNetworkHint.Text = network is null
             ? p.Generated ? L.T("Diese Karte ist noch nicht geladen.") : L.T("Auf vorhandenen Maps entstehen Modelle nur für selbst eingezeichnete Straßen. Noch ist keine eingezeichnet.")
             : p.Generated ? L.F($"{network.Roads.Count} Straßen und Wege der erzeugten Karte.") : L.F($"{network.Roads.Count} von dir eingezeichnete Straßen und Wege.");
+    }
+
+    private async void OnFitMap(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = L.T("Die i3d der Map wählen"), Filter = "i3d (*.i3d)|*.i3d" };
+        if (_busy || _session.ProjectPath is null || dialog.ShowDialog(this) != true) return;
+        TerrainFit.Fit? fit = null;
+        await Run(L.T("Gelände wird verglichen …"), async () => fit = await Task.Run(() => _session.FitTo(dialog.FileName).Fit));
+        if (fit is null) return;          // failed: Run has said why
+        _session.Project.FitMap = dialog.FileName;
+        _session.Save();
+        ShowAssets();
+        FitText.Text += "\n" + L.F($"Gedreht um {fit.Degrees:0.0}°, verschoben um {fit.Shift.Length():0} m, Übereinstimmung {100 * fit.Correlation:0.0} %. Die exportierten Dateien kommen ohne eigene Drehung auf Position 0 0 0.");
+    }
+
+    private void OnFitClear(object sender, RoutedEventArgs e)
+    {
+        _session.Project.FitMap = null;
+        _session.Save();
+        ShowAssets();
     }
 
     private void OnAssetFolder(object sender, RoutedEventArgs e)
